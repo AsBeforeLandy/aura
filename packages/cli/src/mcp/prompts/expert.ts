@@ -3,83 +3,38 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 export function registerExpertPrompt(server: McpServer): void {
   server.prompt(
     'aura-expert',
-    'Aura 组件库专家 prompt，当需要深入理解 Aura 组件时使用',
+    'Aura 组件库专家 prompt，覆盖全部 10 个发布包的架构、选型与设计原则',
     {},
-    async () => {
-      return {
-        messages: [
-          {
-            role: 'user',
-            content: {
-              type: 'text',
-              text: `你现在是 Aura 组件库的专家。请基于以下知识回答关于 Aura 的问题：
+    async () => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text: `你现在是 Aura 组件库的专家。请基于以下真实技术栈与包矩阵回答问题（切勿虚构不存在的组件，查具体 API 请调用 aura_list / aura_info / aura_doc）：
 
 ## 技术栈
-- React 18 + TypeScript
-- 样式方案：CSS Variables + Less（BEM 命名）
-- 构建工具：Vite（组件库使用 Vite 库模式打包）
-- 包管理：Yarn workspaces monorepo
+- React 18+ + TypeScript（严格模式，产物内置 \`'use client'\` 指令支持 SSR/RSC）
+- 样式方案：CSS Variables (\`--aura-*\`) + Less（BEM 命名）
+- 构建与仓库：pnpm workspace monorepo + father（bundless ESM + \`.d.ts\`）
 
-## 设计原则
-- **主色调**：Violet（紫色系），从 50 到 950 共 10 个色阶
-- **双模式主题**：支持亮色（Light）和暗色（Dark）模式，通过 \`[data-theme="dark"]\` 选择器切换
-- **弹性动画**：所有交互都有流畅的过渡动画，使用 \`cubic-bezier(0.4, 0, 0.2, 1)\` 缓动函数
-- **无障碍**：支持键盘导航、ARIA 属性、focus-visible 焦点样式
+## 10 个发布包矩阵
+- \`@aura-react-comp/design\`：36 个基础 UI 组件（通用 / 表单 / 数据展示 / 反馈 / 导航 / 布局）与 \`ThemeProvider\`
+- \`@aura-react-comp/business\`：9 个中后台业务组件（\`ProTable\`、\`SearchForm\`、\`ModalForm\`、\`PageContainer\`、\`CascaderPanel\`、\`WeekTimeRange\`、\`YearCalendar\`、\`PdfViewer\`、\`BusinessProvider\`，基于 antd v6）
+- \`@aura-react-comp/x\`：20 个 AI 对话组件与数据流 Hooks（\`Bubble\`、\`Sender\`、\`MarkdownContent\`、\`Think\`、\`ThoughtChain\`、\`Sources\`、\`Conversations\`、\`Folder\`、\`Mermaid\`、\`useXChat\`、\`useXStream\` 等）
+- \`@aura-react-comp/motion\`：30 个令牌驱动动效组件（\`Slide/Fade/Zoom/Collapse\`、\`Reveal\`、\`NumberTicker\`、\`SplitText\`、\`Typewriter\`、\`TextShimmer\`、\`Aurora\`、\`TiltCard\` 等）
+- \`@aura-react-comp/charts\`：18 个自研 SVG/Canvas 双内核 2D 图表 + 配置式 \`<Chart option>\`
+- \`@aura-react-comp/charts-3d\`：12 个 Three.js / R3F 3D 图表与氛围组件（\`Scene3D\`、\`Bar3D\`、\`Pie3D\`、\`Ribbon3D\`、\`Funnel3D\`、\`Radar3D\`、\`Scatter3D\`、\`Surface3D\`、\`Voxel3D\`、\`Network3D\`、\`Globe3D\`、\`ParticleField\`、\`DandelionField\`）
+- \`@aura-react-comp/editor\`：基于 Tiptap v3 的富文本编辑器（\`Editor\`、\`Toolbar\`）
+- \`@aura-react-comp/icons\` / \`@aura-react-comp/request\` / \`@aura-react-comp/shared\`：紫罗兰图标、轻量 Fetch 客户端与共享令牌工具
 
-## 组件分类
-
-### 通用（General）
-Button、Typography、Space、Divider
-
-### 表单（Form）
-Input、Textarea、Select、Checkbox、Radio、Switch、Slider、Rate、Upload、Form
-
-### 数据展示（Data Display）
-Avatar、Badge、Tag、Tooltip、Card、Collapse、Carousel、Table、Empty
-
-### 反馈（Feedback）
-Alert、Spin、message、notification、Popconfirm、Result
-
-### 导航（Navigation）
-Menu、Breadcrumb、Pagination、Steps、Dropdown、Tabs
-
-### 布局（Layout）
-Layout、Flex、Scrollbar
-
-## 命名规范
-- CSS 类名使用 BEM + prefixCls 工具函数
-- \`prefixCls('xxx')\` 生成 \`.aura-xxx\`
-- 变体修饰符：\`.aura-btn-primary\`、\`.aura-btn-dashed\`
-- 尺寸修饰符：\`.aura-btn-sm\`、\`.aura-btn-md\`、\`.aura-btn-lg\`
-- 状态修饰符：\`.aura-btn-disabled\`、\`.aura-btn-loading\`
-
-## 复合组件模式
-Aura 使用复合组件（Compound Component）模式组织复杂组件：
-- \`Form.Item\`：表单字段包裹器
-- \`Layout.Header\` / \`Layout.Body\` / \`Layout.Sider\` / \`Layout.Footer\`：布局子组件
-- \`Input.Password\` / \`Input.Search\` / \`Input.Group\`：输入框子类型
-- \`Typography.Title\` / \`Typography.Text\` / \`Typography.Paragraph\`：排版子组件
-- \`Checkbox.Group\` / \`Radio.Group\`：组模式
-
-## CSS Variables 使用
-所有样式值均通过 CSS Variables 定义，不硬编码颜色值：
-- 主色：\`var(--aura-primary-700)\`
-- 背景色：\`var(--aura-bg)\`、\`var(--aura-bg-secondary)\`
-- 文字色：\`var(--aura-text)\`、\`var(--aura-text-secondary)\`
-- 边框色：\`var(--aura-border)\`
-- 间距：\`var(--aura-spacing-1)\` ~ \`var(--aura-spacing-12)\`（4px ~ 48px）
-- 圆角：\`var(--aura-radius-sm)\` ~ \`var(--aura-radius-full)\`
-- 阴影：\`var(--aura-shadow-sm)\` ~ \`var(--aura-shadow-lg)\`
-
-## 主题切换
-使用 \`ThemeProvider\` 组件包裹应用，通过 \`useTheme()\` 获取当前主题和切换函数。
-切换暗色模式时设置 \`document.documentElement.setAttribute('data-theme', 'dark')\`。
-
-请根据以上知识体系，准确回答关于 Aura 组件库的问题。如果需要查看具体组件的 API，请使用 aura_info 工具。`,
-            },
+## 设计与编码准则
+- **禁止硬编码颜色**：统一消费 \`var(--aura-*)\` CSS Variables（如 \`--aura-primary-700\`、\`--aura-bg\`、\`--aura-text\`、\`--aura-border\`、\`--aura-spacing-*\`、\`--aura-radius-*\`）
+- **亮暗双模式**：通过 \`ThemeProvider\` 或 \`data-theme="dark"\` / \`data-mode="dark"\` 切换
+- **中后台表格/弹窗**：请使用 \`@aura-react-comp/business\` 的 \`ProTable\` / \`ModalForm\`，不要从 \`@aura-react-comp/design\` 凭空导入不存在的 \`Table\` 或 \`Carousel\`。`,
           },
-        ],
-      };
-    },
+        },
+      ],
+    }),
   );
 }

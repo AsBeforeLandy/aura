@@ -47,6 +47,19 @@ describe('BusinessProvider', () => {
     ).not.toThrow();
   });
 
+  it('正常：borderRadius 显式传入时生效，并按 LG +4 / SM -4 派生', () => {
+    const { getByTestId } = render(
+      <BusinessProvider borderRadius={4}>
+        <TokenProbe name="borderRadius" />
+        <TokenProbe name="borderRadiusLG" />
+        <TokenProbe name="borderRadiusSM" />
+      </BusinessProvider>,
+    );
+    expect(getByTestId('token-borderRadius').textContent).toBe('4');
+    expect(getByTestId('token-borderRadiusLG').textContent).toBe('8');
+    expect(getByTestId('token-borderRadiusSM').textContent).toBe('0');
+  });
+
   it('边界：仅传 colorPrimary 时使用默认圆角', () => {
     const { getByText } = render(
       <BusinessProvider colorPrimary="#000000">

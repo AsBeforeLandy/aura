@@ -29,7 +29,7 @@
     "aura": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/gen-ai-assets.mjs",
     "dev": "tsc --watch"
   },
   "dependencies": {

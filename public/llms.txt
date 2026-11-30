@@ -190,6 +190,49 @@ function Chat() {
 
 编排 API：`AnimatePresence`、`motion`（源语）、`MotionConfig`、`useReducedMotion`、`useInView`、`useAnimationControls`。
 
+## 2D 图表库（@aura-react-comp/charts）
+
+自研 SVG / Canvas 双渲染内核、零第三方图表引擎依赖的令牌驱动图表库（18 个图表 + 配置式统一入口 `<Chart option={...} />`）。
+样式需引入：`import '@aura-react-comp/design/style.css'; import '@aura-react-comp/charts/style.css';`。
+文档路由前缀 `/charts`。
+
+- 基础图表：LineChart（趋势/面积/平滑插值）、BarChart（分组/堆叠/正负双向/圆角）、AreaChart（堆叠面积）、PieChart（实心/环形/引线/centerContent）、FunnelChart（流程转化）、WaterfallChart（增减归因）
+- 进阶图表：ComboChart（柱线混排）、ScatterChart（散点关系）、RadarChart（多指标雷达）、HeatmapChart（矩阵热力）、CandlestickChart（K 线行情 + 均线/成交量）、Chart（ECharts 风格 option 配置式入口）
+- 层级与关系：TreemapChart（矩形树图）、TreeChart（树状图）、SankeyChart（桑基流量）、GraphChart（力导向关系网络）
+- 指标与微图：GaugeChart（仪表盘）、RingProgress（紧凑进度环）、Sparkline（迷你趋势图）
+- 主题与工具：`createChartTheme`、`readAuraTheme`、`Tooltip`、`useElementSize`、`createBandScale` / `createLinearScale`
+
+## 3D 图表与氛围组件（@aura-react-comp/charts-3d）
+
+基于 Three.js + React Three Fiber 的三维数据可视化与氛围背景库（`three` 为 peerDependency），与 2D 图表共享 `--aura-*` 令牌与提示框风格。
+文档路由前缀 `/charts-3d*`。
+
+- Scene3D: 3D 画布容器（自适应、视角预设、自动旋转、WebGL 不可用优雅降级）
+- Bar3D: 三维柱状矩阵（错峰生长动画、InstancedMesh、多段色带）
+- Pie3D: 三维立体饼图/环图（倒角挤压切片、高度阶梯、悬停径向弹出）
+- Ribbon3D: 三维趋势丝带墙（多系列错落排布、样条平滑、单系列聚焦）
+- Funnel3D: 三维漏斗/金字塔图（圆台/棱台悬浮分层、环节与总转化率）
+- Radar3D: 三维分层雷达图（空间蛛网、多系列垂直透视）
+- Scatter3D / Surface3D / Voxel3D: 三维散点、渐变/线框曲面、体素热力图
+- Network3D: 三维关系网络（力导/球面/网格布局、邻居高亮、分类图例）
+- Globe3D: 三维卫星地球（真实贴图 + 程序化兜底、云层、瑞利大气、经纬度标点与立体飞线）
+- ParticleField: 星野 / 连线网络 3D 粒子背景（自带画布，无需外包 Scene3D）
+- DandelionField: 蒲公英被风吹散 3D 动态背景（自带画布，悬臂柔弯花茎、逐根拂风微颤绒毛与阵风交互）
+
+## 富文本编辑器（@aura-react-comp/editor）
+
+基于 Tiptap / ProseMirror 封装的令牌主题富文本编辑器，功能开关同时控制扩展注册与工具栏按钮。
+样式需引入：`import '@aura-react-comp/design/style.css'; import '@aura-react-comp/editor/style.css';`。
+
+- Editor: 开箱即用富文本编辑区 + 工具栏（行内样式、标题/列表/任务列表、代码块高亮、表格合并拆分与垂直对齐、图片/链接、撤销重做、字数统计、只读模式、中英文语言包）
+- Toolbar: 独立工具栏组件，支持自由组合布局
+
+## 基础工具包（icons / request / shared）
+
+- `@aura-react-comp/icons`: 75+ 紫罗兰图标系统（状态、导航、操作、文件、结果页与空状态插画 + `ICON_MULTI` / `ICON_MONO_*` 色彩常量）
+- `@aura-react-comp/request`: 零依赖 Fetch 轻量 HTTP 客户端（`request`、`get`、`post`、`put`、`del`、`patch`、`setRequestDefaults`、`RequestError`）
+- `@aura-react-comp/shared`: 跨包工具（`prefixCls`、`classNames`、`debounce`、`throttle`、`auraTokens`、`antdTokenOverrides`、`readRuntimeAuraColors`）
+
 ## 文档
 - 完整 API: /llms-full.txt
 - 语义结构: /llms-semantic.md

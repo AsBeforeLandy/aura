@@ -1,36 +1,39 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import fs from 'fs';
-import path from 'path';
-import { getWorkspacePath } from '../../utils/paths.js';
+import { findComponent } from '../../utils/assets.js';
 
-/**
- * 获取组件的示例代码
- */
-function getComponentDemo(componentName: string): string {
-  const uiSourceDir = getWorkspacePath('packages/design/src');
-  const demoPath = path.join(uiSourceDir, componentName, 'demo', 'basic.tsx');
-
-  if (!fs.existsSync(demoPath)) {
-    return `错误：未找到组件 "${componentName}" 的示例文件。\n路径：${demoPath}`;
+/** 获取指定组件的基础示例代码（支持全部 10 个包，离线可用）。 */
+export function getComponentDemo(
+  component: string,
+  assetsDir?: string,
+): string {
+  const { match, suggestions } = findComponent(component, assetsDir);
+  if (!match) {
+    const hint =
+      suggestions.length > 0
+        ? `\n相近组件：${suggestions.map((s) => `${s.name} (${s.package})`).join('、')}`
+        : '';
+    return `错误：未找到组件 "${component}" 的示例文件。${hint}`;
   }
-
-  return fs.readFileSync(demoPath, 'utf-8');
+  if (!match.demo) {
+    return `组件 "${match.name}" (${match.package}) 暂无独立示例文件，请调用 aura_doc 查看完整文档。`;
+  }
+  return `// ${match.name} (${match.package})\n${match.demo}`;
 }
 
 export function registerDemoTool(server: McpServer): void {
   server.tool(
     'aura_demo',
-    '获取组件的示例代码（demo/basic.tsx）',
+    '获取任意 Aura 组件的基础示例代码（覆盖全 10 包，离线可用）。',
     {
-      component: z.string().describe('组件名，例如 button、input、form'),
+      component: z
+        .string()
+        .describe(
+          '组件名，例如 Button、Sender、LineChart、Globe3D、DandelionField',
+        ),
     },
-    async ({ component }) => {
-      const name = component.toLowerCase().trim();
-      const result = getComponentDemo(name);
-      return {
-        content: [{ type: 'text', text: result }],
-      };
-    },
+    async ({ component }) => ({
+      content: [{ type: 'text' as const, text: getComponentDemo(component) }],
+    }),
   );
 }

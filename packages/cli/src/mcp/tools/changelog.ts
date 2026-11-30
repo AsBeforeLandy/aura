@@ -1,38 +1,42 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { execSync } from 'child_process';
-import { getWorkspacePath } from '../../utils/paths.js';
+import { readAssetFile } from '../../utils/assets.js';
+import { workspaceRoot } from '../../utils/paths.js';
 
 /**
- * 获取最近的 git changelog
+ * 获取 Aura 最近版本与变更记录。
+ * 外部无 git 仓库环境直接返回离线打包的 changelog.md，绝不抛错。
  */
-function getRecentChangelog(): string {
-  try {
-    const rootDir = resolveProjectRoot();
-    const output = execSync('git log --oneline -20', {
-      cwd: rootDir,
-      encoding: 'utf-8',
-      timeout: 5000,
-    });
+export function getRecentChangelog(assetsDir?: string): string {
+  const bundled = readAssetFile('changelog.md', 'docs/changelog.md', assetsDir);
 
-    return `# Aura 最近变更记录\n\n${output.trim()}`;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return `获取 changelog 失败：${message}`;
+  if (workspaceRoot) {
+    try {
+      const output = execSync('git log --oneline -20', {
+        cwd: workspaceRoot,
+        encoding: 'utf-8',
+        timeout: 5000,
+      }).trim();
+      if (output) {
+        return bundled
+          ? `${bundled}\n\n## 最近 20 条 Git 提交\n\n${output}`
+          : `# Aura 最近变更记录\n\n${output}`;
+      }
+    } catch {
+      // 外部目录或浅克隆环境自动降级到离线 changelog
+    }
   }
-}
 
-/**
- * 解析项目根目录
- */
-function resolveProjectRoot(): string {
-  return getWorkspacePath();
+  return bundled ?? '暂无离线变更日志，请先运行 `pnpm -C packages/cli build`。';
 }
 
 export function registerChangelogTool(server: McpServer): void {
-  server.tool('aura_changelog', '获取最近 20 条 changelog', {}, async () => {
-    const result = getRecentChangelog();
-    return {
-      content: [{ type: 'text', text: result }],
-    };
-  });
+  server.tool(
+    'aura_changelog',
+    '获取 Aura 各发布包当前版本与最近变更记录（外部项目离线可用）。',
+    {},
+    async () => ({
+      content: [{ type: 'text' as const, text: getRecentChangelog() }],
+    }),
+  );
 }

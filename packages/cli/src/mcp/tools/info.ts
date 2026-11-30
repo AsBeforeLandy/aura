@@ -1,92 +1,75 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import fs from 'fs';
-import path from 'path';
-import { getWorkspacePath } from '../../utils/paths.js';
+import { findComponent, readAssetFile } from '../../utils/assets.js';
 
-function getPublicDir(): string {
-  return getWorkspacePath('public');
-}
-
-function getUiSourceDir(): string {
-  return getWorkspacePath('packages/design/src');
-}
-
-/**
- * 从 llms-full.txt 中提取指定组件的 API 文档段落
- */
-function extractFromLlmsFull(componentName: string): string | null {
-  const filePath = path.join(getPublicDir(), 'llms-full.txt');
-  if (!fs.existsSync(filePath)) return null;
-
-  const content = fs.readFileSync(filePath, 'utf-8');
-
-  // 匹配 ## ComponentName 或 ## component-name 开始到下一个 ## 或文件尾
-  const nameCap =
-    componentName.charAt(0).toUpperCase() + componentName.slice(1);
-  const regex = new RegExp(`## ${nameCap}[\\s\\S]*?(?=\\n## [A-Z]|$)`, 'm');
+function extractFromLlmsFull(
+  componentName: string,
+  assetsDir?: string,
+): string | null {
+  const content = readAssetFile(
+    'llms-full.txt',
+    'public/llms-full.txt',
+    assetsDir,
+  );
+  if (!content) return null;
+  const escaped = componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(
+    `(?:^|\\n)(## ${escaped}\\b[\\s\\S]*?)(?=\\n## [A-Z]|$)`,
+    'i',
+  );
   const match = content.match(regex);
-  return match ? match[0].trim() : null;
+  return match ? match[1].trim() : null;
 }
 
-/**
- * 从组件源码中提取 export interface 块（fallback）
- */
-function extractFromSource(componentName: string): string {
-  const filePath = path.join(getUiSourceDir(), componentName, 'index.tsx');
-
-  if (!fs.existsSync(filePath)) {
-    return `错误：未找到组件 "${componentName}" 的源文件。`;
-  }
-
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const interfaces: string[] = [];
-
-  const jsdocRegex =
-    /\/\*\*[\s\S]*?\*\/\s*export\s+interface\s+\w+[^{]*\{[^}]*(?:\{[^}]*\}[^}]*)*\}/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = jsdocRegex.exec(content)) !== null) {
-    interfaces.push(match[0].trim());
-  }
-
-  if (interfaces.length === 0) {
-    const simpleRegex = /export\s+interface\s+(\w+)[^{]*\{[\s\S]*?\n\}/g;
-    while ((match = simpleRegex.exec(content)) !== null) {
-      interfaces.push(match[0].trim());
+/** 获取指定组件的公开 API 定义与包信息（支持全部 10 个包，离线可用）。 */
+export function getComponentInfo(
+  component: string,
+  assetsDir?: string,
+): string {
+  const { match, suggestions } = findComponent(component, assetsDir);
+  if (match) {
+    const parts: string[] = [
+      `# ${match.name}`,
+      `- **所属包**: \`${match.package}\``,
+      `- **简介**: ${match.summary}`,
+    ];
+    if (match.interfaces) {
+      parts.push(
+        '',
+        '## Props / 公开类型',
+        '',
+        '```typescript',
+        match.interfaces,
+        '```',
+      );
+    } else if (match.doc) {
+      parts.push('', match.doc);
     }
+    return parts.join('\n');
   }
 
-  if (interfaces.length === 0) {
-    return `组件 "${componentName}" 中未找到 export interface 定义。`;
-  }
+  const fromLlms = extractFromLlmsFull(component.trim(), assetsDir);
+  if (fromLlms) return fromLlms;
 
-  return interfaces.join('\n\n');
+  if (suggestions.length > 0) {
+    return `未找到组件 "${component}"。相近组件：${suggestions.map((s) => `${s.name} (${s.package})`).join('、')}`;
+  }
+  return `错误：未找到组件 "${component}" 的 API 定义。可先调用 aura_list 查看全部组件。`;
 }
 
 export function registerInfoTool(server: McpServer): void {
   server.tool(
     'aura_info',
-    '获取单个组件的 API 文档。优先从 llms-full.txt 读取完整文档，回退到源码 interface 提取。',
+    '获取单个组件的所属包名与公开 TypeScript API 定义（支持全部 10 个包，离线可用）。',
     {
-      component: z.string().describe('组件名，例如 button、input、form'),
+      component: z
+        .string()
+        .describe(
+          '组件名，例如 Button、ProTable、Bubble、LineChart、DandelionField',
+        ),
     },
-    async ({ component }) => {
-      const name = component.toLowerCase().trim();
-
-      // 优先使用 llms-full.txt
-      const llmsResult = extractFromLlmsFull(name);
-      if (llmsResult) {
-        return {
-          content: [{ type: 'text' as const, text: llmsResult }],
-        };
-      }
-
-      // fallback 到源码提取
-      const result = extractFromSource(name);
-      return {
-        content: [{ type: 'text' as const, text: result }],
-      };
-    },
+    async ({ component }) => ({
+      content: [{ type: 'text' as const, text: getComponentInfo(component) }],
+    }),
   );
 }

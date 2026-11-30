@@ -7,8 +7,10 @@ name: Release
 #   1. **main 直发，不走 Version PR**。changesets/action 的建 PR 路径依赖仓库的
 #      「允许 Actions 创建 PR」开关，单人维护场景下只有摩擦、没有评审价值——
 #      门禁已由下面的 Verify 全量把守，版本变更内容可在 CHANGELOG 里审计。
-#   2. **认证已切 OIDC（Trusted Publishing）**：6 个包均已在 npm 绑定 Trusted
-#      Publisher，NPM_TOKEN secret 已删除，发布认证完全由 GitHub OIDC 承担。
+#   2. **认证已切 OIDC（Trusted Publishing）**：全部 10 个发布包均需在 npm 各自绑定
+#      Trusted Publisher（owner: AsBeforeLandy / repo: aura / workflow: release.yml），
+#      漏绑或新包未先手动首发时 npm 会返回 `E404 Not Found - PUT`。
+#      NPM_TOKEN secret 已删除，发布认证完全由 GitHub OIDC 承担。
 #      注意不要再配置 NPM_TOKEN / NODE_AUTH_TOKEN——残留的认证 env 会让 npm
 #      回退到 token 路径，掩盖认证是否真的切换；npm 2027-01 起也将取消
 #      bypass-2FA token 的直接发布能力。

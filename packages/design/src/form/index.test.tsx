@@ -745,7 +745,6 @@ describe('Form 新能力（antd 对齐）', () => {
 
 describe('Form 二期能力', () => {
   const Item = Form.Item as unknown as React.FC<any>;
-  const List = (Form as any).List as any;
 
   it('warningOnly：警告不阻止提交且以 warning 状态展示', async () => {
     const onFinish = vi.fn();
@@ -1102,7 +1101,6 @@ describe('Form fields（对象子字段 schema）', () => {
 
 describe('Form 三期', () => {
   const Item = Form.Item as unknown as React.FC<any>;
-  const FList = (Form as any).List as any;
   const ErrorList = (Form as any).ErrorList as any;
   const FProvider = (Form as any).Provider as any;
 

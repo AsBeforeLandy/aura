@@ -69,16 +69,6 @@ export default () => {
 
 按钮的 active 态读取当前格子的属性值：合并的大格子里只算一格，多格框选时以选区起点为准。
 
-## 单元格垂直对齐
-
-合并后的格子（尤其是 rowspan 跨行的表头）内容默认贴顶，视觉上头重脚轻。工具栏在对齐按钮组旁提供**三个垂直对齐按钮**（顶 / 中 / 底），作用于当前光标所在的格子——用框选选中多格时批量生效。
-
-实现走三层：
-
-1. **属性**：给 TableCell / TableHeader 挂 `verticalAlign` 属性（通过 `extend` 替换 TableKit 内置注册，节点 name 不变，schema 兼容），随 `style="vertical-align: …"` 与 HTML 往返；
-2. **命令**：prosemirror-tables 自带的 `setCellAttr('verticalAlign', value)` —— 框选时批量设置，值相同则返回 false（幂等）；
-3. **样式**：编辑器默认 `vertical-align: top`，设置过属性的内联样式覆盖它。
-
 按钮的 active 态读取当前格子的属性值：合并的大格子里只算一格，多格框选时以选区起点为准。
 
 ## 表格合并的实现说明

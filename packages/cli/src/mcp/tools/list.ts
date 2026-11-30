@@ -1,70 +1,39 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import fs from 'fs';
-import path from 'path';
-import { getWorkspacePath } from '../../utils/paths.js';
+import { z } from 'zod';
+import {
+  formatComponentList,
+  loadManifest,
+  readAssetFile,
+} from '../../utils/assets.js';
 
-function getPublicDir(): string {
-  return getWorkspacePath('public');
-}
-
-function getUiSourceDir(): string {
-  return getWorkspacePath('packages/design/src');
-}
-
-/**
- * 从 llms.txt 读取组件列表
- */
-function readLlmsList(): string | null {
-  const filePath = path.join(getPublicDir(), 'llms.txt');
-  if (!fs.existsSync(filePath)) return null;
-  return fs.readFileSync(filePath, 'utf-8');
-}
-
-/**
- * 从 packages/design/src/index.ts 提取组件列表（fallback）
- */
-function getComponentListFromSource(): string {
-  const uiSourceDir = getUiSourceDir();
-  const indexPath = path.join(uiSourceDir, 'index.ts');
-
-  if (!fs.existsSync(indexPath)) {
-    return '未找到 packages/design/src/index.ts';
+/** 获取全包或指定包的 Aura 组件列表（优先离线资产，完全脱离源码运行）。 */
+export function getComponentList(
+  packageFilter?: string,
+  assetsDir?: string,
+): string {
+  const manifest = loadManifest(assetsDir);
+  if (manifest) {
+    return formatComponentList(manifest, packageFilter);
   }
-
-  const content = fs.readFileSync(indexPath, 'utf-8');
-  const components: string[] = [];
-
-  const exportRegex = /export\s+\{[^}]*\}\s+from\s+'\.\/([^']+)'/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = exportRegex.exec(content)) !== null) {
-    const componentName = match[1];
-    if (componentName === 'theme') continue;
-    components.push(componentName);
-  }
-
-  return `Aura 组件列表（共 ${components.length} 个）：\n\n${components.map((c) => `- ${c}`).join('\n')}`;
+  const llms = readAssetFile('llms.txt', 'public/llms.txt', assetsDir);
+  if (llms) return llms;
+  return '未找到 Aura 组件索引，请先执行 `pnpm -C packages/cli build`。';
 }
 
 export function registerListTool(server: McpServer): void {
   server.tool(
     'aura_list',
-    '列出所有 Aura 组件。优先从 llms.txt 读取，回退到源码解析。',
-    {},
-    async () => {
-      // 优先使用 llms.txt
-      const llmsResult = readLlmsList();
-      if (llmsResult) {
-        return {
-          content: [{ type: 'text' as const, text: llmsResult }],
-        };
-      }
-
-      // fallback 到源码提取
-      const result = getComponentListFromSource();
-      return {
-        content: [{ type: 'text' as const, text: result }],
-      };
+    '列出全部 10 个 Aura 发布包的组件索引（支持按包名过滤，如 design / business / x / motion / charts / charts-3d / editor）。',
+    {
+      package: z
+        .string()
+        .optional()
+        .describe(
+          '可选：按包名过滤，例如 design、x、motion、charts、charts-3d',
+        ),
     },
+    async ({ package: pkg }) => ({
+      content: [{ type: 'text' as const, text: getComponentList(pkg) }],
+    }),
   );
 }

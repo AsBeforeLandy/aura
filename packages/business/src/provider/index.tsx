@@ -93,13 +93,19 @@ export const BusinessProvider: React.FC<BusinessProviderProps> = ({
 
     return {
       algorithm: algorithms,
-      // Aura 令牌 → antd token 的映射收敛在 @aura-react-comp/shared（与 @aura-react-comp/x 共用单一数据源）
-      token: antdTokenOverrides(effectivePrimary, {
-        success: runtime.success,
-        warning: runtime.warning,
-        error: runtime.error,
-        info: runtime.info,
-      }),
+      // Aura 令牌 → antd token 的映射收敛在 @aura-react-comp/shared（与 @aura-react-comp/x 共用单一数据源）；
+      // borderRadius 为显式 prop，按 LG +4 / SM -4 的同一节奏派生，默认 10 时与共享映射完全一致
+      token: {
+        ...antdTokenOverrides(effectivePrimary, {
+          success: runtime.success,
+          warning: runtime.warning,
+          error: runtime.error,
+          info: runtime.info,
+        }),
+        borderRadius,
+        borderRadiusLG: borderRadius + 4,
+        borderRadiusSM: Math.max(0, borderRadius - 4),
+      },
     };
   }, [dark, compact, effectivePrimary, runtime, borderRadius]);
 

@@ -1,5 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { getCliPackageRoot } from '../utils/paths.js';
 
 import { registerListTool } from './tools/list.js';
 import { registerInfoTool } from './tools/info.js';
@@ -12,13 +15,25 @@ import { registerLlmsTool } from './tools/llms.js';
 import { registerExpertPrompt } from './prompts/expert.js';
 import { registerGeneratorPrompt } from './prompts/generator.js';
 
-function createServer(): McpServer {
+function readServerVersion(): string {
+  try {
+    const pkgPath = path.join(getCliPackageRoot(), 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as {
+      version?: string;
+    };
+    return pkg.version ?? '0.0.1';
+  } catch {
+    return '0.0.1';
+  }
+}
+
+export function createServer(): McpServer {
   const server = new McpServer({
     name: 'aura-ui',
-    version: '0.0.1',
+    version: readServerVersion(),
   });
 
-  // 文档工具（优先使用 llms.txt 系列文档）
+  // 全 10 包文档与元数据工具（优先离线打包资产，外部项目零配置可用）
   registerLlmsTool(server);
   registerListTool(server);
   registerInfoTool(server);

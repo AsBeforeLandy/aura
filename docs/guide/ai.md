@@ -24,10 +24,17 @@ Aura 内置了 **Model Context Protocol (MCP)** 服务，可以将 Aura 的组�
 
 ### 1. 启动命令
 
-你可以直接通过 `npx` 启动 MCP 服务（使用 Stdio 标准输入输出传输协议）：
+`@aura-react-comp/cli` 在构建期已将全部 **10 个发布包（130+ 组件）** 的文档、示例、公开类型、Design Tokens、LLMs 文档与 Skills 预编译为离线静态资产（`dist/assets/`），**运行期不再依赖仓库源码或 `pnpm-workspace.yaml`**。
+
+> 提示：`@aura-react-comp/cli` 当前仍处于 `private: true` 阶段（等待首次 npm 发布并绑定 Trusted Publisher）。仓库本地构建后可直接运行，发布到 npm 后外部项目可通过 `npx @aura-react-comp/cli` 零配置使用：
 
 ```bash
-npx @aura-react-comp/cli mcp
+# 本地构建并启动 MCP（Stdio 协议）
+pnpm -C packages/cli build
+node packages/cli/dist/index.js mcp
+
+# 完成 npm 首次发布后，外部项目直接使用
+npx -y @aura-react-comp/cli mcp
 ```
 
 ### 2. 在 IDE 中配置
@@ -68,15 +75,16 @@ claude mcp add aura-ui npx -- @aura-react-comp/cli mcp
 
 启动后，AI 助手将自动获取以下工具和 Prompt 资源：
 
-| 工具名称        | 功能描述                                             | 参数                            |
-| --------------- | ---------------------------------------------------- | ------------------------------- |
-| `aura_list`     | 列出组件库中所有的组件名称                           | 无                              |
-| `aura_info`     | 获取单个组件的 API 参数接口定义（基于源码 JSDoc）    | `component` (组件名)            |
-| `aura_doc`      | 获取组件的完整开发文档（包含详细参数和示例）         | `component` (组件名)            |
-| `aura_demo`     | 获取组件的 `basic.tsx` 官方标准演示代码              | `component` (组件名)            |
-| `aura_semantic` | 查询组件的 DOM 树嵌套结构和 `.aura-` 前缀的 CSS 类名 | `component` (组件名)            |
-| `aura_token`    | 获取组件库当前的 Design Token 变量（CSS 变量）       | 无                              |
-| `aura_llms`     | 按不同级别获取 LLMs 专用文本文件（概览/完整/语义）   | `level` (compact/full/semantic) |
+| 工具名称         | 功能描述                                                        | 参数                                                   |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
+| `aura_list`      | 列出全部 10 个发布包的组件索引，支持按包名过滤                  | `package?`（如 `design` / `x` / `charts-3d`）          |
+| `aura_info`      | 获取任意组件的所属包名与公开 TypeScript API 定义                | `component`（如 `Button`、`Bubble`、`DandelionField`） |
+| `aura_doc`       | 获取任意组件的完整开发文档、基础示例与类型定义                  | `component`（组件名，支持 `包名/组件名` 消歧）         |
+| `aura_demo`      | 获取任意组件的基础示例代码                                      | `component`（组件名）                                  |
+| `aura_semantic`  | 查询组件的 DOM 结构与 `.aura-` CSS 类名语义                     | `component`（组件名）                                  |
+| `aura_token`     | 获取全量 Design Token（中性基座 + 默认主题颜色 + `--aura-x-*`） | 无                                                     |
+| `aura_llms`      | 按级别获取 LLMs 专用文档（全 10 包概览 / 完整 API / 语义结构）  | `level`（`compact` / `full` / `semantic`）             |
+| `aura_changelog` | 获取各发布包当前版本与最近变更记录（离线可用）                  | 无                                                     |
 
 | 提示词（Prompt）      | 适用场景                                                       |
 | --------------------- | -------------------------------------------------------------- |

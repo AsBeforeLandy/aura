@@ -25,9 +25,11 @@
 - **🔒 TypeScript 优先** — 完整类型定义，所有 Props 均有详细 JSDoc 注释
 - **⚡ React 18** — `forwardRef`、Compound Component 等 React 最新特性
 - **♿ 无障碍** — 支持 `aria-*` 属性、键盘导航
-- **🤖 AI 友好** — 内置 MCP Server，AI 助手可直接查询组件 API
-- **🧱 业务组件** — `@aura-react-comp/business` 基于 antd 二次封装，覆盖中后台列表页、查询区、弹窗表单等高频场景
-- **📊 图表库** — `@aura-react-comp/charts` 提供 18 个图表，自研 SVG / Canvas 双渲染内核，不依赖任何第三方图表引擎
+- **🤖 AI 友好** — 内置离线可用 MCP Server（覆盖全 10 包 130+ 组件）与 `llms.txt` 资产，AI 助手可直接查询组件 API 与示例
+- **🧱 业务组件** — `@aura-react-comp/business` 基于 antd 二次封装，覆盖中后台列表页、查询区、弹窗表单、PDF 预览等高频场景
+- **💬 AI 对话组件** — `@aura-react-comp/x` 提供 20 个对话式 AI 原子组件与 `useXChat` / `useXStream` 数据流 Hooks
+- **✨ 动效组件** — `@aura-react-comp/motion` 提供 30 个令牌驱动的场景化动画组件
+- **📊 2D / 3D 图表库** — `@aura-react-comp/charts`（18 个自研 SVG/Canvas 图表）与 `@aura-react-comp/charts-3d`（12 个 Three.js / R3F 3D 图表与氛围组件）
 - **✍️ 富文本编辑器** — `@aura-react-comp/editor` 基于 Tiptap / ProseMirror 封装，功能开关同时作用于扩展注册与工具栏
 
 ## 兼容环境
@@ -84,37 +86,41 @@ const App = () => (
 
 ## 组件一览
 
-| 分类         | 组件                                                                                                                                                                                                                                           |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **通用**     | Button、Typography、Space、Divider                                                                                                                                                                                                             |
-| **表单**     | Input、Textarea、Select、Checkbox、Radio、Switch                                                                                                                                                                                               |
-| **数据展示** | Tag、Badge、Avatar、Tooltip、Card、Collapse、Tabs、Empty                                                                                                                                                                                       |
-| **反馈**     | Alert、Spin、Message、Notification、Result、Popconfirm                                                                                                                                                                                         |
-| **导航**     | Menu、Breadcrumb、Pagination、Steps、Dropdown                                                                                                                                                                                                  |
-| **表单高级** | Slider、Rate、Upload、Form                                                                                                                                                                                                                     |
-| **布局**     | Layout、Flex、Scrollbar                                                                                                                                                                                                                        |
-| **业务**     | PageContainer、SearchForm、ProTable、ModalForm（基于 antd）                                                                                                                                                                                    |
-| **图表**     | LineChart、BarChart、AreaChart、PieChart、FunnelChart、WaterfallChart、ComboChart、ScatterChart、RadarChart、HeatmapChart、CandlestickChart、TreemapChart、TreeChart、SankeyChart、GraphChart、GaugeChart、RingProgress、Sparkline（共 18 个） |
-| **编辑器**   | Editor、Toolbar                                                                                                                                                                                                                                |
+| 分类         | 组件                                                                                                                                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **通用**     | Button、Typography、Space、Divider                                                                                                                                                                                                                                   |
+| **表单**     | Input、Textarea、Select、Checkbox、Radio、Switch                                                                                                                                                                                                                     |
+| **数据展示** | Tag、Badge、Avatar、Tooltip、Card、Collapse、Tabs、Empty                                                                                                                                                                                                             |
+| **反馈**     | Alert、Spin、Message、Notification、Result、Popconfirm                                                                                                                                                                                                               |
+| **导航**     | Menu、Breadcrumb、Pagination、Steps、Dropdown                                                                                                                                                                                                                        |
+| **表单高级** | Slider、Rate、Upload、Form                                                                                                                                                                                                                                           |
+| **布局**     | Layout、Flex、Scrollbar                                                                                                                                                                                                                                              |
+| **业务**     | PageContainer、SearchForm、ProTable、ModalForm、CascaderPanel、WeekTimeRange、YearCalendar、PdfViewer、BusinessProvider（基于 antd）                                                                                                                                 |
+| **AI 对话**  | XProvider、Bubble、Sender、Attachments、FileCard、MarkdownContent、Welcome、Prompts、Suggestion、Think、ThoughtChain、Actions、Conversations、Folder、Sources、CodeHighlighter、Mermaid、XNotification、useXStream、useXChat（共 20 项）                             |
+| **动效**     | Slide、Fade、Zoom、Collapse、Reveal、NumberTicker、SplitText、Typewriter、TextShimmer、TypingDots、GradientBorder、Marquee、Aurora、Confetti、TiltCard、Parallax、FlipList 等（共 30 个）                                                                            |
+| **2D 图表**  | LineChart、BarChart、AreaChart、PieChart、FunnelChart、WaterfallChart、ComboChart、ScatterChart、RadarChart、HeatmapChart、CandlestickChart、TreemapChart、TreeChart、SankeyChart、GraphChart、GaugeChart、RingProgress、Sparkline、Chart（共 18 图表 + 配置式入口） |
+| **3D 图表**  | Scene3D、Bar3D、Pie3D、Ribbon3D、Funnel3D、Radar3D、Scatter3D、Surface3D、Voxel3D、Network3D、Globe3D、ParticleField、DandelionField（共 12 组件 + Scene3D 容器）                                                                                                    |
+| **编辑器**   | Editor、Toolbar                                                                                                                                                                                                                                                      |
 
 ## 包结构
 
 ```
 aura/
 ├── packages/
-│   ├── ui/        # @aura-react-comp/design — UI 组件库
-│   ├── charts/    # @aura-react-comp/charts — 图表库（18 个图表）
-│   ├── editor/    # @aura-react-comp/editor — 富文本编辑器（Tiptap 封装）
-│   ├── business/  # @aura-react-comp/business — 业务组件库（基于 antd 封装）
-│   ├── x/         # @aura-react-comp/x — AI 对话组件库（对标 Ant Design X）
+│   ├── design/    # @aura-react-comp/design — 基础 UI 组件库（36 组件 + 亮暗令牌）
+│   ├── business/  # @aura-react-comp/business — 业务组件库（9 组件，基于 antd 封装）
+│   ├── x/         # @aura-react-comp/x — AI 对话组件库（20 组件与 Hooks）
 │   ├── motion/    # @aura-react-comp/motion — 动效组件库（30 组件，令牌驱动）
-│   ├── icons/     # @aura-react-comp/icons — 图标库
-│   ├── shared/    # @aura-react-comp/shared — 工具函数（classNames、prefixCls 等）
-│   ├── request/   # @aura-react-comp/request — HTTP 请求封装
-│   ├── cli/       # @aura-react-comp/cli — MCP Server 与 CLI 工具
-│   └── skill/     # AI 技能定义
+│   ├── charts/    # @aura-react-comp/charts — 2D 图表库（18 图表，自研 SVG/Canvas）
+│   ├── charts-3d/ # @aura-react-comp/charts-3d — 3D 图表与氛围组件（12 组件，Three.js / R3F）
+│   ├── editor/    # @aura-react-comp/editor — 富文本编辑器（Tiptap v3 封装）
+│   ├── icons/     # @aura-react-comp/icons — 紫罗兰图标系统（75+ 图标）
+│   ├── shared/    # @aura-react-comp/shared — 跨包工具与令牌桥接
+│   ├── request/   # @aura-react-comp/request — 零依赖轻量 Fetch 请求封装
+│   ├── cli/       # @aura-react-comp/cli — 全包离线 MCP Server 与 CLI 工具
+│   └── skill/     # @aura-react-comp/skill — AI 编码技能文档资产
 ├── docs/          # 文档站内容
-└── public/        # 静态资源
+└── public/        # 静态资源与 llms*.txt 资产
 ```
 
 ## 开发
@@ -163,11 +169,8 @@ pnpm verify
 
 ### 代码风格
 
-仓库统一使用 **Prettier**（配置见 `.prettierrc.json`）与 **ESLint flat config**（`eslint.config.mjs`）。
-
-> ⚠️ 当前代码库尚未按新配置做整体格式化（`prettier --check` 约 242 个文件存在偏差）。
-> 请勿直接执行 `pnpm format` 与业务改动混在同一提交中，建议单独开一个纯格式化提交，
-> 之后再把 `prettier --check` 加入 CI 门禁。
+仓库统一使用 **Prettier**（`.prettierrc.json`）与 **ESLint flat config**（`eslint.config.mjs`，已开启 `--max-warnings=0` 零警告门禁）。
+样式、文档与 JSON 资产已通过 `pnpm format:check:assets` 纳入 CI 门禁；`ts/tsx` 存量代码走 `lint-staged` 增量收敛，切勿在业务提交中执行全仓 `pnpm format`。
 
 ## 部署
 

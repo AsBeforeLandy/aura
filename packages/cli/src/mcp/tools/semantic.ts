@@ -1,36 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import fs from 'fs';
-import path from 'path';
-import { getWorkspacePath } from '../../utils/paths.js';
+import { findComponent, readAssetFile } from '../../utils/assets.js';
 
-function getPublicDir(): string {
-  return getWorkspacePath('public');
-}
-
-function getUiSourceDir(): string {
-  return getWorkspacePath('packages/design/src');
-}
-
-/**
- * 从 llms-semantic.md 中提取指定组件的 DOM 结构
- */
-function extractFromLlmsSemantic(componentName: string): string | null {
-  const filePath = path.join(getPublicDir(), 'llms-semantic.md');
-  if (!fs.existsSync(filePath)) return null;
-
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const nameCap =
-    componentName.charAt(0).toUpperCase() + componentName.slice(1);
-
-  const regex = new RegExp(`## ${nameCap}[\\s\\S]*?(?=\\n## [A-Z]|$)`, 'm');
-  const match = content.match(regex);
-  return match ? match[0].trim() : null;
-}
-
-/**
- * CSS 类名语义化描述映射（fallback）
- */
 const CLASS_SEMANTIC_MAP: Record<string, string> = {
   '-disabled': '禁用状态',
   '-loading': '加载状态',
@@ -49,64 +20,62 @@ const CLASS_SEMANTIC_MAP: Record<string, string> = {
   '-success': '成功状态',
 };
 
-function extractFromLess(componentName: string): string {
-  const lessPath = path.join(getUiSourceDir(), componentName, 'index.less');
-  if (!fs.existsSync(lessPath)) {
-    return `错误：未找到组件 "${componentName}" 的样式文件。`;
+function extractFromLlmsSemantic(
+  componentName: string,
+  assetsDir?: string,
+): string | null {
+  const content = readAssetFile(
+    'llms-semantic.md',
+    'public/llms-semantic.md',
+    assetsDir,
+  );
+  if (!content) return null;
+  const escaped = componentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = content.match(
+    new RegExp(`(?:^|\\n)(## ${escaped}\\b[\\s\\S]*?)(?=\\n## [A-Z]|$)`, 'i'),
+  );
+  return match ? match[1].trim() : null;
+}
+
+/** 获取指定组件的 DOM / `.aura-*` CSS 类名语义结构（离线可用）。 */
+export function getComponentSemantic(
+  component: string,
+  assetsDir?: string,
+): string {
+  const fromLlms = extractFromLlmsSemantic(component.trim(), assetsDir);
+  if (fromLlms) return fromLlms;
+
+  const { match } = findComponent(component, assetsDir);
+  if (!match) {
+    return `错误：未找到组件 "${component}" 的语义样式信息。`;
+  }
+  if (match.classes.length === 0) {
+    return `组件 "${match.name}" (${match.package}) 为 Canvas / WebGL / 令牌驱动组件，无静态 .aura-* Less 类名清单。`;
   }
 
-  const content = fs.readFileSync(lessPath, 'utf-8');
-  const classRegex = /\.aura-([a-zA-Z0-9_-]+)/g;
-  const classNames = new Set<string>();
-  let match: RegExpExecArray | null;
+  const lines = match.classes.map((cls) => {
+    const suffixDesc = Object.entries(CLASS_SEMANTIC_MAP).find(([suffix]) =>
+      cls.endsWith(suffix),
+    )?.[1];
+    return suffixDesc ? `  ${cls} — ${suffixDesc}` : `  ${cls}`;
+  });
 
-  while ((match = classRegex.exec(content)) !== null) {
-    classNames.add(match[1]);
-  }
-
-  if (classNames.size === 0) {
-    return `组件 "${componentName}" 的样式文件中未找到 .aura- 开头的类名。`;
-  }
-
-  const lines: string[] = [];
-  for (const cls of classNames) {
-    const line = `.aura-${cls}`;
-    let desc = '';
-    for (const [suffix, d] of Object.entries(CLASS_SEMANTIC_MAP)) {
-      if (cls.endsWith(suffix)) {
-        desc = d;
-        break;
-      }
-    }
-    lines.push(desc ? `  ${line} — ${desc}` : `  ${line}`);
-  }
-
-  return `# ${componentName} 组件 CSS 类名结构\n\n共 ${classNames.size} 个类名\n\n${lines.join('\n')}`;
+  return `# ${match.name} (${match.package}) CSS 类名结构\n\n共 ${match.classes.length} 个类名\n\n${lines.join('\n')}`;
 }
 
 export function registerSemanticTool(server: McpServer): void {
   server.tool(
     'aura_semantic',
-    '获取组件的 CSS 类名结构和 DOM 结构。优先从 llms-semantic.md 读取，回退到 Less 源码提取。',
+    '获取组件的 DOM 结构与 .aura-* CSS 类名语义（优先离线 llms-semantic.md，回退离线清单）。',
     {
-      component: z.string().describe('组件名，例如 button、input、form'),
+      component: z
+        .string()
+        .describe('组件名，例如 Button、Input、Bubble、ProTable'),
     },
-    async ({ component }) => {
-      const name = component.toLowerCase().trim();
-
-      // 优先使用 llms-semantic.md
-      const llmsResult = extractFromLlmsSemantic(name);
-      if (llmsResult) {
-        return {
-          content: [{ type: 'text' as const, text: llmsResult }],
-        };
-      }
-
-      // fallback 到 Less 源码
-      const result = extractFromLess(name);
-      return {
-        content: [{ type: 'text' as const, text: result }],
-      };
-    },
+    async ({ component }) => ({
+      content: [
+        { type: 'text' as const, text: getComponentSemantic(component) },
+      ],
+    }),
   );
 }

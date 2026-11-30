@@ -55,8 +55,14 @@ function DigitColumn({
   const text = useTransform(springed, (v: number) => String(Math.round(v)));
 
   useEffect(() => {
-    raw.set(target);
-  }, [target, raw]);
+    // 按位错峰：第 i 位延迟 i * stagger 秒再驱动弹簧，大数字滚动呈现由高到低的层次
+    if (delay <= 0) {
+      raw.set(target);
+      return undefined;
+    }
+    const timer = setTimeout(() => raw.set(target), delay * 1000);
+    return () => clearTimeout(timer);
+  }, [target, raw, delay]);
 
   return <motion.span>{text}</motion.span>;
 }

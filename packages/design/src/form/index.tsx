@@ -11,12 +11,7 @@ import React, {
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { FormDisabledContext } from './disabledContext';
-import {
-  FormStore,
-  type FormError,
-  type FieldMeta,
-  type Values,
-} from './formStore';
+import { FormStore, type FormError, type Values } from './formStore';
 import type { RuleType } from './rules';
 import './index.less';
 
@@ -837,7 +832,7 @@ const FormList: React.FC<FormListProps> = ({
         setArray(next);
       }
     },
-    [store, name, getArray, setArray],
+    [store, getArray, setArray],
   );
 
   const remove = useCallback(
@@ -848,7 +843,7 @@ const FormList: React.FC<FormListProps> = ({
         setArray(getArray().filter((_, i) => !indices.has(i)));
       }
     },
-    [store, name, getArray, setArray],
+    [store, getArray, setArray],
   );
 
   const move = useCallback(
@@ -866,7 +861,7 @@ const FormList: React.FC<FormListProps> = ({
         setArray(arr);
       }
     },
-    [store, name, getArray, setArray],
+    [store, getArray, setArray],
   );
 
   const fields: FormListFieldData[] = keys.map((key, index) => ({
