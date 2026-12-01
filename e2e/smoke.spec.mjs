@@ -1,4 +1,4 @@
-import { expect, test } from 'playwright/test';
+import { expect, test } from '@playwright/test';
 
 /** 识别控制台中的 WebGL / Shader 与致命运行时错误 */
 const FATAL_CONSOLE_PATTERN =

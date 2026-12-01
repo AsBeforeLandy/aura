@@ -100,6 +100,8 @@ jobs:
           if git diff --quiet; then
             echo "没有待消费的 changeset，跳过 version"
           else
+            # 升版后同步刷新 lockfile 与 workspace 软链，防止跨包 publish 报 ERR_PNPM_CANNOT_RESOLVE_WORKSPACE_PROTOCOL
+            pnpm install --ignore-scripts
             git add -A
             git commit -m "chore(release): version packages [skip ci]"
             git push

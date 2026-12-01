@@ -28,7 +28,8 @@ concurrency:
 jobs:
   smoke:
     name: Playwright Browser & WebGL Smoke
-    runs-on: ubuntu-latest
+    # 锁定 ubuntu-24.04 LTS（ubuntu-latest 升级 26.04 后 Playwright 1.52 暂不支持）
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -53,13 +54,15 @@ jobs:
       - name: Build docs site
         run: pnpm build
 
-      # 按需临时安装 Playwright Chromium 与系统依赖，避免膨胀全仓 node_modules 与锁文件
+      # 按需在 CI runner 临时安装 @playwright/test 与 Chromium（不入库、不改仓库锁文件）
       - name: Install Playwright Chromium
-        run: npx --yes playwright@1.52.0 install --with-deps chromium
+        run: |
+          pnpm add -D -w --ignore-scripts @playwright/test@1.52.0
+          pnpm exec playwright install --with-deps chromium
 
       # playwright.config.mjs 内置 webServer 会自动拉起 e2e/serve-dist.mjs 托管 dist/ 到 /aura/
       - name: Run browser & WebGL smoke tests
-        run: npx --yes playwright@1.52.0 test -c e2e/playwright.config.mjs
+        run: pnpm exec playwright test -c e2e/playwright.config.mjs
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && failure() }}
