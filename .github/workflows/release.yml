@@ -41,19 +41,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # changesets 需要完整历史来判断哪些 changeset 尚未被消费
           fetch-depth: 0
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           # 与本地开发版本一致（lockfile 为 pnpm 7 的 lockfileVersion 5.4，pnpm 9+ 无法读取）
           version: 7.33.7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # Node 24 自带 npm 11（Node 22 只有 npm 10）。npm ≥ 11.5.1 是 OIDC 与
           # provenance 的硬性前提。
@@ -84,7 +84,7 @@ jobs:
 
       - name: Upload verify log
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-verify-log
           path: |

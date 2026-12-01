@@ -1,7 +1,7 @@
 # Dependabot 自动化依赖更新配置
 # - npm 生态每周一检查更新，将 devDependencies 的 minor/patch 归组以降低 PR 噪音，
 #   major 升级仍独立成 PR 便于人工评估破坏性变更；
-# - github-actions 每周检查更新，便于及时跟进 Node 24 等 Actions 运行时升级。
+# - github-actions 每周检查更新并归组为单个 PR，减少刷屏噪音，同时及时跟进 Node 24 等 Actions 运行时升级。
 version: 2
 
 updates:
@@ -32,3 +32,7 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(ci)'
+    groups:
+      github-actions:
+        patterns:
+          - '*'
