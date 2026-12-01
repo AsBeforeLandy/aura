@@ -1,7 +1,8 @@
 ---
+title: Aura — 现代化 AI 友好 React 组件库
 hero:
   title: Aura
-  description: 基于 React 18 的现代化组件库体系 —— 7 个 npm 包、80+ 组件，为构建优雅的用户界面而生
+  description: 基于 React 18 的现代化组件库体系 —— 10 个 npm 包、135+ 组件，为构建优雅的用户界面而生
   actions:
     - text: 快速开始
       link: /guide/quick-start
@@ -19,7 +20,7 @@ features:
     description: 内置标准化 MCP 服务与组件元数据，AI 助手可秒级定位文档与示例，人机协作效率飞跃
   - title: 工程化生产就绪
     emoji: 🏭
-    description: changesets 版本管理、GitHub OIDC 自动发布、1500+ 测试用例把守质量门禁，ESM 产物全量 tree-shaking
+    description: changesets 版本管理、GitHub OIDC 自动发布、1800+ 测试用例把守质量门禁，ESM 产物全量 tree-shaking
 ---
 
 <DashboardMockup />
