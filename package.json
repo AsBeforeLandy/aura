@@ -19,7 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "npx --yes @playwright/test@1.52.0 test -c e2e/playwright.config.mjs",
+    "test:e2e": "npx --yes @playwright/test@latest test -c e2e/playwright.config.mjs",
     "smoke": "node scripts/smoke.mjs",
     "size": "size-limit",
     "commitlint": "commitlint",

@@ -17,7 +17,8 @@ const reportDir = path.resolve(__dirname, '../playwright-report');
 export default {
   testDir: __dirname,
   testMatch: /.*\.spec\.mjs$/,
-  timeout: 45_000,
+  timeout: 35_000,
+  globalTimeout: 180_000,
   expect: {
     timeout: 15_000,
   },

@@ -22,11 +22,11 @@ pnpm build
 npx -y @playwright/test test -c e2e/playwright.config.mjs
 ```
 
-如需锁定与 CI 完全一致的 Playwright 版本，或首次使用需下载 Chromium 浏览器内核：
+如需首次下载 Chromium 浏览器内核再运行测试：
 
 ```bash
-npx --yes playwright@1.52.0 install chromium
-npx --yes playwright@1.52.0 test -c e2e/playwright.config.mjs
+npx --yes @playwright/test@latest install chromium
+npx --yes @playwright/test@latest test -c e2e/playwright.config.mjs
 ```
 
 如需手动启动静态服务器在浏览器中排查 `/aura/` 路由：

@@ -28,9 +28,8 @@ concurrency:
 jobs:
   smoke:
     name: Playwright Browser & WebGL Smoke
-    # 锁定 ubuntu-24.04 LTS（ubuntu-latest 升级 26.04 后 Playwright 1.52 暂不支持）
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,15 +53,23 @@ jobs:
       - name: Build docs site
         run: pnpm build
 
-      # 按需在 CI runner 临时安装 @playwright/test 与 Chromium（不入库、不改仓库锁文件）
+      # 按需在 CI runner 临时安装最新 @playwright/test（完整适配 Node 24）与 Chromium
       - name: Install Playwright Chromium
         run: |
-          pnpm add -D -w --ignore-scripts @playwright/test@1.52.0
-          pnpm exec playwright install --with-deps chromium
+          pnpm add -D -w --ignore-scripts @playwright/test@latest
+          ./node_modules/.bin/playwright install --with-deps chromium
 
-      # playwright.config.mjs 内置 webServer 会自动拉起 e2e/serve-dist.mjs 托管 dist/ 到 /aura/
+      # 显式启动静态服务并校验 /aura/ 就绪，绕开 pnpm 7 exec 子进程转发
       - name: Run browser & WebGL smoke tests
-        run: pnpm exec playwright test -c e2e/playwright.config.mjs
+        run: |
+          node e2e/serve-dist.mjs &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4173/aura/ >/dev/null && break
+            sleep 0.5
+          done
+          E2E_NO_WEBSERVER=1 ./node_modules/.bin/playwright test -c e2e/playwright.config.mjs
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && failure() }}

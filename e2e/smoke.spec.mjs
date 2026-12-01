@@ -77,7 +77,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   test('1. 首页 /aura/ 正常加载且零致命错误', async ({ page, baseURL }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/', { waitUntil: 'networkidle' });
+    await page.goto('/aura/', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveTitle(/Aura/i);
 
     const bodyText = await page.locator('body').innerText();
@@ -92,7 +92,12 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/components/button', { waitUntil: 'networkidle' });
+    await page.goto('/aura/components/button', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(
+      page.locator('.dumi-default-previewer-demo button').first(),
+    ).toBeVisible();
 
     const lightSnapshot = await page.evaluate(() => {
       const root = document.documentElement;
@@ -145,13 +150,18 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/components/button', { waitUntil: 'networkidle' });
+    await page.goto('/aura/components/button', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(
+      page.locator('.dumi-default-previewer-demo button').first(),
+    ).toBeVisible();
     const demoButtons = page.locator('.dumi-default-previewer-demo button');
     await expect(demoButtons.first()).toBeVisible();
     await demoButtons.first().click();
 
     // 验证具备状态切换的交互组件（Switch）可正常响应点击
-    await page.goto('/aura/components/switch', { waitUntil: 'networkidle' });
+    await page.goto('/aura/components/switch', { waitUntil: 'domcontentloaded' });
     const demoSwitch = page
       .locator('.dumi-default-previewer-demo [role="switch"]')
       .first();
@@ -164,7 +174,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     // 若侧边栏已包含 P1 新增组件（如 Modal），顺带校验新组件文档页正常渲染
     const modalLink = page.locator('a[href$="/components/modal"]').first();
     if ((await modalLink.count()) > 0) {
-      await page.goto('/aura/components/modal', { waitUntil: 'networkidle' });
+      await page.goto('/aura/components/modal', { waitUntil: 'domcontentloaded' });
       await expect(
         page.locator('.dumi-default-previewer-demo').first(),
       ).toBeVisible();
@@ -176,7 +186,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   test('4. @aura-react-comp/x AI 组件页正常渲染', async ({ page, baseURL }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/x-components/bubble', { waitUntil: 'networkidle' });
+    await page.goto('/aura/x-components/bubble', { waitUntil: 'domcontentloaded' });
     const firstDemo = page.locator('.dumi-default-previewer-demo').first();
     await expect(firstDemo).toBeVisible();
     expect((await firstDemo.innerText()).trim().length).toBeGreaterThan(0);
@@ -203,7 +213,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/charts/line-chart', { waitUntil: 'networkidle' });
+    await page.goto('/aura/charts/line-chart', { waitUntil: 'domcontentloaded' });
     const chartGraphics = page.locator(
       '.dumi-default-previewer-demo svg, .dumi-default-previewer-demo canvas',
     );
@@ -230,7 +240,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     const guards = attachPageGuards(page, baseURL);
 
     // 场景 A：DandelionField（自定义粒子与风场物理着色器）
-    await page.goto('/aura/charts-3d-dandelion', { waitUntil: 'networkidle' });
+    await page.goto('/aura/charts-3d-dandelion', { waitUntil: 'domcontentloaded' });
     const dandelionCanvas = page
       .locator('.dumi-default-previewer-demo canvas')
       .first();
@@ -243,7 +253,7 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     expect(dandelionBox.height).toBeGreaterThanOrEqual(100);
 
     // 场景 B：Globe3D（真实地球纹理贴图 + 瑞利大气散射 Shader + 飞线）
-    await page.goto('/aura/charts-3d-globe', { waitUntil: 'networkidle' });
+    await page.goto('/aura/charts-3d-globe', { waitUntil: 'domcontentloaded' });
     const globeCanvas = page
       .locator('.dumi-default-previewer-demo canvas')
       .first();
