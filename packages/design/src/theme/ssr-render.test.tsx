@@ -5,6 +5,9 @@ import { renderToString } from 'react-dom/server';
 import {
   ThemeProvider,
   useTheme,
+  LocaleProvider,
+  useLocale,
+  enUS,
   Button,
   Input,
   Textarea,
@@ -15,6 +18,11 @@ import {
   Alert,
   Empty,
   Spin,
+  Modal,
+  Drawer,
+  Popover,
+  Skeleton,
+  Progress,
 } from '../index';
 
 /**
@@ -27,6 +35,11 @@ import {
 function ThemeProbe() {
   const theme = useTheme();
   return <div data-testid="theme-probe">{theme.mode}</div>;
+}
+
+function LocaleProbe() {
+  const locale = useLocale();
+  return <div data-testid="locale-probe">{locale.modal.okText}</div>;
 }
 
 describe('design 包 SSR 渲染', () => {
@@ -57,9 +70,50 @@ describe('design 包 SSR 渲染', () => {
         <Alert title="提示">描述</Alert>
         <Empty />
         <Spin />
+        <Modal open title="SSR Portal 弹窗">
+          默认 Portal 服务端安全跳过
+        </Modal>
+        <Modal open title="SSR 原地弹窗" getContainer={false}>
+          原地渲染弹窗
+        </Modal>
+        <Drawer open title="SSR Portal 抽屉">
+          默认 Portal 服务端安全跳过
+        </Drawer>
+        <Drawer open title="SSR 原地抽屉" getContainer={false}>
+          原地渲染抽屉
+        </Drawer>
+        <Popover defaultOpen title="SSR 气泡" content="气泡内容">
+          <Button>触发</Button>
+        </Popover>
+        <Skeleton avatar round />
+        <Skeleton.Button />
+        <Skeleton.Image />
+        <Progress percent={60} />
+        <Progress type="circle" percent={80} />
+        <Progress type="dashboard" percent={45} />
       </ThemeProvider>,
     );
 
     expect(html).not.toBe('');
+    expect(html).toContain('原地渲染弹窗');
+    expect(html).toContain('原地渲染抽屉');
+    expect(html).toContain('气泡内容');
+    expect(html).toContain('role="progressbar"');
+  });
+
+  it('LocaleProvider + useLocale 可在服务端正常切换与局部覆写', () => {
+    const html = renderToString(
+      <LocaleProvider locale={enUS}>
+        <LocaleProbe />
+      </LocaleProvider>,
+    );
+    expect(html).toContain('OK');
+
+    const partialHtml = renderToString(
+      <LocaleProvider locale={{ modal: { okText: '确认提交' } }}>
+        <LocaleProbe />
+      </LocaleProvider>,
+    );
+    expect(partialHtml).toContain('确认提交');
   });
 });

@@ -1,7 +1,11 @@
 export { XProvider, buildXThemeConfig } from './x-provider';
 export type { XProviderProps, XThemeConfigOptions } from './x-provider';
 export { useXStream, isAbortError } from './use-x-stream';
-export type { UseXStreamResult, FetchDataStreamOptions, XStreamChunk } from './use-x-stream';
+export type {
+  UseXStreamResult,
+  FetchDataStreamOptions,
+  XStreamChunk,
+} from './use-x-stream';
 export { useXChat } from './use-x-chat';
 export type {
   UseXChatOptions,
@@ -57,7 +61,10 @@ export type {
   FileContentService,
 } from './folder';
 export { CodeHighlighter } from './code-highlighter';
-export type { CodeHighlighterProps, CodeHighlighterRef } from './code-highlighter';
+export type {
+  CodeHighlighterProps,
+  CodeHighlighterRef,
+} from './code-highlighter';
 export { Mermaid } from './mermaid';
 export type { MermaidProps, MermaidActions, MermaidConfig } from './mermaid';
 export { XNotification, useNotification } from './notification';
@@ -68,3 +75,11 @@ export type {
   XNotificationPermission,
   UseNotificationResult,
 } from './notification';
+export { ToolCallCard } from './tool-call-card';
+export type { ToolCallCardProps, ToolCallStatus } from './tool-call-card';
+export { ArtifactPanel } from './artifact-panel';
+export type {
+  ArtifactPanelProps,
+  ArtifactType,
+  ArtifactView,
+} from './artifact-panel';

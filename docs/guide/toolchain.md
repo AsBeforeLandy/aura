@@ -28,7 +28,7 @@ toc: content
 | 产物交付校验 | 自研 `scripts/smoke.mjs`                    | -                                                             | 入口字段 / exports / 相对路径 / 裸包名依赖声明 / 令牌随包发布             |
 | 声明后处理   | 自研 `scripts/postbuild-dts.mjs`            | -                                                             | 剥离 `.d.ts` 中的样式副作用导入（否则消费方报 TS2882）                    |
 | 提交规范     | husky + lint-staged + commitlint            | **^9 / ^17 / ^21**                                            | 暂存代码自动修复、提交信息符合 Conventional Commits                       |
-| CI/CD        | GitHub Actions                              | -                                                             | 门禁复跑 + 文档站部署                                                     |
+| CI/CD        | GitHub Actions + Dependabot                 | -                                                             | 门禁复跑 + 文档站部署 + Playwright 浏览器/WebGL 冒烟 + 依赖周更           |
 | 文档         | dumi                                        | **^2.4.26**                                                   | 文档站与组件示例；侧栏由 frontmatter 自动生成                             |
 | AI 资产      | `public/llms*.txt` + `@aura-react-comp/cli` | -                                                             | 面向 AI 编码助手的文档索引、MCP 服务与 Skill                              |
 
@@ -88,12 +88,14 @@ pnpm verify:fast  # 跳过覆盖率插桩，用于紧凑的内循环
 > 需要更快的反馈时用 `verify:fast`——它只是省掉覆盖率插桩，
 > **推送前仍应跑一次完整的 `pnpm verify`**。
 
-CI 的两个工作流：
+CI 的工作流与自动化配置：
 
 - `ci.yml` — push / PR 到 `master` 触发；用 `concurrency.cancel-in-progress`
   取消同分支的旧运行；安装时统一带 `--ignore-scripts`（跳过 root 的
   `prepare: dumi setup`，该步骤在 CI 中会拖慢乃至卡住）。
+- `e2e.yml` — 改动 `packages/**` / `docs/**` / `e2e/**` 时或手动触发；构建文档站后用 `e2e/serve-dist.mjs` 挂载 `/aura/` 路由，以 Playwright Chromium（SwiftShader WebGL 软件渲染兜底）跑完 6 条浏览器与 3D WebGL 冒烟路径，失败自动上传 `playwright-report`。
 - `deploy.yml` — push 到 `master` 或手动触发；`dumi build` 后经 OIDC 部署到 GitHub Pages。
+- `.github/dependabot.yml` — 每周自动检查 `npm`（`devDependencies` minor/patch 分组降噪，上限 5 个 PR）与 `github-actions` 更新。
 
 ## 三、任务编排
 
@@ -236,10 +238,10 @@ business                      ← 依赖 shared + ui，最深，最后执行
 | 优先级 | 缺口                                          | 证据                                                                                                                                                                                                                           | 建议                                                                                                                  |
 | ------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | P2     | 无构建缓存、无「只跑受影响的包」              | `pnpm -r build` 每次都全量重建 7 个包；只改了单包时也只能手动 `--filter @aura-react-comp/x build`（见「三、任务编排」）                                                                                                        | 当前 40s 的全量链路不值得上编排器；规模变大后再评估 Turbo                                                             |
-| P2     | 无 E2E / 视觉回归                             | 无 Playwright / Cypress 配置                                                                                                                                                                                                   | 文档站关键路径可考虑 Playwright 冒烟                                                                                  |
+| P2     | 视觉回归（Playwright 冒烟已补齐）             | ✅ 已新增 `e2e/` 与 `.github/workflows/e2e.yml` 覆盖 6 条浏览器及 WebGL 冒烟路径；像素级视觉回归截图比对尚未接入                                                                                                               | 后续按需补充关键页面的视觉快照 diff 基线                                                                              |
 | P2     | 无 a11y 静态检查                              | 未安装 `eslint-plugin-jsx-a11y`（直接与传递依赖均无）                                                                                                                                                                          | 目前只有 jest-axe 的运行时语义检查，可补静态规则                                                                      |
 | P2     | **格式尚未收敛，`format:check` 因此挂在门外** | 全仓保守估计 **360+** 个文件不符合 Prettier（`packages/design` 245、`packages/x` 单 `src` 85、`icons` 15…）。此前的「假门禁」问题已解决——它的角色已明确为**收敛进度探针**并给了退出判据，同时 `lint-staged` 已在提交期强制格式 | 走增量收敛：只格式暂存文件，随开发逐步归零；**归零后**把 `format:check` 纳入 `verify` 与 CI（判据见「格式策略」一节） |
-| P2     | 无依赖更新自动化                              | 无 `.github/dependabot.yml` / `renovate.json`                                                                                                                                                                                  | 至少对 devDependencies 开周更                                                                                         |
+| 已落地 | 依赖更新自动化                                | ✅ 已新增 `.github/dependabot.yml`（`npm` 的 `devDependencies` minor/patch 按周分组更新，上限 5 个 PR；`github-actions` 按周更新）                                                                                             | 定期合并 Dependabot PR，major 升级独立评审                                                                            |
 | P2     | 版本组合偏激进 / 偏旧                         | TypeScript **6**、ESLint **10**、`@typescript-eslint` **8**；同时 pnpm 停在 **7.33.7**（当前已 12.x）                                                                                                                          | 现状可用（lint 全绿），但升级窗口应集中评估一次                                                                       |
 | P2     | `skipLibCheck: true` 掩盖声明问题             | 根 `tsconfig.json` 开启；仓库内自查看不到 `.d.ts` 错误                                                                                                                                                                         | 已有 `smoke` 的声明检查部分补偿；验证消费侧类型问题需建临时工程（`skipLibCheck: false`）                              |
 | P2     | **门禁链路定义在两处，且无机制保证同步**      | `package.json#verify` 与 `ci.yml` 的各 step 是两份手写清单。本轮修掉的「本地 `verify` 弱于 CI」正是由此而来——改了 `verify` 忘了改 CI（或反之）不会有任何提示                                                                   | ① CI 改为单步 `pnpm verify`（换来一致性，牺牲一部分失败可见性）；或 ② 加一个自检脚本比对两处的步骤集合，不一致即失败  |

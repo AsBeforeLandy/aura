@@ -1,0 +1,70 @@
+name: E2E Smoke
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/**'
+      - 'docs/**'
+      - 'e2e/**'
+      - '.dumirc.ts'
+      - '.github/workflows/e2e.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'packages/**'
+      - 'docs/**'
+      - 'e2e/**'
+      - '.dumirc.ts'
+      - '.github/workflows/e2e.yml'
+  # 允许在 Actions 页面手动触发整套浏览器与 WebGL 冒烟验证
+  workflow_dispatch:
+
+# 同一分支的重复推送只保留最新一次 E2E 校验
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Playwright Browser & WebGL Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 7.33.7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      # --ignore-scripts 跳过 root 的 `prepare: dumi setup`（与 ci.yml / deploy.yml 保持一致）
+      - name: Install dependencies
+        run: pnpm install --ignore-scripts
+
+      # 构建文档站静态产物 dist/，供 e2e/serve-dist.mjs 挂载在 /aura/ 子路径下验证
+      - name: Build docs site
+        run: pnpm build
+
+      # 按需临时安装 Playwright Chromium 与系统依赖，避免膨胀全仓 node_modules 与锁文件
+      - name: Install Playwright Chromium
+        run: npx --yes playwright@1.52.0 install --with-deps chromium
+
+      # playwright.config.mjs 内置 webServer 会自动拉起 e2e/serve-dist.mjs 托管 dist/ 到 /aura/
+      - name: Run browser & WebGL smoke tests
+        run: npx --yes playwright@1.52.0 test -c e2e/playwright.config.mjs
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

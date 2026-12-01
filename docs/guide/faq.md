@@ -8,7 +8,15 @@ toc: content
 
 ### React 版本要求是什么？
 
-Aura 基于 React 18 构建，需要项目中安装 `react` 和 `react-dom` 的 18.x 或以上版本。
+Aura 以 React 18 为默认开发与测试基线，各包对 React 18 / 19 的兼容边界如下：
+
+| 包范围                                                                 | `peerDependencies` | React 18 | React 19 | 说明                                                                                       |
+| ---------------------------------------------------------------------- | ------------------ | :------: | :------: | ------------------------------------------------------------------------------------------ |
+| `design` / `icons` / `business` / `x` / `motion` / `charts` / `editor` | `>=18.0.0`         |    ✅    |    ✅    | 仅依赖标准 React 公共 API，支持 React 18 与 React 19 项目                                  |
+| `@aura-react-comp/charts-3d`                                           | `^18.0.0`          |    ✅    | 暂不支持 | 底层依赖 `@react-three/fiber` v8（绑定 React 18 reconciler），将在后续升级至 R3F v9 后支持 |
+| `shared` / `request` / `cli` / `skill`                                 | 无 React 依赖      |    ✅    |    ✅    | 纯工具或资产包，与 React 版本无关                                                          |
+
+> 如果你的项目已升级至 React 19，请放心使用除 `@aura-react-comp/charts-3d` 以外的全部 Aura 组件包；需要使用 3D 图表时请保持项目为 React 18，或关注后续 R3F v9 升级公告。
 
 ### 是否支持 TypeScript？
 

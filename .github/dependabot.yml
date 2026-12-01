@@ -1,0 +1,34 @@
+# Dependabot 自动化依赖更新配置
+# - npm 生态每周一检查更新，将 devDependencies 的 minor/patch 归组以降低 PR 噪音，
+#   major 升级仍独立成 PR 便于人工评估破坏性变更；
+# - github-actions 每周检查更新，便于及时跟进 Node 24 等 Actions 运行时升级。
+version: 2
+
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Asia/Shanghai'
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      dev-dependencies:
+        dependency-type: 'development'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Asia/Shanghai'
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(ci)'

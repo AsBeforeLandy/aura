@@ -1,0 +1,146 @@
+/* ===== Modal 对话框样式 ===== */
+
+.aura-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  &-inline {
+    position: absolute;
+  }
+
+  &-hidden {
+    display: none;
+  }
+}
+
+.aura-modal-mask {
+  position: fixed;
+  inset: 0;
+  background: var(--aura-mask-bg);
+  animation: aura-modal-fade-in var(--aura-duration-normal) var(--aura-easing);
+
+  .aura-modal-root-inline & {
+    position: absolute;
+  }
+}
+
+.aura-modal-wrap {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: var(--aura-spacing-6) var(--aura-spacing-4);
+
+  .aura-modal-root-inline & {
+    position: absolute;
+  }
+
+  &-centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .aura-modal {
+      margin: 0;
+    }
+  }
+}
+
+.aura-modal {
+  position: relative;
+  margin: var(--aura-spacing-12) auto var(--aura-spacing-6);
+  max-width: calc(100vw - var(--aura-spacing-8));
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-lg);
+  box-shadow: var(--aura-shadow-lg);
+  overflow: hidden;
+  animation: aura-modal-zoom-in var(--aura-duration-normal) var(--aura-easing);
+}
+
+.aura-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-spacing-3);
+  padding: var(--aura-spacing-4) var(--aura-spacing-6);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.aura-modal-title {
+  margin: 0;
+  font-size: var(--aura-font-size-lg);
+  font-weight: 600;
+  color: var(--aura-text);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.aura-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    background: var(--aura-bg-tertiary);
+    color: var(--aura-text);
+  }
+}
+
+.aura-modal-body {
+  padding: var(--aura-spacing-5) var(--aura-spacing-6);
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.aura-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-3) var(--aura-spacing-6);
+  border-top: 1px solid var(--aura-border);
+}
+
+@keyframes aura-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aura-modal-zoom-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-modal-mask,
+  .aura-modal {
+    animation: none;
+  }
+}

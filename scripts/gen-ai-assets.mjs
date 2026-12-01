@@ -356,7 +356,11 @@ function main() {
 
   // 1. 采集全部 10 个发布包的组件/模块元数据
   const components = [
-    ...collectDirectoryPackage('design', 'packages/design/src', new Set(['theme', 'demo', 'styles'])),
+    ...collectDirectoryPackage(
+      'design',
+      'packages/design/src',
+      new Set(['theme', 'demo', 'styles', '_utils']),
+    ),
     ...collectDirectoryPackage('business', 'packages/business/src', new Set(['hooks'])),
     ...collectDirectoryPackage('x', 'packages/x/src', new Set(['utils', 'styles'])),
     ...collectMotionPackage(),

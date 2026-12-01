@@ -1,0 +1,316 @@
+/* ToolCallCard — MCP / Agent 工具调用状态卡片 */
+
+.aura-x-tool-call-card {
+  overflow: hidden;
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-x-bubble-ai-bg);
+  transition: border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-tool-call-card--awaiting-approval {
+  border-color: var(--aura-warning);
+}
+
+.aura-x-tool-call-card--error {
+  border-color: var(--aura-error);
+}
+
+/* ===== 头部 ===== */
+
+.aura-x-tool-call-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+}
+
+.aura-x-tool-call-card-trigger {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border: none;
+  background: transparent;
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-tool-call-card-trigger:hover {
+  background: var(--aura-x-accent-soft);
+}
+
+.aura-x-tool-call-card-trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-tool-call-card-extra {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding-right: var(--aura-spacing-3);
+}
+
+/* ===== 状态指示符 ===== */
+
+.aura-x-tool-call-card-indicator {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--aura-text-tertiary);
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-bg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.aura-x-tool-call-card--running .aura-x-tool-call-card-indicator {
+  border-color: var(--aura-x-accent-soft);
+  border-top-color: var(--aura-x-accent);
+  background: transparent;
+  animation: aura-tool-call-card-spin 0.8s linear infinite;
+}
+
+.aura-x-tool-call-card--success .aura-x-tool-call-card-indicator {
+  border-color: var(--aura-success);
+  background: var(--aura-success-light);
+  color: var(--aura-success);
+}
+
+.aura-x-tool-call-card--error .aura-x-tool-call-card-indicator {
+  border-color: var(--aura-error);
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+}
+
+.aura-x-tool-call-card--awaiting-approval .aura-x-tool-call-card-indicator {
+  border-color: var(--aura-warning);
+  background: var(--aura-warning-light);
+  color: var(--aura-warning);
+}
+
+@keyframes aura-tool-call-card-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== 标题与元信息 ===== */
+
+.aura-x-tool-call-card-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: baseline;
+}
+
+.aura-x-tool-call-card-title {
+  color: var(--aura-text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aura-x-tool-call-card-name {
+  padding: 1px var(--aura-spacing-1);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-tool-call-card-status {
+  flex: none;
+  padding: 2px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.4;
+}
+
+.aura-x-tool-call-card--running .aura-x-tool-call-card-status {
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+}
+
+.aura-x-tool-call-card--success .aura-x-tool-call-card-status {
+  background: var(--aura-success-light);
+  color: var(--aura-success);
+}
+
+.aura-x-tool-call-card--error .aura-x-tool-call-card-status {
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+}
+
+.aura-x-tool-call-card--awaiting-approval .aura-x-tool-call-card-status {
+  background: var(--aura-warning-light);
+  color: var(--aura-warning);
+}
+
+.aura-x-tool-call-card-duration {
+  flex: none;
+  color: var(--aura-text-tertiary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-tool-call-card-caret {
+  flex: none;
+  color: var(--aura-text-tertiary);
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* ===== 详情主体 ===== */
+
+.aura-x-tool-call-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-3);
+  padding: var(--aura-spacing-3);
+  border-top: 1px solid var(--aura-border);
+  background: var(--aura-x-stage-bg);
+}
+
+.aura-x-tool-call-card-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-1);
+}
+
+.aura-x-tool-call-card-section-label {
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 600;
+}
+
+.aura-x-tool-call-card-code {
+  margin: 0;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  overflow-x: auto;
+  max-height: 240px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-x-code-bg);
+  color: var(--aura-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aura-x-tool-call-card-result {
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-sm);
+  line-height: 1.6;
+}
+
+.aura-x-tool-call-card-section--error .aura-x-tool-call-card-section-label {
+  color: var(--aura-error);
+}
+
+.aura-x-tool-call-card-error {
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border: 1px solid var(--aura-error);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aura-x-tool-call-card-empty {
+  color: var(--aura-text-tertiary);
+  font-size: var(--aura-font-size-xs);
+}
+
+/* ===== 人工审批操作栏 ===== */
+
+.aura-x-tool-call-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-top: 1px solid var(--aura-border);
+  background: var(--aura-warning-light);
+}
+
+.aura-x-tool-call-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--aura-spacing-1) var(--aura-spacing-3);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-tool-call-card-btn:hover:not(:disabled) {
+  border-color: var(--aura-border-hover);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-x-tool-call-card-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-tool-call-card-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.aura-x-tool-call-card-btn--primary {
+  border-color: var(--aura-primary-700);
+  background: var(--aura-primary-700);
+  color: var(--aura-text-inverse);
+}
+
+.aura-x-tool-call-card-btn--primary:hover:not(:disabled) {
+  border-color: var(--aura-primary-600);
+  background: var(--aura-primary-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-x-tool-call-card--running .aura-x-tool-call-card-indicator {
+    animation: none;
+    border-color: var(--aura-x-accent);
+    border-style: dotted;
+  }
+}

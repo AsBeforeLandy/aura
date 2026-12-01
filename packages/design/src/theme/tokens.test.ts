@@ -97,6 +97,7 @@ describe('tokens.css', () => {
       expect(vars['aura-bg']).toBe('#ffffff');
       expect(vars['aura-radius-md']).toBe('10px');
       expect(vars['aura-spacing-4']).toBe('16px');
+      expect(vars['aura-mask-bg']).toBe('rgba(15, 23, 42, 0.45)');
     });
   });
 
@@ -105,6 +106,7 @@ describe('tokens.css', () => {
       const legacy = getVars(blocks, '[data-theme="dark"]');
       expect(legacy['aura-primary-700']).toBe('#c4b5fd');
       expect(legacy['aura-bg']).toBe('#0f0c29');
+      expect(legacy['aura-mask-bg']).toBe('rgba(0, 0, 0, 0.65)');
     });
   });
 
@@ -122,6 +124,7 @@ describe('tokens.css', () => {
       const vars = getVars(blocks, '[data-mode="dark"][data-palette="ocean"]');
       expect(vars['aura-primary-700']).toBe('#93c5fd');
       expect(vars['aura-bg']).toBe('#0b1120');
+      expect(vars['aura-mask-bg']).toBe('rgba(0, 0, 0, 0.65)');
     });
   });
 
@@ -140,6 +143,7 @@ describe('tokens.css', () => {
       const vars = getVars(blocks, '[data-mode="dark"][data-palette="sunset"]');
       expect(vars['aura-primary-700']).toBe('#fdba74');
       expect(vars['aura-bg']).toBe('#191210');
+      expect(vars['aura-mask-bg']).toBe('rgba(0, 0, 0, 0.65)');
     });
   });
 

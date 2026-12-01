@@ -54,8 +54,46 @@ WebGL 无法在 jsdom 里运行，所以 3D 库的测试重心在**纯函数层*
 
 `three` 是 peerDependency（压缩后约 160KB，由使用方安装），`@react-three/fiber` 与 `three-stdlib` 是运行时依赖。产物里只包含 Aura 的几何与场景编排代码（12 个组件全量约 65KB brotli，支持 ESM 按需引入）——不用 3D 的下游完全不受影响。
 
+## React 18 / 19 兼容说明
+
+`@aura-react-comp/charts-3d` 当前底层依赖 `@react-three/fiber@^8.17.10`。由于 R3F v8 的内部 `react-reconciler` 与 React 18 绑定，在 React 19 项目中直接安装会触发 reconciler 运行时崩溃。
+
+- **当前支持**：`peerDependencies` 已精确收窄为 `react: "^18.0.0"` 与 `react-dom: "^18.0.0"`，请在 React 18 项目中使用；
+- **React 19 路线**：React 19 原生支持将随后续升级至 `@react-three/fiber` v9 一并交付；
+- **其余包不受影响**：Aura 其余 React 组件包（`design` / `business` / `x` / `motion` / `charts` / `editor` / `icons`）均声明 `>=18.0.0`，可在 React 18 与 React 19 项目中使用。
+
+## `Globe3D` 外部项目贴图部署说明
+
+`Globe3D` 未传贴图 URL 时会自动渲染**内置程序化自然地球**（零外部资源依赖，离线可用）。若希望在业务项目中展示文档演示同款的高清真实卫星地球，请按以下方式准备静态贴图资源（本包 npm 产物不含大体积纹理图片，避免拖慢安装与构建）：
+
+1. **获取纹理文件**：从本仓库 `public/textures/earth/` 目录拷贝 4 张 NASA Visible Earth 公有领域等距圆柱投影贴图（不含国界与政区线）：
+   - `earth_atmos_2048.jpg`（地表反照率贴图）
+   - `earth_normal_2048.jpg`（地形法线贴图）
+   - `earth_specular_2048.jpg`（海洋高光贴图）
+   - `earth_clouds_1024.png`（透明大气云层贴图）
+2. **部署到站点或 CDN**：
+   - **同源静态目录**：放进业务项目的 `public/textures/earth/`（Vite / Next.js / Webpack 静态目录），构建后随站点同源分发；
+   - **独立 CDN / 对象存储**：上传至自有 CDN 后，需为图片资源配置 `Access-Control-Allow-Origin` 响应头（Three.js `TextureLoader` 默认采用匿名 CORS 请求，跨域缺少 CORS 头会导致 WebGL 拒绝绑定纹理）。
+3. **传入实际 URL**：将上述访问地址传入 `Globe3D` 的对应属性（支持绝对 `https://` 或同源相对路径，不建议直接复用文档站 `/aura/textures/...` 路径）：
+
+```tsx | pure
+import { Globe3D, Scene3D } from '@aura-react-comp/charts-3d';
+
+<Scene3D height={500}>
+  <Globe3D
+    textureUrl="/textures/earth/earth_atmos_2048.jpg"
+    normalMapUrl="/textures/earth/earth_normal_2048.jpg"
+    specularMapUrl="/textures/earth/earth_specular_2048.jpg"
+    cloudsUrl="/textures/earth/earth_clouds_1024.png"
+    points={points}
+    arcs={arcs}
+  />
+</Scene3D>;
+```
+
 ## 后续规划
 
+- 升级 `@react-three/fiber` 至 v9，提供完整的 React 19 兼容支持
 - 面向万级点云的 Scatter3D InstancedMesh 与拾取优化
 - 关系网络的大规模布局预计算与增量更新
 - 在明确地图数据授权后提供可选边界图层

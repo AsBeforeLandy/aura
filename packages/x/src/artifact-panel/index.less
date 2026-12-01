@@ -1,0 +1,205 @@
+/* ArtifactPanel — 分屏内容预览与代码查看面板 */
+
+.aura-x-artifact-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-bg);
+  box-shadow: var(--aura-shadow-sm);
+}
+
+.aura-x-artifact-panel--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  border-radius: 0;
+  box-shadow: var(--aura-shadow-lg);
+}
+
+/* ===== 头部 ===== */
+
+.aura-x-artifact-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2) var(--aura-spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-bottom: 1px solid var(--aura-border);
+  background: var(--aura-x-stage-bg);
+}
+
+.aura-x-artifact-panel-meta {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 2px var(--aura-spacing-2);
+  align-items: center;
+}
+
+.aura-x-artifact-panel-title {
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-md);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aura-x-artifact-panel-badge {
+  flex: none;
+  padding: 1px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.4;
+}
+
+.aura-x-artifact-panel-subtitle {
+  flex-basis: 100%;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== 工具栏 ===== */
+
+.aura-x-artifact-panel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+}
+
+.aura-x-artifact-panel-views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+}
+
+.aura-x-artifact-panel-view-btn {
+  padding: 2px var(--aura-spacing-2);
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-artifact-panel-view-btn--active {
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+  font-weight: 600;
+}
+
+.aura-x-artifact-panel-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-1);
+  align-items: center;
+}
+
+.aura-x-artifact-panel-action {
+  padding: 2px var(--aura-spacing-2);
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-artifact-panel-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.aura-x-artifact-panel-action:hover:not(:disabled) {
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+}
+
+.aura-x-artifact-panel-action:focus-visible,
+.aura-x-artifact-panel-view-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+/* ===== 内容主区 ===== */
+
+.aura-x-artifact-panel-body {
+  display: flex;
+  flex: 1;
+  min-height: 200px;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--aura-bg);
+}
+
+.aura-x-artifact-panel-code {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  background: var(--aura-x-code-bg);
+}
+
+.aura-x-artifact-panel-iframe {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  flex: 1;
+  border: none;
+  background: var(--aura-bg);
+}
+
+.aura-x-artifact-panel-preview-markdown {
+  padding: var(--aura-spacing-4);
+  color: var(--aura-text);
+}
+
+.aura-x-artifact-panel-preview-custom {
+  flex: 1;
+  padding: var(--aura-spacing-4);
+  color: var(--aura-text);
+}
+
+.aura-x-artifact-panel-preview-text {
+  margin: 0;
+  padding: var(--aura-spacing-4);
+  color: var(--aura-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-sm);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aura-x-artifact-panel-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  padding: var(--aura-spacing-6);
+  color: var(--aura-text-tertiary);
+  font-size: var(--aura-font-size-sm);
+}

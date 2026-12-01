@@ -39,6 +39,12 @@ npm install @aura-react-comp/design
 - Form: 表单 (Item, validation rules)
 - Result: 结果页 (7 variants)
 - Popconfirm: 气泡确认 (4 placements)
+- Modal: 对话框 (Portal, centered, confirmLoading, keyboard/maskClosable, i18n)
+- Drawer: 抽屉 (left/right/top/bottom, size, extra/footer, i18n)
+- Popover: 气泡卡片 (click/hover/focus, 4 placements, arrow, controlled/uncontrolled)
+- Skeleton: 骨架屏 (active shimmer, avatar/title/paragraph + Button/Avatar/Input/Image 子组件)
+- Progress: 进度条 (line/circle/dashboard, normal/active/success/exception, format)
+- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写)
 - Layout: 布局 (Header/Body/Sider/Footer)
 - Flex: 弹性布局
 - Scrollbar: 滚动条
@@ -80,6 +86,10 @@ npm install @aura-react-comp/design
 - Think: 思考过程折叠面板（thinking 中强制展开，完成后可回看，支持 duration）
 - ThoughtChain: 思维链时间线（items 多步骤，status: pending|thinking|success|error
   四态节点；collapsible 折叠为一行摘要，存在 thinking 步骤时强制展开且头部禁用）
+- ToolCallCard: MCP / Agent 工具调用卡片（pending|running|success|error|awaiting-approval 五态、
+  安全 JSON 序列化防循环引用、耗时格式化、受控/非受控展开与人工审批 onApprove/onReject 操作栏）
+- ArtifactPanel: 分屏内容预览与代码工作台（code|html|markdown|custom 四态，HTML 沙箱 iframe 隔离、
+  预览/代码双视图切换、一键复制/下载/全屏/关闭）
 - Actions: 消息操作组（role=toolbar，复制/重新生成/点赞/删除，danger/active/disabled 态，可纵向排列）
 - Conversations: 会话管理列表（激活高亮、时间戳、可配置操作菜单，菜单点击自动关闭、点外部收起）
 - Folder: 文件树 + 文件预览（treeData 层级、展开收起、选中、右键菜单、图标定制；

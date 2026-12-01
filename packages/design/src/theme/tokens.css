@@ -47,6 +47,9 @@
   --aura-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --aura-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+  /* Overlay Mask（亮色基准，暗色模式在各暗色主题块内加深） */
+  --aura-mask-bg: rgba(15, 23, 42, 0.45);
 }
 
 /* ===== Default Theme: Light × Violet ===== */
@@ -178,6 +181,7 @@
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
   --aura-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
   --aura-shadow-glow: 0 0 20px rgba(124, 58, 237, 0.4);
+  --aura-mask-bg: rgba(0, 0, 0, 0.65);
 
   /* ===== AI 组件（@aura-react-comp/x） ===== */
   --aura-x-bubble-ai-bg: rgba(26, 26, 62, 0.55);
@@ -315,6 +319,7 @@
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
   --aura-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
   --aura-shadow-glow: 0 0 20px rgba(37, 99, 235, 0.4);
+  --aura-mask-bg: rgba(0, 0, 0, 0.65);
 
   /* ===== AI 组件（@aura-react-comp/x） ===== */
   --aura-x-bubble-ai-bg: rgba(19, 31, 56, 0.55);
@@ -453,6 +458,7 @@
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
   --aura-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
   --aura-shadow-glow: 0 0 20px rgba(249, 115, 22, 0.4);
+  --aura-mask-bg: rgba(0, 0, 0, 0.65);
 
   /* ===== AI 组件（@aura-react-comp/x） ===== */
   --aura-x-bubble-ai-bg: rgba(36, 26, 20, 0.55);

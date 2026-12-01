@@ -1,0 +1,203 @@
+/* ===== Drawer 抽屉样式 ===== */
+
+.aura-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  &-inline {
+    position: absolute;
+  }
+
+  &-hidden {
+    display: none;
+  }
+}
+
+.aura-drawer-mask {
+  position: fixed;
+  inset: 0;
+  background: var(--aura-mask-bg);
+  animation: aura-drawer-fade-in var(--aura-duration-normal) var(--aura-easing);
+
+  .aura-drawer-root-inline & {
+    position: absolute;
+  }
+}
+
+.aura-drawer {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  box-shadow: var(--aura-shadow-lg);
+  overflow: hidden;
+
+  .aura-drawer-root-inline & {
+    position: absolute;
+  }
+
+  &-right {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 100vw;
+    border-left: 1px solid var(--aura-border);
+    animation: aura-drawer-in-right var(--aura-duration-slow) var(--aura-easing);
+  }
+
+  &-left {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    max-width: 100vw;
+    border-right: 1px solid var(--aura-border);
+    animation: aura-drawer-in-left var(--aura-duration-slow) var(--aura-easing);
+  }
+
+  &-top {
+    top: 0;
+    left: 0;
+    right: 0;
+    max-height: 100vh;
+    border-bottom: 1px solid var(--aura-border);
+    animation: aura-drawer-in-top var(--aura-duration-slow) var(--aura-easing);
+  }
+
+  &-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-height: 100vh;
+    border-top: 1px solid var(--aura-border);
+    animation: aura-drawer-in-bottom var(--aura-duration-slow)
+      var(--aura-easing);
+  }
+}
+
+.aura-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-spacing-3);
+  padding: var(--aura-spacing-4) var(--aura-spacing-6);
+  border-bottom: 1px solid var(--aura-border);
+  flex-shrink: 0;
+}
+
+.aura-drawer-header-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.aura-drawer-title {
+  font-size: var(--aura-font-size-lg);
+  font-weight: 600;
+  color: var(--aura-text);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.aura-drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+  flex-shrink: 0;
+}
+
+.aura-drawer-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+}
+
+.aura-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    background: var(--aura-bg-tertiary);
+    color: var(--aura-text);
+  }
+}
+
+.aura-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--aura-spacing-5) var(--aura-spacing-6);
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+  line-height: 1.6;
+}
+
+.aura-drawer-footer {
+  flex-shrink: 0;
+  padding: var(--aura-spacing-3) var(--aura-spacing-6);
+  border-top: 1px solid var(--aura-border);
+}
+
+@keyframes aura-drawer-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aura-drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes aura-drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes aura-drawer-in-top {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes aura-drawer-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-drawer-mask,
+  .aura-drawer {
+    animation: none;
+  }
+}

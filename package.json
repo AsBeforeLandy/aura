@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "npx --yes playwright@1.52.0 test -c e2e/playwright.config.mjs",
     "smoke": "node scripts/smoke.mjs",
     "size": "size-limit",
     "commitlint": "commitlint",
@@ -67,9 +68,9 @@
       "limit": "36 kB"
     },
     {
-      "name": "x (全量 esm)",
+      "name": "x (全量 esm，22 项)",
       "path": "packages/x/esm/**/*.js",
-      "limit": "34 kB"
+      "limit": "40 kB"
     },
     {
       "name": "motion (全量 esm)",

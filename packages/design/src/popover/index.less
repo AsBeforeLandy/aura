@@ -1,0 +1,122 @@
+/* ===== Popover 气泡卡片样式 ===== */
+
+.aura-popover-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.aura-popover {
+  position: absolute;
+  z-index: 1060;
+  width: max-content;
+  max-width: 320px;
+  pointer-events: auto;
+  animation: aura-popover-in var(--aura-duration-fast) var(--aura-easing);
+
+  &-top {
+    bottom: calc(100% + var(--aura-spacing-2));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &-bottom {
+    top: calc(100% + var(--aura-spacing-2));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &-left {
+    right: calc(100% + var(--aura-spacing-2));
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  &-right {
+    left: calc(100% + var(--aura-spacing-2));
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+.aura-popover-inner {
+  min-width: 180px;
+  padding: var(--aura-spacing-3) var(--aura-spacing-4);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border);
+  box-shadow: var(--aura-shadow-lg);
+}
+
+.aura-popover-title {
+  font-size: var(--aura-font-size-md);
+  font-weight: 600;
+  color: var(--aura-text);
+  line-height: 1.5;
+  padding-bottom: var(--aura-spacing-2);
+  margin-bottom: var(--aura-spacing-2);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.aura-popover-content {
+  font-size: var(--aura-font-size-sm);
+  color: var(--aura-text-secondary);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.aura-popover-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-border);
+  transform: rotate(45deg);
+
+  .aura-popover-top & {
+    bottom: -5px;
+    left: 50%;
+    margin-left: -4px;
+    border-top: none;
+    border-left: none;
+  }
+
+  .aura-popover-bottom & {
+    top: -5px;
+    left: 50%;
+    margin-left: -4px;
+    border-bottom: none;
+    border-right: none;
+  }
+
+  .aura-popover-left & {
+    right: -5px;
+    top: 50%;
+    margin-top: -4px;
+    border-bottom: none;
+    border-left: none;
+  }
+
+  .aura-popover-right & {
+    left: -5px;
+    top: 50%;
+    margin-top: -4px;
+    border-top: none;
+    border-right: none;
+  }
+}
+
+@keyframes aura-popover-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-popover {
+    animation: none;
+  }
+}

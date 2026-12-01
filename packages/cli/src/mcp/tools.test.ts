@@ -87,8 +87,12 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
     // 分别抽检 design / business / x / motion / charts / charts-3d / editor
     const samples: [string, string][] = [
       ['button', '@aura-react-comp/design'],
+      ['Modal', '@aura-react-comp/design'],
+      ['Drawer', '@aura-react-comp/design'],
       ['ProTable', '@aura-react-comp/business'],
       ['bubble', '@aura-react-comp/x'],
+      ['ToolCallCard', '@aura-react-comp/x'],
+      ['ArtifactPanel', '@aura-react-comp/x'],
       ['number-ticker', '@aura-react-comp/motion'],
       ['LineChart', '@aura-react-comp/charts'],
       ['DandelionField', '@aura-react-comp/charts-3d'],

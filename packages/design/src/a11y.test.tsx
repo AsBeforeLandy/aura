@@ -11,16 +11,21 @@ import {
   Card,
   Checkbox,
   Divider,
+  Drawer,
   Dropdown,
   Empty,
   Flex,
   Input,
   Menu,
+  Modal,
   Pagination,
   Popconfirm,
+  Popover,
+  Progress,
   Rate,
   Result,
   Select,
+  Skeleton,
   Slider,
   Space,
   Spin,
@@ -229,6 +234,62 @@ describe('a11y — 导航与反馈', () => {
       <Alert variant="warning" title="注意" showIcon>
         这是一条警告提示
       </Alert>,
+    );
+  });
+
+  it('Modal', async () => {
+    await expectNoViolations(
+      <Modal open title="确认操作" getContainer={false}>
+        <p>是否确认提交当前表单？</p>
+      </Modal>,
+    );
+  });
+
+  it('Drawer', async () => {
+    await expectNoViolations(
+      <Drawer open title="详情面板" getContainer={false}>
+        <p>抽屉主体内容</p>
+      </Drawer>,
+    );
+  });
+
+  it('Popover（收起与展开态）', async () => {
+    await expectNoViolations(
+      <Popover title="提示卡片" content="卡片详细说明">
+        <Button>点击展开</Button>
+      </Popover>,
+    );
+    await expectNoViolations(
+      <Popover defaultOpen title="提示卡片" content="卡片详细说明">
+        <Button>已展开</Button>
+      </Popover>,
+    );
+  });
+
+  it('Skeleton（组合与独立子组件）', async () => {
+    await expectNoViolations(
+      <div>
+        <Skeleton avatar round />
+        <Skeleton.Button />
+        <Skeleton.Avatar />
+        <Skeleton.Input />
+        <Skeleton.Image />
+      </div>,
+    );
+  });
+
+  it('Progress（line / circle / dashboard）', async () => {
+    await expectNoViolations(
+      <div>
+        <Progress percent={60} aria-label="上传进度" />
+        <Progress type="circle" percent={100} aria-label="完成进度" />
+        <Progress
+          type="dashboard"
+          percent={40}
+          status="exception"
+          aria-label="健康度"
+        />
+      </div>,
     );
   });
 });

@@ -2,6 +2,12 @@ import './theme/tokens.css';
 
 export { ThemeProvider, useTheme } from './theme';
 export type { ThemeMode, ThemePalette, Theme } from './theme';
+export { LocaleProvider, useLocale, zhCN, enUS } from './locale';
+export type {
+  AuraLocale,
+  LocaleProviderProps,
+  DeepPartialLocale,
+} from './locale';
 export { Button } from './button';
 export type { ButtonProps } from './button';
 export { Typography, Title, Text, Paragraph } from './typography';
@@ -121,3 +127,26 @@ export { Flex } from './flex';
 export type { FlexProps } from './flex';
 export { Scrollbar } from './scrollbar';
 export type { ScrollbarProps } from './scrollbar';
+export { Modal } from './modal';
+export type { ModalProps } from './modal';
+export { Drawer } from './drawer';
+export type { DrawerProps, DrawerPlacement } from './drawer';
+export { Popover } from './popover';
+export type { PopoverProps, PopoverPlacement, PopoverTrigger } from './popover';
+export { Skeleton } from './skeleton';
+export type {
+  SkeletonProps,
+  SkeletonAvatarProps,
+  SkeletonButtonProps,
+  SkeletonInputProps,
+  SkeletonImageProps,
+  SkeletonTitleProps,
+  SkeletonParagraphProps,
+} from './skeleton';
+export { Progress } from './progress';
+export type {
+  ProgressProps,
+  ProgressType,
+  ProgressStatus,
+  ProgressSize,
+} from './progress';

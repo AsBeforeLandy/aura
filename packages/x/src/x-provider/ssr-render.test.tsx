@@ -5,6 +5,8 @@ import { renderToString } from 'react-dom/server';
 import { XProvider } from './index';
 import { ThoughtChain } from '../thought-chain/index';
 import type { ThoughtChainItem } from '../thought-chain/index';
+import { ToolCallCard } from '../tool-call-card/index';
+import { ArtifactPanel } from '../artifact-panel/index';
 
 /**
  * SSR 渲染回归：在无 DOM 的真实 Node 环境用 renderToString 渲染。
@@ -37,5 +39,40 @@ describe('x 包 SSR 渲染', () => {
     );
 
     expect(html).not.toBe('');
+  });
+
+  it('XProvider 包裹 ToolCallCard 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider>
+        <ToolCallCard
+          name="search_docs"
+          title="检索知识库"
+          status="awaiting-approval"
+          duration={180}
+          args={{ query: 'ssr' }}
+          onApprove={() => {}}
+          onReject={() => {}}
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('检索知识库');
+    expect(html).toContain('允许执行');
+  });
+
+  it('XProvider 包裹 ArtifactPanel 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider>
+        <ArtifactPanel
+          title="服务端预览"
+          type="html"
+          content="<p>SSR OK</p>"
+          downloadable
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('服务端预览');
+    expect(html).toContain('allow-scripts');
   });
 });

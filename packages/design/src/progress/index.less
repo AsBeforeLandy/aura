@@ -1,0 +1,145 @@
+/* ===== Progress 进度条样式 ===== */
+
+.aura-progress {
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-sm);
+  color: var(--aura-text-secondary);
+  line-height: 1;
+
+  &-line {
+    display: flex;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+    width: 100%;
+  }
+
+  &-rail {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg-tertiary);
+  }
+
+  &-track {
+    position: relative;
+    height: 100%;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-primary-600);
+    transition: width var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 36px;
+    font-variant-numeric: tabular-nums;
+    color: var(--aura-text-secondary);
+  }
+
+  &-circle,
+  &-dashboard {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-svg {
+    display: block;
+  }
+
+  &-circle-trail {
+    stroke: var(--aura-bg-tertiary);
+  }
+
+  &-circle-path {
+    stroke: var(--aura-primary-600);
+    transition:
+      stroke-dasharray var(--aura-duration-normal) var(--aura-easing),
+      stroke var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-circle-info {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--aura-font-size-lg);
+    font-weight: 600;
+    color: var(--aura-text);
+  }
+
+  &-sm&-circle &-circle-info,
+  &-sm&-dashboard &-circle-info {
+    font-size: var(--aura-font-size-md);
+  }
+
+  /* ===== 状态语义色 ===== */
+  &-status-active {
+    .aura-progress-track::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--aura-radius-full);
+      background: var(--aura-text-inverse);
+      opacity: 0;
+      transform: translateX(-100%);
+      animation: aura-progress-active 1.8s var(--aura-easing) infinite;
+    }
+  }
+
+  &-status-success {
+    .aura-progress-track {
+      background: var(--aura-success);
+    }
+
+    .aura-progress-circle-path {
+      stroke: var(--aura-success);
+    }
+
+    .aura-progress-text {
+      color: var(--aura-success);
+    }
+  }
+
+  &-status-exception {
+    .aura-progress-track {
+      background: var(--aura-error);
+    }
+
+    .aura-progress-circle-path {
+      stroke: var(--aura-error);
+    }
+
+    .aura-progress-text {
+      color: var(--aura-error);
+    }
+  }
+}
+
+@keyframes aura-progress-active {
+  0% {
+    opacity: 0.32;
+    transform: translateX(-100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-progress-track,
+  .aura-progress-circle-path {
+    transition: none;
+  }
+
+  .aura-progress-status-active .aura-progress-track::after {
+    animation: none;
+  }
+}
