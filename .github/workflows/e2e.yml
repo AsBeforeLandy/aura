@@ -34,10 +34,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # 版本由根 package.json#packageManager 统一锁定
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 7.33.7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -59,7 +58,7 @@ jobs:
           pnpm add -D -w --ignore-scripts @playwright/test@latest
           ./node_modules/.bin/playwright install --with-deps chromium
 
-      # 显式启动静态服务并校验 /aura/ 就绪，绕开 pnpm 7 exec 子进程转发
+      # 显式启动静态服务并校验 /aura/ 就绪，直接调用本地 playwright 避免子进程转发问题
       - name: Run browser & WebGL smoke tests
         run: |
           node e2e/serve-dist.mjs &

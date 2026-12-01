@@ -16,7 +16,7 @@ toc: content
 
 | 层           | 工具                                        | 版本                                                          | 守护什么                                                                  |
 | ------------ | ------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 工作区       | pnpm workspace                              | **7.33.7**（`packageManager` 锁定，CI 同版本）                | 12 个包的单仓管理与跨包解析（`workspace:*`）                              |
+| 工作区       | pnpm workspace                              | **10.34.9**（`packageManager` 锁定，CI 自动读取）             | 12 个包的单仓管理与跨包解析（`workspace:*`）                              |
 | 运行时       | Node.js                                     | `.nvmrc` = **24**；`engines` = `^20.19 \|\| ^22.13 \|\| >=24` | 构建与 CI 的运行时基线                                                    |
 | 类型         | TypeScript                                  | **^6.0.3**，`strict: true`                                    | 类型正确性、跨包 `paths` 解析、导出协议                                   |
 | 检查         | ESLint                                      | **^10**（flat config，`--max-warnings=0`）                    | 未使用变量、Hooks 规则、禁止 `any`、零警告基线                            |
@@ -198,8 +198,7 @@ business                      ← 依赖 shared + ui，最深，最后执行
 （见上方依赖图），未来真要上 Turbo，可以直接消费这份图，无需改造。
 
 **选型**：Turbo 配置最少、直接读 pnpm workspace 图、且支持远程缓存；
-或升级 pnpm 后使用其内建的 `tasks` + `dependsOn` 声明式任务图
-（pnpm 10+ 才有，本仓的 pnpm 7.33.7 不支持）。
+或利用本仓已升级的 pnpm 10 内建任务图能力。
 
 ### 换编排器时别丢掉的两处设计
 
@@ -242,7 +241,7 @@ business                      ← 依赖 shared + ui，最深，最后执行
 | P2     | 无 a11y 静态检查                              | 未安装 `eslint-plugin-jsx-a11y`（直接与传递依赖均无）                                                                                                                                                                          | 目前只有 jest-axe 的运行时语义检查，可补静态规则                                                                      |
 | P2     | **格式尚未收敛，`format:check` 因此挂在门外** | 全仓保守估计 **360+** 个文件不符合 Prettier（`packages/design` 245、`packages/x` 单 `src` 85、`icons` 15…）。此前的「假门禁」问题已解决——它的角色已明确为**收敛进度探针**并给了退出判据，同时 `lint-staged` 已在提交期强制格式 | 走增量收敛：只格式暂存文件，随开发逐步归零；**归零后**把 `format:check` 纳入 `verify` 与 CI（判据见「格式策略」一节） |
 | 已落地 | 依赖更新自动化                                | ✅ 已新增 `.github/dependabot.yml`（`npm` 的 `devDependencies` minor/patch 按周分组更新，上限 5 个 PR；`github-actions` 按周更新）                                                                                             | 定期合并 Dependabot PR，major 升级独立评审                                                                            |
-| P2     | 版本组合偏激进 / 偏旧                         | TypeScript **6**、ESLint **10**、`@typescript-eslint` **8**；同时 pnpm 停在 **7.33.7**（当前已 12.x）                                                                                                                          | 现状可用（lint 全绿），但升级窗口应集中评估一次                                                                       |
+| P2     | 版本组合偏激进                                | TypeScript **6**、ESLint **10**、`@typescript-eslint` **8**（pnpm 已升级至 **10.34.9** / `lockfileVersion: 9.0`，原生兼容 Dependabot）                                                                                         | 现状可用（lint 全绿），但升级窗口应集中评估一次                                                                       |
 | P2     | `skipLibCheck: true` 掩盖声明问题             | 根 `tsconfig.json` 开启；仓库内自查看不到 `.d.ts` 错误                                                                                                                                                                         | 已有 `smoke` 的声明检查部分补偿；验证消费侧类型问题需建临时工程（`skipLibCheck: false`）                              |
 | P2     | **门禁链路定义在两处，且无机制保证同步**      | `package.json#verify` 与 `ci.yml` 的各 step 是两份手写清单。本轮修掉的「本地 `verify` 弱于 CI」正是由此而来——改了 `verify` 忘了改 CI（或反之）不会有任何提示                                                                   | ① CI 改为单步 `pnpm verify`（换来一致性，牺牲一部分失败可见性）；或 ② 加一个自检脚本比对两处的步骤集合，不一致即失败  |
 

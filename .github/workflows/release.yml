@@ -46,11 +46,9 @@ jobs:
           # changesets 需要完整历史来判断哪些 changeset 尚未被消费
           fetch-depth: 0
 
+      # 版本由根 package.json#packageManager 统一锁定（lockfileVersion: 9.0）
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          # 与本地开发版本一致（lockfile 为 pnpm 7 的 lockfileVersion 5.4，pnpm 9+ 无法读取）
-          version: 7.33.7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

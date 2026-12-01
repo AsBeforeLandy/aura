@@ -26,10 +26,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 版本由根 package.json#packageManager 统一锁定
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: 7.33.7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
