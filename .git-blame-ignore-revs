@@ -1,0 +1,6 @@
+# Aura Git Blame 忽略列表（纯格式重排提交，不包含业务逻辑变更）
+# GitHub 会自动读取本文件；本地可执行一次：
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: 一次性收敛全仓历史 Prettier 格式（55 个历史文件）
+da936015ea5824b18238810a6b16c99ed18a618f
