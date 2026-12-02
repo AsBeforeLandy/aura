@@ -1,5 +1,12 @@
-export { XProvider, buildXThemeConfig } from './x-provider';
-export type { XProviderProps, XThemeConfigOptions } from './x-provider';
+export { XProvider, buildXThemeConfig, useXContext } from './x-provider';
+export type {
+  XProviderProps,
+  XThemeConfigOptions,
+  XThemeConfig,
+  XAlgorithmName,
+  XLocale,
+  XContextValue,
+} from './x-provider';
 export { useXStream, isAbortError } from './use-x-stream';
 export type {
   UseXStreamResult,
@@ -80,6 +87,10 @@ export type {
   FolderPreviewRenderInfo,
   FolderDirectoryIcons,
   FolderContextMenuItem,
+  FolderContextMenuEntry,
+  FolderContextMenuOption,
+  FolderContextMenuDivider,
+  FolderContextMenuClickInfo,
   FileContentService,
 } from './folder';
 export { CodeHighlighter } from './code-highlighter';

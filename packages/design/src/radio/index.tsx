@@ -1,5 +1,6 @@
 import React, { forwardRef, createContext, useContext, useState } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 /* ===== Radio Context（用于 Radio.Group） ===== */
@@ -42,9 +43,10 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
   ) => {
     // 尝试从 Group context 获取
     const groupCtx = useContext(RadioGroupContext);
+    const configSize = useComponentSize();
 
     const isDisabled = disabled ?? groupCtx?.disabled;
-    const resolvedSize = size ?? groupCtx?.size ?? 'md';
+    const resolvedSize = size ?? groupCtx?.size ?? configSize ?? 'md';
 
     // 受控：group > 单独 controlled > 非受控
     let isChecked: boolean;

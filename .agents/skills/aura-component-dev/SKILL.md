@@ -25,11 +25,11 @@ description: Aura 组件库本仓库的组件开发规范流程。在 aura 仓�
 
 ## Step 1 定位：选包与选参照
 
-| 包                          | 定位                         | 依赖约束                                                                                                                                                                        | 参照组件                                                                |
-| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `@aura-react-comp/design`   | 通用 UI 原子组件             | 只依赖 `@aura-react-comp/shared`、`@aura-react-comp/icons`；**不得引入 antd**                                                                                                   | 表单类看 `input`/`select`，反馈类看 `alert`，数据展示类看 `badge`/`tag` |
-| `@aura-react-comp/business` | 基于 antd 二次封装的业务组件 | 可用 antd（peer）+ `@aura-react-comp/design` + `@aura-react-comp/shared`                                                                                                        | `modal-form`、`search-form`、`pro-table`                                |
-| `@aura-react-comp/x`        | AI 对话场景组件              | 运行时依赖 `@aura-react-comp/shared`（内容渲染类组件另有 `react-markdown` / `prism-react-renderer`）；antd / mermaid 为 peer，按需引入（参照 `sender` 用 antd 的 Button/Input） | `bubble`、`sender`、`markdown-content`                                  |
+| 包                          | 定位                         | 依赖约束                                                                                                                                                                                           | 参照组件                                                                |
+| --------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `@aura-react-comp/design`   | 通用 UI 原子组件             | 只依赖 `@aura-react-comp/shared`、`@aura-react-comp/icons`；**不得引入 antd**                                                                                                                      | 表单类看 `input`/`select`，反馈类看 `alert`，数据展示类看 `badge`/`tag` |
+| `@aura-react-comp/business` | 基于 antd 二次封装的业务组件 | 可用 antd（peer）+ `@aura-react-comp/design` + `@aura-react-comp/shared`                                                                                                                           | `modal-form`、`search-form`、`pro-table`                                |
+| `@aura-react-comp/x`        | AI 对话场景组件              | 运行时依赖 `@aura-react-comp/shared`（内容渲染类组件另有 `react-markdown` / `prism-react-renderer`）；**不得引入 antd**（已彻底解耦）；基础控件复用 `@aura-react-comp/design`，mermaid 为可选 peer | `bubble`、`sender`、`markdown-content`                                  |
 
 规则：
 

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-/** 识别控制台中的 WebGL / Shader 与致命运行时错误 */
+/** 识别控制台中的 WebGL / Shader / R3F 与致命运行时错误 */
 const FATAL_CONSOLE_PATTERN =
-  /THREE\.WebGL|Shader Error|WebGLRenderer|Context Lost|GL_INVALID|Uncaught|ChunkLoadError|Minified React error/i;
+  /THREE\.WebGL|Shader Error|WebGLRenderer|Context Lost|GL_INVALID|R3F:\s*Hooks can only be used|Uncaught|ChunkLoadError|Minified React error/i;
 
 /**
  * 为当前页面挂载异常采集器：
@@ -161,7 +161,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     await demoButtons.first().click();
 
     // 验证具备状态切换的交互组件（Switch）可正常响应点击
-    await page.goto('/aura/components/switch', { waitUntil: 'domcontentloaded' });
+    await page.goto('/aura/components/switch', {
+      waitUntil: 'domcontentloaded',
+    });
     const demoSwitch = page
       .locator('.dumi-default-previewer-demo [role="switch"]')
       .first();
@@ -174,7 +176,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     // 若侧边栏已包含 P1 新增组件（如 Modal），顺带校验新组件文档页正常渲染
     const modalLink = page.locator('a[href$="/components/modal"]').first();
     if ((await modalLink.count()) > 0) {
-      await page.goto('/aura/components/modal', { waitUntil: 'domcontentloaded' });
+      await page.goto('/aura/components/modal', {
+        waitUntil: 'domcontentloaded',
+      });
       await expect(
         page.locator('.dumi-default-previewer-demo').first(),
       ).toBeVisible();
@@ -186,7 +190,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   test('4. @aura-react-comp/x AI 组件页正常渲染', async ({ page, baseURL }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/x-components/bubble', { waitUntil: 'domcontentloaded' });
+    await page.goto('/aura/x-components/bubble', {
+      waitUntil: 'domcontentloaded',
+    });
     const firstDemo = page.locator('.dumi-default-previewer-demo').first();
     await expect(firstDemo).toBeVisible();
     expect((await firstDemo.innerText()).trim().length).toBeGreaterThan(0);
@@ -213,7 +219,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
   }) => {
     const guards = attachPageGuards(page, baseURL);
 
-    await page.goto('/aura/charts/line-chart', { waitUntil: 'domcontentloaded' });
+    await page.goto('/aura/charts/line-chart', {
+      waitUntil: 'domcontentloaded',
+    });
     const chartGraphics = page.locator(
       '.dumi-default-previewer-demo svg, .dumi-default-previewer-demo canvas',
     );
@@ -240,7 +248,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     const guards = attachPageGuards(page, baseURL);
 
     // 场景 A：DandelionField（自定义粒子与风场物理着色器）
-    await page.goto('/aura/charts-3d-dandelion', { waitUntil: 'domcontentloaded' });
+    await page.goto('/aura/charts-3d-dandelion', {
+      waitUntil: 'domcontentloaded',
+    });
     const dandelionCanvas = page
       .locator('.dumi-default-previewer-demo canvas')
       .first();
@@ -266,5 +276,201 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     expect(globeBox.height).toBeGreaterThanOrEqual(100);
 
     guards.assertHealthy('@aura-react-comp/charts-3d 3D 场景页');
+  });
+
+  test('7. Radar3D 与 Scene3D 视角预设控件渲染及交互零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    // 场景 A：Radar3D（验证 <Scene3D><Radar3D /></Scene3D> 无 R3F hooks 脱离上下文与着色器报错）
+    await page.goto('/aura/charts-3d-radar3d', {
+      waitUntil: 'domcontentloaded',
+    });
+    const radarCanvas = page
+      .locator('.dumi-default-previewer-demo canvas')
+      .first();
+    await expect(radarCanvas).toBeVisible();
+    await waitAnimationFrames(page, 6);
+
+    const radarBox = await radarCanvas.boundingBox();
+    expect(radarBox).not.toBeNull();
+    expect(radarBox.width).toBeGreaterThanOrEqual(100);
+    expect(radarBox.height).toBeGreaterThanOrEqual(100);
+
+    // 触发层距切换交互，验证动态重建几何体后无 WebGL 报错
+    const expandLayerBtn = page
+      .locator('.dumi-default-previewer-demo button', { hasText: '拉开层距' })
+      .first();
+    if (
+      (await expandLayerBtn.count()) > 0 &&
+      (await expandLayerBtn.isVisible())
+    ) {
+      await expandLayerBtn.click();
+      await expect(expandLayerBtn).toHaveAttribute('aria-pressed', 'true');
+      await waitAnimationFrames(page, 2);
+    }
+
+    // 若当前页启用了视角控制按钮条，校验点击交互
+    const radarCameraBtn = page
+      .locator('.aura-scene3d-camera-controls button')
+      .nth(1);
+    if (
+      (await radarCameraBtn.count()) > 0 &&
+      (await radarCameraBtn.isVisible())
+    ) {
+      await radarCameraBtn.click();
+      await expect(radarCameraBtn).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    // 场景 B：Scene3D（验证 showCameraControls 视角预设按钮条可点击切换且平滑过渡零报错）
+    await page.goto('/aura/charts-3d-scene', {
+      waitUntil: 'domcontentloaded',
+    });
+    const cameraGroup = page
+      .locator('.dumi-default-previewer-demo .aura-scene3d-camera-controls')
+      .first();
+    await expect(cameraGroup).toBeVisible();
+    const cameraButtons = cameraGroup.locator('button');
+    expect(await cameraButtons.count()).toBeGreaterThanOrEqual(2);
+    const targetPresetBtn = cameraButtons.nth(1);
+    await targetPresetBtn.click();
+    await expect(targetPresetBtn).toHaveAttribute('aria-pressed', 'true');
+    await waitAnimationFrames(page, 4);
+
+    guards.assertHealthy('Radar3D 与 Scene3D 视角预设');
+  });
+
+  test('8. Theme Studio 面板切换暗色模式与预设色板时样式令牌实时变化', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    await page.goto('/aura/guide/theme', { waitUntil: 'domcontentloaded' });
+
+    const controlPanel = page.getByRole('region', { name: '主题参数配置面板' });
+    const previewSandbox = page.getByRole('region', {
+      name: 'Aura 组件实时主题预览沙箱',
+    });
+    await expect(controlPanel).toBeVisible();
+    await expect(previewSandbox).toBeVisible();
+
+    const readSandboxTokens = () =>
+      previewSandbox.evaluate((el) => {
+        const styles = getComputedStyle(el);
+        return {
+          mode: el.getAttribute('data-mode'),
+          palette: el.getAttribute('data-palette'),
+          bg: styles.getPropertyValue('--aura-bg').trim(),
+          primary700: styles.getPropertyValue('--aura-primary-700').trim(),
+        };
+      });
+
+    const initialTokens = await readSandboxTokens();
+    expect(initialTokens.bg).not.toBe('');
+    expect(initialTokens.primary700).not.toBe('');
+
+    // 切换暗色模式，确认 data-mode 与背景令牌实时切换
+    const darkBtn = controlPanel.getByRole('button', {
+      name: '切换为暗色模式',
+    });
+    await expect(darkBtn).toBeVisible();
+    await darkBtn.click();
+    await expect(previewSandbox).toHaveAttribute('data-mode', 'dark');
+
+    const darkTokens = await readSandboxTokens();
+    expect(darkTokens.bg).not.toBe('');
+    if (initialTokens.mode !== 'dark') {
+      expect(darkTokens.bg).not.toBe(initialTokens.bg);
+    }
+
+    // 切换预设色板为 Ocean，确认 data-palette 与主色锚点令牌实时变化
+    const oceanBtn = controlPanel.getByRole('button', {
+      name: /切换预设色板为.*Ocean/,
+    });
+    await expect(oceanBtn).toBeVisible();
+    await oceanBtn.click();
+    await expect(previewSandbox).toHaveAttribute('data-palette', 'ocean');
+
+    const oceanTokens = await readSandboxTokens();
+    expect(oceanTokens.primary700).not.toBe('');
+    expect(oceanTokens.primary700).not.toBe(darkTokens.primary700);
+
+    guards.assertHealthy('Theme Studio /aura/guide/theme');
+  });
+
+  test('9. ArtifactPanel 预览与代码视图切换及 HTML 沙箱渲染零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    await page.goto('/aura/x-components/artifact-panel', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    const firstPanel = page
+      .locator('.dumi-default-previewer-demo .aura-x-artifact-panel')
+      .first();
+    await expect(firstPanel).toBeVisible();
+
+    const viewSwitchGroup = firstPanel.getByRole('group', { name: '视图切换' });
+    const previewTab = viewSwitchGroup.getByRole('button', { name: '预览' });
+    const codeTab = viewSwitchGroup.getByRole('button', { name: '代码' });
+
+    await expect(previewTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      firstPanel.locator('.aura-x-artifact-panel-preview-markdown'),
+    ).toBeVisible();
+
+    // 切换至代码视图
+    await codeTab.click();
+    await expect(codeTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      firstPanel.locator('.aura-x-artifact-panel-code'),
+    ).toBeVisible();
+
+    // 切回预览视图
+    await previewTab.click();
+    await expect(previewTab).toHaveAttribute('aria-pressed', 'true');
+
+    // 验证 HTML 沙箱 iframe 面板正常挂载
+    const sandboxIframe = page
+      .locator(
+        '.dumi-default-previewer-demo iframe.aura-x-artifact-panel-iframe',
+      )
+      .first();
+    await expect(sandboxIframe).toBeVisible();
+
+    guards.assertHealthy('ArtifactPanel /aura/x-components/artifact-panel');
+  });
+
+  test('10. @aura-react-comp/editor 富文本编辑器挂载 ProseMirror 且零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    await page.goto('/aura/editor', { waitUntil: 'domcontentloaded' });
+
+    const editorContent = page
+      .locator(
+        '.dumi-default-previewer-demo .ProseMirror, .dumi-default-previewer-demo [contenteditable="true"]',
+      )
+      .first();
+    await expect(editorContent).toBeVisible();
+    await expect(editorContent).toHaveAttribute('contenteditable', 'true');
+
+    const initialText = (await editorContent.innerText()).trim();
+    expect(initialText.length).toBeGreaterThan(0);
+
+    // 验证聚焦交互与工具栏挂载正常
+    await editorContent.click();
+    const toolbarButtons = page.locator('.dumi-default-previewer-demo button');
+    expect(await toolbarButtons.count()).toBeGreaterThan(0);
+
+    guards.assertHealthy('Editor /aura/editor');
   });
 });

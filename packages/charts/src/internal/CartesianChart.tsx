@@ -24,7 +24,9 @@ import { withAlpha } from '../theme';
 import { useChartTheme } from '../hooks/useChartTheme';
 import { useElementSize } from '../hooks/useElementSize';
 import { useChartTransition } from '../hooks/useChartTransition';
+import { usePlotPointer } from '../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../core/animation';
+import { useChartSync } from '../core/sync';
 import {
   applyStacking,
   assignDefaultStack,
@@ -116,6 +118,7 @@ export function CartesianChart(props: CartesianChartProps) {
     emptyText = '暂无数据',
     onPointClick,
     valueFormatter,
+    syncGroup,
     defaultType,
     stack = false,
   } = props;
@@ -123,7 +126,12 @@ export function CartesianChart(props: CartesianChartProps) {
   const theme = useChartTheme(themeInput, palette);
   const { ref: plotRef, size } = useElementSize<HTMLDivElement>();
   const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [localActiveIndex, setLocalActiveIndex] = useState<number | null>(null);
+  const {
+    synced: syncedPayload,
+    emit: emitSync,
+    clear: clearSync,
+  } = useChartSync(syncGroup);
 
   const hiddenSet = useMemo(() => new Set(hiddenKeys), [hiddenKeys]);
 
@@ -307,7 +315,9 @@ export function CartesianChart(props: CartesianChartProps) {
         startFromZero: yAxis?.startFromZero ?? defaultType === 'bar',
         min: yAxis?.min,
         max: yAxis?.max,
-        includeBase: resolved.some((item) => Boolean(item.stackId)),
+        includeBase: resolved.some(
+          (item) => item.visible && Boolean(item.stackId),
+        ),
         // 有右轴时，左轴只统计属于左轴的系列
         yAxisIndex: hasRightAxis ? 0 : undefined,
       }),
@@ -487,6 +497,30 @@ export function CartesianChart(props: CartesianChartProps) {
   const matrix = useMemo(() => resolved.map((item) => item.top), [resolved]);
   const transition = useChartTransition(matrix, animConfig);
   const progress = transition.progress;
+
+  // 收到同组其他图表联动广播时，优先由外部联动索引接管展示
+  useEffect(() => {
+    if (syncedPayload && syncedPayload.index !== null) {
+      setLocalActiveIndex(null);
+    }
+  }, [syncedPayload]);
+
+  const syncedActiveIndex = useMemo(() => {
+    const payload = syncedPayload;
+    if (!payload || payload.index === null || xValues.length === 0) return null;
+    if (payload.label !== undefined) {
+      const target = String(payload.label);
+      if (xValues[payload.index] === target) return payload.index;
+      const byLabel = xValues.indexOf(target);
+      if (byLabel !== -1) return byLabel;
+    }
+    return payload.index >= 0 && payload.index < xValues.length
+      ? payload.index
+      : null;
+  }, [syncedPayload, xValues]);
+
+  const activeIndex =
+    localActiveIndex !== null ? localActiveIndex : syncedActiveIndex;
 
   // 动画原点：绘图区底部。所有图元由此「长」到目标位置
   const animBaseY = plot.y + plot.height;
@@ -886,15 +920,23 @@ export function CartesianChart(props: CartesianChartProps) {
     [plotRef, plot.x, plot.width, xValues, xScale],
   );
 
-  const handlePointerMove = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (tooltip === false || isEmpty) return;
-      setActiveIndex(indexFromClientX(event.clientX));
+  const updateHighlight = useCallback(
+    (next: number | null) => {
+      setLocalActiveIndex(next);
+      if (next !== null) {
+        emitSync(next, xValues[next]);
+      } else {
+        clearSync();
+      }
     },
-    [tooltip, isEmpty, indexFromClientX],
+    [emitSync, clearSync, xValues],
   );
 
-  const handlePointerLeave = useCallback(() => setActiveIndex(null), []);
+  const pointerHandlers = usePlotPointer({
+    disabled: (tooltip === false && !syncGroup) || isEmpty,
+    onMove: (clientX) => updateHighlight(indexFromClientX(clientX)),
+    onLeave: () => updateHighlight(null),
+  });
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -906,22 +948,22 @@ export function CartesianChart(props: CartesianChartProps) {
       if (payload.length === 0) return;
       onPointClick({
         label,
-        row: data[index] ?? null,
+        row: viewData[index] ?? null,
         series: payload,
         seriesKey: payload[0].key,
       });
     },
-    [onPointClick, indexFromClientX, resolved, xValues, data],
+    [onPointClick, indexFromClientX, resolved, xValues, viewData],
   );
 
   const tooltipPayload: TooltipPayload | null = useMemo(() => {
     if (activeIndex === null || !hasVisibleSeries) return null;
     return {
       label: xValues[activeIndex] ?? '',
-      row: data[activeIndex] ?? null,
+      row: viewData[activeIndex] ?? null,
       series: buildTooltipItems(resolved, activeIndex),
     };
-  }, [activeIndex, hasVisibleSeries, xValues, data, resolved]);
+  }, [activeIndex, hasVisibleSeries, xValues, viewData, resolved]);
 
   const tooltipPosition = useMemo(() => {
     if (activeIndex === null) return { x: 0, y: 0 };
@@ -988,8 +1030,7 @@ export function CartesianChart(props: CartesianChartProps) {
       <div
         ref={plotRef}
         className={prefixCls('chart__plot')}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
+        {...pointerHandlers}
         onClick={handleClick}
       >
         {isEmpty || !hasVisibleSeries ? (

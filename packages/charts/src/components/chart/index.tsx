@@ -37,7 +37,7 @@ export interface ChartOption {
   series?: ChartOptionSeries[];
   /** 色板，等价于 palette */
   color?: string[];
-  legend?: { show?: boolean; top?: number | string };
+  legend?: { show?: boolean; top?: number | string; selectable?: boolean };
   tooltip?: { show?: boolean; trigger?: 'axis' | 'item' };
   grid?: { show?: boolean };
   title?: { text?: string; subtext?: string };
@@ -50,6 +50,8 @@ export interface ChartProps {
   theme?: ChartThemeInput;
   palette?: string[];
   animation?: boolean;
+  /** 跨图表联动分组名 */
+  syncGroup?: string;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -74,6 +76,7 @@ export function Chart({
   theme,
   palette,
   animation = true,
+  syncGroup,
   className,
   style,
 }: ChartProps) {
@@ -125,7 +128,12 @@ export function Chart({
   }, [option.series, xValues]);
 
   const isPie = primaryType === 'pie';
-  const legendVisible = option.legend?.show !== false;
+  const legendConfig =
+    option.legend?.show === false
+      ? false
+      : option.legend?.selectable === false
+        ? { show: true, selectable: false }
+        : true;
   const tooltipVisible = option.tooltip?.show !== false;
   const gridVisible = option.grid?.show !== false;
 
@@ -154,7 +162,7 @@ export function Chart({
           height={height}
           theme={theme}
           palette={paletteOrOption}
-          legend={legendVisible}
+          legend={legendConfig}
           tooltip={tooltipVisible}
           animation={animation}
         />
@@ -170,12 +178,13 @@ export function Chart({
     height,
     theme,
     palette: paletteOrOption,
-    legend: legendVisible,
+    legend: legendConfig,
     tooltip: tooltipVisible
       ? ({ trigger: option.tooltip?.trigger ?? 'axis' } as const)
       : (false as const),
     grid: gridVisible,
     animation,
+    syncGroup,
     yAxis: {
       title: option.yAxis?.name,
       min: option.yAxis?.min,

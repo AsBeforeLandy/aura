@@ -7,6 +7,8 @@ import React, {
   useId,
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { formatLocaleMessage, useLocale } from '../locale';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 /** 单个选项 */
@@ -134,7 +136,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
   (
     {
       variant = 'default',
-      size = 'md',
+      size,
       disabled = false,
       loading = false,
       options,
@@ -148,7 +150,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
       onSearch,
       maxTagCount,
       notFoundContent,
-      placeholder = '请选择',
+      placeholder,
       onChange,
       className,
       style,
@@ -160,6 +162,10 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
+    const resolvedPlaceholder = placeholder ?? locale.select.placeholder;
     // 内部维护的值（非受控模式，一律为原始值）
     const [internalValue, setInternalValue] = useState<
       string | number | (string | number)[]
@@ -326,7 +332,9 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
             {omittedCount > 0 && (
               <span
                 className={prefixCls('select-tag')}
-                title={`还有 ${omittedCount} 项未显示`}
+                title={formatLocaleMessage(locale.select.omittedTitle, {
+                  count: omittedCount,
+                })}
               >
                 +{omittedCount}...
               </span>
@@ -349,14 +357,16 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
       }
 
       return (
-        <span className={prefixCls('select-placeholder')}>{placeholder}</span>
+        <span className={prefixCls('select-placeholder')}>
+          {resolvedPlaceholder}
+        </span>
       );
     };
 
     const cls = classNames(
       prefixCls('select'),
       variant !== 'default' && prefixCls(`select-${variant}`),
-      prefixCls(`select-${size}`),
+      prefixCls(`select-${resolvedSize}`),
       open && prefixCls('select-open'),
       disabled && prefixCls('select-disabled'),
       multiple && prefixCls('select-multiple'),
@@ -473,7 +483,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
                 Array.isArray(currentValue) &&
                 currentValue.length > 0
                   ? ''
-                  : placeholder
+                  : resolvedPlaceholder
               }
               onClick={(e) => e.stopPropagation()}
             />
@@ -484,7 +494,11 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
           {/* 箭头和清除图标区域 */}
           <span className={prefixCls('select-arrow')}>
             {clearable && hasValue && !disabled ? (
-              <span className={prefixCls('select-clear')} onClick={handleClear}>
+              <span
+                className={prefixCls('select-clear')}
+                onClick={handleClear}
+                aria-label={locale.select.clearAriaLabel}
+              >
                 &times;
               </span>
             ) : (
@@ -504,11 +518,11 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
             {loading ? (
               <div className={prefixCls('select-loading')}>
                 <span className={prefixCls('select-loading-icon')} />
-                加载中...
+                {locale.select.loadingText}
               </div>
             ) : filteredOptions.length === 0 ? (
               <div className={prefixCls('select-empty')}>
-                {notFoundContent ?? '无匹配选项'}
+                {notFoundContent ?? locale.select.notFoundContent}
               </div>
             ) : (
               filteredOptions.map((opt, index) => {

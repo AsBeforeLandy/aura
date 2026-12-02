@@ -5,6 +5,8 @@ import {
   EyeClosed,
   Search as SearchIcon,
 } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 export interface InputCountConfig {
@@ -41,7 +43,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
   (
     {
       variant = 'default',
-      size = 'md',
+      size,
       disabled = false,
       prefix: prefixNode,
       suffix: suffixNode,
@@ -62,6 +64,9 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const [internalValue, setInternalValue] = useState(defaultValue ?? '');
     const isControlled = value !== undefined;
     const currentValue = (
@@ -120,7 +125,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
     const innerCls = classNames(
       prefixCls('input'),
       variant !== 'default' && prefixCls(`input-${variant}`),
-      prefixCls(`input-${size}`),
+      prefixCls(`input-${resolvedSize}`),
       status !== 'default' && prefixCls(`input-${status}`),
       disabled && prefixCls('input-disabled'),
       Boolean(prefixNode) && prefixCls('input-with-prefix'),
@@ -156,7 +161,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
             }}
             role="button"
             tabIndex={0}
-            aria-label="清除"
+            aria-label={locale.input.clearAriaLabel}
           >
             &times;
           </span>
@@ -171,7 +176,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
     if (hasAddon) {
       const wrapperCls = classNames(
         prefixCls('input-group-wrapper'),
-        prefixCls(`input-group-wrapper-${size}`),
+        prefixCls(`input-group-wrapper-${resolvedSize}`),
         disabled && prefixCls('input-group-wrapper-disabled'),
         className,
       );
@@ -206,6 +211,7 @@ export interface PasswordProps extends Omit<InputProps, 'type'> {
 
 const Password = forwardRef<HTMLInputElement, PasswordProps>(
   ({ defaultVisible = false, ...rest }, ref) => {
+    const locale = useLocale();
     const [visible, setVisible] = useState(defaultVisible);
     const suffix = (
       <span
@@ -222,7 +228,11 @@ const Password = forwardRef<HTMLInputElement, PasswordProps>(
         }}
         role="button"
         tabIndex={0}
-        aria-label={visible ? '隐藏密码' : '显示密码'}
+        aria-label={
+          visible
+            ? locale.input.hidePasswordAriaLabel
+            : locale.input.showPasswordAriaLabel
+        }
       >
         {visible ? <EyeOpen size={16} /> : <EyeClosed size={16} />}
       </span>
@@ -254,6 +264,7 @@ export interface SearchProps extends Omit<InputProps, 'suffix'> {
 
 const Search = forwardRef<HTMLInputElement, SearchProps>(
   ({ searchButtonText, onSearch, onKeyDown, ...rest }, ref) => {
+    const locale = useLocale();
     // 持有内部 input 引用：点击按钮时需要读取当前输入值
     const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -264,7 +275,7 @@ const Search = forwardRef<HTMLInputElement, SearchProps>(
 
     const triggerSearch = () => onSearch?.(inputRef.current?.value ?? '');
 
-    const label = searchButtonText ?? '搜索';
+    const label = searchButtonText ?? locale.input.searchAriaLabel;
     const suffix = (
       <span
         className={prefixCls('input-search-btn')}

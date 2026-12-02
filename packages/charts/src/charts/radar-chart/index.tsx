@@ -6,6 +6,7 @@ import { withAlpha, type ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Legend } from '../../components/Legend';
 import { Tooltip } from '../../components/Tooltip';
@@ -311,6 +312,12 @@ export function RadarChart({
     );
   }, []);
 
+  const pointerHandlers = usePlotPointer({
+    disabled: tooltip === false || visible.length === 0,
+    onMove: (clientX, clientY) => setActiveKey(findNearest(clientX, clientY)),
+    onLeave: () => setActiveKey(null),
+  });
+
   const autoAriaLabel =
     ariaLabel ?? `雷达图：${indicators.map((item) => item.name).join('、')}`;
 
@@ -326,14 +333,7 @@ export function RadarChart({
         config={legend}
         onToggle={toggle}
       />
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) =>
-          setActiveKey(findNearest(event.clientX, event.clientY))
-        }
-        onPointerLeave={() => setActiveKey(null)}
-      >
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
         {indicators.length < 3 || visible.length === 0 ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
         ) : (

@@ -9,6 +9,7 @@ import {
   Forbidden,
   ServerError,
 } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
 import './index.less';
 
 /* ===== 类型定义 ===== */
@@ -16,8 +17,8 @@ import './index.less';
 export interface ResultProps {
   /** 结果类型 */
   variant?: 'success' | 'error' | 'warning' | 'info' | '404' | '403' | '500';
-  /** 标题 */
-  title: React.ReactNode;
+  /** 标题（缺省时取当前语言包对应状态的默认标题） */
+  title?: React.ReactNode;
   /** 副标题 */
   subtitle?: React.ReactNode;
   /** 自定义图标（覆盖默认） */
@@ -49,6 +50,9 @@ export const Result = forwardRef<HTMLDivElement, ResultProps>(
     { variant = 'info', title, subtitle, icon, extra, className, style },
     ref,
   ) => {
+    const locale = useLocale();
+    const resolvedTitle =
+      title !== undefined ? title : locale.result.titles[variant];
     const wrapperCls = classNames(
       prefixCls('result'),
       prefixCls(`result-${variant}`),
@@ -59,9 +63,15 @@ export const Result = forwardRef<HTMLDivElement, ResultProps>(
       icon !== undefined ? icon : (defaultIcons[variant] ?? defaultIcons.info);
 
     return (
-      <div ref={ref} className={wrapperCls} style={style} role="status">
+      <div
+        ref={ref}
+        className={wrapperCls}
+        style={style}
+        role="status"
+        aria-label={locale.result.statusAriaLabel[variant]}
+      >
         <div className={prefixCls('result-icon')}>{displayIcon}</div>
-        <div className={prefixCls('result-title')}>{title}</div>
+        <div className={prefixCls('result-title')}>{resolvedTitle}</div>
         {subtitle && (
           <div className={prefixCls('result-subtitle')}>{subtitle}</div>
         )}

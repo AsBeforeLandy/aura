@@ -1,5 +1,5 @@
 import React from 'react';
-import { message } from 'antd';
+import { message } from '@aura-react-comp/design';
 import {
   Actions,
   Bubble,

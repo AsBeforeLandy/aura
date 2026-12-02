@@ -32,6 +32,8 @@ toc: content
 
 <code src="./demo/states.tsx" description="缺失值应断开折线而不是补 0；空数据展示占位。">缺失值与空状态</code>
 
+<code src="./demo/interaction.tsx" description="同 syncGroup 的多张图自动联动准星与 Tooltip，支持图例点击筛选重算 Y 轴量程、移动端触摸提示，以及 SVG / 高清 PNG 一键导出。">跨图表联动、图例筛选与高清导出</code>
+
 ## API
 
 ### LineChartProps

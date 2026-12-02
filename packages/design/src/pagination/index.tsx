@@ -2,6 +2,7 @@ import React, { forwardRef, useState, useCallback } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { ChevronLeft, ChevronRight } from '@aura-react-comp/icons';
 import { Select } from '../select';
+import { formatLocaleMessage, useLocale } from '../locale';
 import './index.less';
 
 /* ===== 页码范围计算 ===== */
@@ -95,6 +96,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+
     /* --- 受控/非受控 --- */
     const [internalCurrent, setInternalCurrent] = useState(defaultCurrent);
     const [internalPageSize, setInternalPageSize] = useState(
@@ -183,7 +186,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
         className={wrapperCls}
         style={style}
         role="navigation"
-        aria-label="分页"
+        aria-label={locale.pagination.navAriaLabel}
       >
         {/* 总条数展示 */}
         {showTotal && (
@@ -202,7 +205,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
           )}
           onClick={() => !prevDisabled && goToPage(currentPage - 1)}
           disabled={prevDisabled}
-          aria-label="上一页"
+          aria-label={locale.pagination.prev}
         >
           <ChevronLeft size={14} />
         </button>
@@ -232,7 +235,10 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
                 )}
                 onClick={() => !isActive && goToPage(page)}
                 aria-current={isActive ? 'page' : undefined}
-                aria-label={`第 ${page} 页`}
+                aria-label={formatLocaleMessage(
+                  locale.pagination.pageAriaLabel,
+                  { page },
+                )}
               >
                 {page}
               </button>
@@ -250,7 +256,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
           )}
           onClick={() => !nextDisabled && goToPage(currentPage + 1)}
           disabled={nextDisabled}
-          aria-label="下一页"
+          aria-label={locale.pagination.next}
         >
           <ChevronRight size={14} />
         </button>
@@ -262,18 +268,22 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
             size={size}
             value={pageSize}
             options={pageSizeOptions.map((option) => ({
-              label: `${option} 条/页`,
+              label: formatLocaleMessage(locale.pagination.itemsPerPage, {
+                size: option,
+              }),
               value: option,
             }))}
             onChange={(value) => handlePageSizeChange(Number(value))}
-            aria-label="每页条数"
+            aria-label={locale.pagination.sizeChangerAriaLabel}
           />
         )}
 
         {/* 快速跳转 */}
         {showQuickJumper && (
           <div className={prefixCls('pagination-jumper')}>
-            <span className={prefixCls('pagination-jumper-text')}>跳至</span>
+            <span className={prefixCls('pagination-jumper-text')}>
+              {locale.pagination.jumpTo}
+            </span>
             <input
               className={prefixCls('pagination-jumper-input')}
               value={jumperValue}
@@ -281,9 +291,13 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleJumperSubmit();
               }}
-              aria-label="跳转页码"
+              aria-label={locale.pagination.jumpToAriaLabel}
             />
-            <span className={prefixCls('pagination-jumper-text')}>页</span>
+            {locale.pagination.page && (
+              <span className={prefixCls('pagination-jumper-text')}>
+                {locale.pagination.page}
+              </span>
+            )}
           </div>
         )}
       </div>

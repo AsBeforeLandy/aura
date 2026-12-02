@@ -44,8 +44,11 @@ npm install @aura-react-comp/design
 - Popover: 气泡卡片 (click/hover/focus, 4 placements, arrow, controlled/uncontrolled)
 - Skeleton: 骨架屏 (active shimmer, avatar/title/paragraph + Button/Avatar/Input/Image 子组件)
 - Progress: 进度条 (line/circle/dashboard, normal/active/success/exception, format)
+- Segmented: 分段控制器 (options, 受控/非受控, size/block/disabled, radiogroup 键盘导航)
+- InputNumber: 数字输入框 (min/max/step/precision 浮点安全, formatter/parser, controls/keyboard, spinbutton 无障碍)
+- ConfigProvider / useConfig: 统一全局配置容器（整合 ThemeProvider + LocaleProvider + 全局 componentSize）
 - ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，兼容 data-theme="dark"）
-- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写)
+- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量存量组件已接入)
 - Layout: 布局 (Header/Body/Sider/Footer)
 - Flex: 弹性布局
 - Scrollbar: 滚动条
@@ -67,11 +70,12 @@ npm install @aura-react-comp/design
 
 ## AI 组件（@aura-react-comp/x）
 
-对话式 AI 界面组件库（对标 Ant Design X 的 Aura 实现）。
+对话式 AI 界面组件库（对标 Ant Design X 的 Aura 实现，零 antd 依赖，仅需 React ≥ 18）。
 样式需一次性引入：`import '@aura-react-comp/x/style.css'`。
 文档路由前缀 `/x-components`。
 
-- XProvider: 主题桥接（antd 算法 + `--aura-x-*` 令牌，dark/compact/colorPrimary）
+- XProvider / useXContext: 零 antd 依赖的主题与上下文容器（`--aura-x-*` 令牌派生，dark/compact/colorPrimary/locale）；
+  需配合 antd 时用 `buildXThemeConfig()` 返回的 `{ algorithmNames, token }` 映射到宿主 ConfigProvider
 - Bubble / Bubble.List: 消息气泡（role 分侧、loading 打字动画、contentRender 扩展点、列表自动滚动）
 - Sender: 输入框（Enter 提交、Shift+Enter 换行、IME 组词保护、loading 时按钮变「停止」；
   支持 `/` 斜杠命令面板、`@` 上下文引用胶囊与剪贴板图片/文件粘贴 `onPasteFiles`；
@@ -213,7 +217,7 @@ function Chat() {
 - 进阶图表：ComboChart（柱线混排）、ScatterChart（散点关系）、RadarChart（多指标雷达）、HeatmapChart（矩阵热力）、CandlestickChart（K 线行情 + 均线/成交量）、Chart（ECharts 风格 option 配置式入口）
 - 层级与关系：TreemapChart（矩形树图）、TreeChart（树状图）、SankeyChart（桑基流量）、GraphChart（力导向关系网络）
 - 指标与微图：GaugeChart（仪表盘）、RingProgress（紧凑进度环）、Sparkline（迷你趋势图）
-- 主题与工具：`createChartTheme`、`readAuraTheme`、`Tooltip`、`useElementSize`、`createBandScale` / `createLinearScale`
+- 主题与交互工具：`createChartTheme`、`readAuraTheme`、`Tooltip`、`useElementSize`、`createBandScale` / `createLinearScale`、跨图表联动（`ChartSyncProvider` / `useChartSync` / `syncGroup`）、双内核高清导出（`exportChartSvg` / `exportChartDataUrl` / `downloadChart` / `useChartExport`）、交互式图例筛选（`legend.selectable`）与移动端触摸 Tooltip
 
 ## 3D 图表与氛围组件（@aura-react-comp/charts-3d）
 
@@ -244,7 +248,7 @@ function Chat() {
 ## 基础工具包（icons / request / shared）
 
 - `@aura-react-comp/icons`: 75+ 紫罗兰图标系统（状态、导航、操作、文件、结果页与空状态插画 + `ICON_MULTI` / `ICON_MONO_*` 色彩常量）
-- `@aura-react-comp/request`: 零依赖 Fetch 轻量 HTTP 客户端（`request`、`get`、`post`、`put`、`del`、`patch`、`setRequestDefaults`、`RequestError`）
+- `@aura-react-comp/request`: 零依赖 Fetch 轻量 HTTP 客户端（`request`、`createRequest` 多实例、异步 `interceptors.request/response` 拦截器链、外部 `AbortSignal` 透传、可选指数退避 `retry`、`get`/`post`/`put`/`del`/`patch`、`setRequestDefaults`、`RequestError`）
 - `@aura-react-comp/shared`: 跨包工具（`prefixCls`、`classNames`、`debounce`、`throttle`、`auraTokens`、`antdTokenOverrides`、`readRuntimeAuraColors`）
 
 ## 文档

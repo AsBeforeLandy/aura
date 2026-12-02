@@ -1,5 +1,6 @@
 import React, { forwardRef, useState, useRef, useEffect } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useLocale } from '../locale';
 import './index.less';
 
 export interface PopconfirmProps {
@@ -44,8 +45,8 @@ export const PopconfirmBase = forwardRef<HTMLDivElement, PopconfirmProps>(
       description,
       onConfirm,
       onCancel,
-      okText = '确定',
-      cancelText = '取消',
+      okText,
+      cancelText,
       variant = 'default',
       placement = 'top',
       disabled = false,
@@ -55,6 +56,9 @@ export const PopconfirmBase = forwardRef<HTMLDivElement, PopconfirmProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const resolvedOkText = okText ?? locale.popconfirm.okText;
+    const resolvedCancelText = cancelText ?? locale.popconfirm.cancelText;
     const [visible, setVisible] = useState(false);
     const [animating, setAnimating] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
@@ -164,7 +168,7 @@ export const PopconfirmBase = forwardRef<HTMLDivElement, PopconfirmProps>(
                   )}
                   onClick={handleCancel}
                 >
-                  {cancelText}
+                  {resolvedCancelText}
                 </button>
                 <button
                   className={classNames(
@@ -175,7 +179,7 @@ export const PopconfirmBase = forwardRef<HTMLDivElement, PopconfirmProps>(
                   )}
                   onClick={handleConfirm}
                 >
-                  {okText}
+                  {resolvedOkText}
                 </button>
               </div>
             </div>

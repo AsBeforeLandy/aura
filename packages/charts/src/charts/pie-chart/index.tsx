@@ -8,6 +8,7 @@ import type { ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Legend } from '../../components/Legend';
 import { Tooltip } from '../../components/Tooltip';
@@ -346,6 +347,13 @@ export function PieChart({
     );
   }, []);
 
+  const pointerHandlers = usePlotPointer({
+    disabled: tooltip === false || slices.length === 0,
+    onMove: (clientX, clientY) =>
+      setActiveIndex(indexFromPointer(clientX, clientY)),
+    onLeave: () => setActiveIndex(null),
+  });
+
   const autoAriaLabel = ariaLabel ?? '饼图';
 
   return (
@@ -360,14 +368,7 @@ export function PieChart({
         config={legend}
         onToggle={toggle}
       />
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) =>
-          setActiveIndex(indexFromPointer(event.clientX, event.clientY))
-        }
-        onPointerLeave={() => setActiveIndex(null)}
-      >
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
         {slices.length === 0 || total <= 0 ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
         ) : (

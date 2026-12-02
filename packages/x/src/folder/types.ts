@@ -1,9 +1,51 @@
 import type React from 'react';
-import type { MenuProps } from 'antd';
 
-/** 右键菜单项：沿用 antd Menu 的 items 结构 */
+/** 右键菜单分隔线 */
+export interface FolderContextMenuDivider {
+  type: 'divider';
+  key?: React.Key;
+  /** 是否使用虚线样式 */
+  dashed?: boolean;
+}
+
+/** 右键菜单项点击事件载荷（兼容原 antd Menu onClick 签名） */
+export interface FolderContextMenuClickInfo {
+  /** 被点击菜单项的 key */
+  key: string;
+  /** 兼容路径数组（单层菜单为 `[key]`） */
+  keyPath: string[];
+  /** 触发的 DOM 鼠标或键盘事件 */
+  domEvent: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>;
+}
+
+/** 右键菜单项配置（零第三方依赖，保持与原 items 字段兼容） */
+export interface FolderContextMenuOption {
+  type?: 'item';
+  /** 菜单项唯一标识 */
+  key: React.Key;
+  /** 展示文案 */
+  label?: React.ReactNode;
+  /** 左侧图标 */
+  icon?: React.ReactNode;
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 是否为危险操作样式 */
+  danger?: boolean;
+  /** 悬停原生提示文本 */
+  title?: string;
+  /** 点击或键盘激活回调 */
+  onClick?: (info: FolderContextMenuClickInfo) => void;
+}
+
+/** 单个右键菜单条目（普通项、分隔线或空占位） */
+export type FolderContextMenuEntry =
+  FolderContextMenuOption | FolderContextMenuDivider | null;
+
+/** 节点级右键菜单配置：数组、禁用（false）或按节点 key 动态返回 */
 export type FolderContextMenuItem =
-  MenuProps['items'] | false | ((key: string) => MenuProps['items']);
+  | FolderContextMenuEntry[]
+  | false
+  | ((key: string) => FolderContextMenuEntry[] | undefined);
 
 export interface FolderTreeData {
   /** 显示名称 */

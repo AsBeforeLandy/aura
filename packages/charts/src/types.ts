@@ -73,6 +73,8 @@ export interface LegendConfig {
   /** 位置，默认 top */
   position?: 'top' | 'bottom';
   align?: 'left' | 'center' | 'right';
+  /** 是否允许点击图例切换系列显隐，默认 true */
+  selectable?: boolean;
 }
 
 export interface TooltipConfig {
@@ -173,4 +175,6 @@ export interface BaseChartProps {
   onPointClick?: (payload: TooltipPayload & { seriesKey: string }) => void;
   /** 数值格式化（tooltip 与坐标轴默认共用） */
   valueFormatter?: (value: number) => string;
+  /** 跨图表联动分组名：同组图表悬停或触摸时自动同步十字准星与 Tooltip */
+  syncGroup?: string;
 }

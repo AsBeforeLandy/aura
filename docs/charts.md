@@ -121,12 +121,73 @@ import { LineChart } from '@aura-react-comp/charts'; // 只带走折线图与共
 
 **无障碍**：每张图都渲染一份视觉隐藏的数据表，屏幕阅读器能读到真实数值——这是 SVG 图表相对 Canvas 的最大优势，也是切 Canvas 时仍保留数据表的原因。
 
+## 交互与导出
+
+### 跨图表联动（`ChartSyncProvider` / `syncGroup`）
+
+给多张直角坐标图表（`LineChart`、`BarChart`、`AreaChart`、`ComboChart`、配置式 `<Chart>`）指定相同的 `syncGroup`，悬停或触摸任意一张图时，同组图表会自动同步展示十字准星与 Tooltip，离开时同步清除：
+
+```tsx | pure
+import {
+  ChartSyncProvider,
+  LineChart,
+  BarChart,
+} from '@aura-react-comp/charts';
+
+<ChartSyncProvider>
+  <LineChart data={data} xKey="month" series={s1} syncGroup="sales" />
+  <BarChart data={data} xKey="month" series={s2} syncGroup="sales" />
+</ChartSyncProvider>;
+```
+
+- 包裹 `<ChartSyncProvider>` 可为多面板或单测提供完全隔离的联动作用域，内部基于轻量订阅 store 分发事件，不会引起无关子组件整树重渲染；
+- 未包裹 `<ChartSyncProvider>` 时，同名 `syncGroup` 也会通过模块级轻量注册表按组自动联动；
+- 自建图表可直接调用 `useChartSync(group)` 接入同套联动协议（载荷为 `{ sourceId, index, label? }`）。
+
+### 交互式图例筛选与移动端触摸 Tooltip
+
+- **图例筛选**：默认开启（`legend={{ selectable: true }}`），图例项渲染为原生 `<button>` 并带 `aria-pressed`，支持点击与键盘切换系列显隐；隐藏某系列后，图表绘制、Tooltip 与 Y 轴量程均按可见系列动态重算，全部隐藏时优雅展示空态占位。传入 `legend={{ selectable: false }}` 可锁定为静态展示图例。
+- **移动端触摸 Tooltip**：核心图表交互容器内置 `touchstart` / `touchmove`（经 `requestAnimationFrame` 按帧合流节流） / `touchend` 支持，手指滑动即可预览数据并触发 `syncGroup` 联动，松手自动收尾。
+
+### 双内核高清导出
+
+零外部依赖，自动识别 `<svg>` 与 `<canvas>` 渲染内核（若同时存在多层则按 DOM 层序合成绘制到离屏画布）：
+
+```tsx | pure
+import { LineChart, useChartExport } from '@aura-react-comp/charts';
+
+function ExportableChart() {
+  const { containerRef, exportSvg, exportDataUrl, download } = useChartExport();
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => download({ format: 'png', pixelRatio: 2 })}
+      >
+        下载高清 PNG
+      </button>
+      <div ref={containerRef}>
+        <LineChart data={data} xKey="month" series={series} />
+      </div>
+    </div>
+  );
+}
+```
+
+| API                                    | 说明                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `exportChartSvg(container, options?)`  | 克隆主 `<svg>` 并内联 `var(--aura-*)`、字体、文字颜色与背景矩形，返回脱离宿主也可独立渲染的 SVG 字符串 |
+| `exportChartDataUrl(container, opts?)` | 导出 `'png' \| 'jpeg' \| 'svg'` DataURL，默认 `pixelRatio: 2`，自动识别 SVG / Canvas 并支持多图层合成  |
+| `downloadChart(container, options?)`   | 导出并触发浏览器下载（默认 `aura-chart.<format>`），触发后安全释放 ObjectURL                           |
+| `useChartExport()`                     | 返回 `{ containerRef, exportSvg, exportDataUrl, download }`，便于在业务组件中一键挂载导出按钮          |
+
 ## 能力边界
 
 写文档最大的价值是**如实说明没做到的部分**，避免使用者在错误预期上做技术选型：
 
 - **地图图表未实现**：涉中国地图必须使用自然资源部标准地图数据源，这是合规红线
 - **Canvas 渲染器不支持逐图元命中**：此时 tooltip 按 x 轴索引命中，不区分具体图元
-- **暂不支持 dataZoom 与框选联动**：大数据量只能靠采样
+- **暂不支持区域框选刷选（brush）**：大数据局部观察请配合 `dataZoom` 与 `sampling`，多图对照请使用 `syncGroup`
 - **Chord 弦图**尚未实现：需求频率低，且环形布局在中文标签下很难排
 - **双轴已支持但请克制**：`yAxisRight` + `series[].yAxisIndex` 可用，使用纪律见[组合图](/charts/combo-chart)

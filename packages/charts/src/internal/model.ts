@@ -78,8 +78,8 @@ export function applyStacking(series: ResolvedSeries[]): void {
   const groups = new Map<string, ResolvedSeries[]>();
 
   for (const item of series) {
-    if (!item.stackId) {
-      // 非堆叠系列：base 归零，top 即原值
+    if (!item.stackId || !item.visible) {
+      // 非堆叠或已隐藏系列：base 归零，top 即原值，不占据堆叠基线
       item.base = item.values.map(() => 0);
       item.top = item.values.slice();
       continue;

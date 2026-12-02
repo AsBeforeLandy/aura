@@ -1,0 +1,189 @@
+/* ===== InputNumber 数字输入框样式 ===== */
+
+.aura-input-number {
+  display: inline-flex;
+  align-items: stretch;
+  position: relative;
+  width: 140px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  overflow: hidden;
+  transition:
+    border-color var(--aura-duration-normal) var(--aura-easing),
+    box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+  &:hover {
+    border-color: var(--aura-primary-400);
+  }
+
+  &:focus-within {
+    border-color: var(--aura-primary-500);
+    box-shadow: 0 0 0 3px var(--aura-primary-100);
+  }
+
+  &-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+    padding: 0 var(--aura-spacing-3);
+
+    &::placeholder {
+      color: var(--aura-text-tertiary);
+    }
+  }
+
+  &-prefix,
+  &-suffix {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--aura-text-secondary);
+    font-size: inherit;
+  }
+
+  &-prefix {
+    padding-left: var(--aura-spacing-3);
+
+    & + .aura-input-number-input {
+      padding-left: var(--aura-spacing-1);
+    }
+  }
+
+  &-suffix {
+    padding-right: var(--aura-spacing-2);
+  }
+
+  &-controls {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 24px;
+    border-left: 1px solid var(--aura-border);
+    background: var(--aura-bg-secondary);
+  }
+
+  &-control {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: var(--aura-text-secondary);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-primary-600);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--aura-primary-100);
+      color: var(--aura-primary-700);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &-down {
+      border-top: 1px solid var(--aura-border);
+    }
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    height: 28px;
+    font-size: var(--aura-font-size-sm);
+    border-radius: var(--aura-radius-sm);
+
+    .aura-input-number-input {
+      padding: 0 var(--aura-spacing-2);
+    }
+
+    .aura-input-number-controls {
+      width: 20px;
+    }
+  }
+
+  &-md {
+    height: 36px;
+    font-size: var(--aura-font-size-md);
+  }
+
+  &-lg {
+    height: 44px;
+    font-size: var(--aura-font-size-lg);
+    border-radius: var(--aura-radius-lg);
+
+    .aura-input-number-input {
+      padding: 0 var(--aura-spacing-4);
+    }
+
+    .aura-input-number-controls {
+      width: 28px;
+    }
+  }
+
+  // ===== 校验状态 =====
+  &-error {
+    border-color: var(--aura-error);
+
+    &:hover {
+      border-color: var(--aura-error);
+    }
+
+    &:focus-within {
+      border-color: var(--aura-error);
+      box-shadow: 0 0 0 2px var(--aura-error-light);
+    }
+  }
+
+  &-warning {
+    border-color: var(--aura-warning);
+
+    &:hover {
+      border-color: var(--aura-warning);
+    }
+
+    &:focus-within {
+      border-color: var(--aura-warning);
+      box-shadow: 0 0 0 2px var(--aura-warning-light);
+    }
+  }
+
+  // ===== 禁用 =====
+  &-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--aura-bg-secondary);
+
+    .aura-input-number-input {
+      cursor: not-allowed;
+    }
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--aura-border);
+      box-shadow: none;
+    }
+  }
+}

@@ -22,13 +22,14 @@
     "test:e2e": "npx --yes @playwright/test@latest test -c e2e/playwright.config.mjs",
     "smoke": "node scripts/smoke.mjs",
     "check:ci-sync": "node scripts/check-ci-sync.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
     "size": "size-limit",
     "commitlint": "commitlint",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "pnpm build:lib && changeset publish",
-    "verify": "pnpm check:ci-sync && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:coverage && pnpm build:lib && pnpm size && pnpm smoke",
-    "verify:fast": "pnpm check:ci-sync && pnpm lint && pnpm typecheck && pnpm test && pnpm build:lib && pnpm size && pnpm smoke",
+    "verify": "pnpm check:ci-sync && pnpm check:examples && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:coverage && pnpm build:lib && pnpm size && pnpm smoke",
+    "verify:fast": "pnpm check:ci-sync && pnpm check:examples && pnpm lint && pnpm typecheck && pnpm test && pnpm build:lib && pnpm size && pnpm smoke",
     "prepare": "husky && dumi setup",
     "clean": "rm -rf packages/*/lib packages/*/esm packages/*/dist .dumi",
     "format:check:assets": "prettier --check \"{packages,tests,docs}/**/*.{json,less,md,css,yml,yaml}\""
@@ -49,9 +50,9 @@
       "limit": "4 kB"
     },
     {
-      "name": "request (全量 esm)",
+      "name": "request (全量 esm，含多实例/拦截器/重试)",
       "path": "packages/request/esm/**/*.js",
-      "limit": "2 kB"
+      "limit": "3 kB"
     },
     {
       "name": "icons (全量 esm)",

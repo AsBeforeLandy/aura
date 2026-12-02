@@ -1,0 +1,29 @@
+{
+  "name": "aura-charts-3d-dashboard-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aura 官方 3D 数据大屏 Starter 样板：Vite + React 18 + TypeScript 组合 Scene3D、Globe3D、Bar3D、Radar3D、Tooltip3D 与 2D 图表构建全球运营指挥大屏",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aura-react-comp/charts": "^0.3.1",
+    "@aura-react-comp/charts-3d": "^0.4.0",
+    "@aura-react-comp/design": "^0.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.171.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.171.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.0"
+  }
+}

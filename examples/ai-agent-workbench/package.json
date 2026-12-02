@@ -14,7 +14,6 @@
     "@aura-react-comp/charts-3d": "^0.3.1",
     "@aura-react-comp/design": "^0.3.0",
     "@aura-react-comp/x": "^0.3.0",
-    "antd": "^6.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.171.0"

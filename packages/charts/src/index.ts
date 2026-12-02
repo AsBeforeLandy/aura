@@ -63,6 +63,28 @@ export type { GraphChartProps } from './charts/graph-chart';
 export { Tooltip } from './components/Tooltip';
 export { useElementSize } from './hooks/useElementSize';
 
+// 跨图表联动
+export { ChartSyncProvider, useChartSync } from './core/sync';
+export type {
+  ChartSyncPayload,
+  ChartSyncProviderProps,
+  UseChartSyncResult,
+} from './core/sync';
+
+// 双内核高清导出
+export {
+  exportChartSvg,
+  exportChartDataUrl,
+  downloadChart,
+} from './core/export';
+export type {
+  ChartExportFormat,
+  ExportChartOptions,
+  DownloadChartOptions,
+} from './core/export';
+export { useChartExport } from './hooks/useChartExport';
+export type { UseChartExportResult } from './hooks/useChartExport';
+
 // 配置式入口
 export { Chart } from './components/chart';
 export type {

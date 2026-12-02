@@ -10,6 +10,11 @@
 
 import type { RuleType } from './rules';
 import { resolveMessage } from './rules';
+import {
+  formatLocaleMessage,
+  zhCN,
+  type FormValidateMessages,
+} from '../locale';
 
 export interface FieldMeta {
   rules?: RuleType[];
@@ -133,6 +138,7 @@ export class FormStore {
 
   private initialValues: Values = {};
   private opts: StoreOptions = {};
+  private validateMessages: FormValidateMessages = zhCN.form.validateMessages;
 
   /* --- 订阅 --- */
 
@@ -312,6 +318,7 @@ export class FormStore {
     const { errors: fieldErrors, warnings: fieldWarnings } =
       await validateRules(rules, this.getValue(path), vars, {
         validateFirst: meta?.validateFirst,
+        validateMessages: this.validateMessages,
       });
 
     // fields 子字段 schema：子错误写入嵌套路径（供嵌套 noStyle Item 消
@@ -331,7 +338,9 @@ export class FormStore {
         const obj = (value ?? {}) as Record<string, unknown>;
         for (const [key, subRule] of Object.entries(rule.fields)) {
           const subPath = `${path}.${key}`;
-          const subResult = await validateRules([subRule], obj[key], vars);
+          const subResult = await validateRules([subRule], obj[key], vars, {
+            validateMessages: this.validateMessages,
+          });
           if (subResult.errors.length > 0) {
             this.errors[subPath] = subResult.errors;
             newChildPaths.add(subPath);
@@ -426,6 +435,12 @@ export class FormStore {
   setInitialValues(initialValues: Values): void {
     this.initialValues = deepClone(initialValues ?? {});
   }
+
+  setValidateMessages(messages?: Partial<FormValidateMessages>): void {
+    this.validateMessages = messages
+      ? { ...zhCN.form.validateMessages, ...messages }
+      : zhCN.form.validateMessages;
+  }
 }
 
 function deepClone<T>(value: T): T {
@@ -463,6 +478,7 @@ async function validateSingleRule(
   rule: RuleType,
   value: unknown,
   variables: Record<string, string> = {},
+  messages: FormValidateMessages = zhCN.form.validateMessages,
 ): Promise<string | null> {
   // transform：校验前转换值（不影响表单值）
   const target = rule.transform ? rule.transform(value) : value;
@@ -481,7 +497,7 @@ async function validateSingleRule(
         const raw =
           result instanceof Error
             ? result.message
-            : resolveMessage(rule, '验证失败');
+            : resolveMessage(rule, messages.default);
         return interpolateMessage(raw, variables);
       }
       return null;
@@ -489,7 +505,7 @@ async function validateSingleRule(
       const raw =
         error instanceof Error
           ? error.message
-          : resolveMessage(rule, '验证失败');
+          : resolveMessage(rule, messages.default);
       return interpolateMessage(raw, variables);
     }
   }
@@ -503,7 +519,7 @@ async function validateSingleRule(
     (rule.whitespace && typeof target === 'string' && target.trim() === '');
   if (rule.required && isBlank) {
     return interpolateMessage(
-      resolveMessage(rule, '此字段为必填项'),
+      resolveMessage(rule, messages.required),
       variables,
     );
   }
@@ -516,14 +532,20 @@ async function validateSingleRule(
     if (typeof target === 'number') {
       if (target !== rule.len) {
         return interpolateMessage(
-          resolveMessage(rule, `应为 ${rule.len}`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.lenNumber, { len: rule.len }),
+          ),
           variables,
         );
       }
     } else if (typeof target === 'string' || Array.isArray(target)) {
       if (target.length !== rule.len) {
         return interpolateMessage(
-          resolveMessage(rule, `长度应为 ${rule.len} 个字符`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.lenString, { len: rule.len }),
+          ),
           variables,
         );
       }
@@ -535,13 +557,19 @@ async function validateSingleRule(
     if (typeof target === 'number') {
       if (rule.min !== undefined && target < rule.min) {
         return interpolateMessage(
-          resolveMessage(rule, `最小值应为 ${rule.min}`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.minNumber, { min: rule.min }),
+          ),
           variables,
         );
       }
       if (rule.max !== undefined && target > rule.max) {
         return interpolateMessage(
-          resolveMessage(rule, `最大值应为 ${rule.max}`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.maxNumber, { max: rule.max }),
+          ),
           variables,
         );
       }
@@ -549,13 +577,19 @@ async function validateSingleRule(
       const length = target.length;
       if (rule.min !== undefined && length < rule.min) {
         return interpolateMessage(
-          resolveMessage(rule, `最少输入 ${rule.min} 个字符`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.minString, { min: rule.min }),
+          ),
           variables,
         );
       }
       if (rule.max !== undefined && length > rule.max) {
         return interpolateMessage(
-          resolveMessage(rule, `最多输入 ${rule.max} 个字符`),
+          resolveMessage(
+            rule,
+            formatLocaleMessage(messages.maxString, { max: rule.max }),
+          ),
           variables,
         );
       }
@@ -571,7 +605,9 @@ async function validateSingleRule(
       return interpolateMessage(
         resolveMessage(
           rule,
-          `值必须是 ${rule.enum.map(String).join(' / ')} 之一`,
+          formatLocaleMessage(messages.enum, {
+            enum: rule.enum.map(String).join(' / '),
+          }),
         ),
         variables,
       );
@@ -582,35 +618,38 @@ async function validateSingleRule(
   if (rule.type && BUILTIN_PATTERNS[rule.type]) {
     if (!BUILTIN_PATTERNS[rule.type].test(String(target))) {
       return interpolateMessage(
-        resolveMessage(rule, `格式不正确（${rule.type}）`),
+        resolveMessage(
+          rule,
+          formatLocaleMessage(messages.type, { type: rule.type }),
+        ),
         variables,
       );
     }
   } else if (rule.type === 'boolean') {
     if (typeof target !== 'boolean') {
       return interpolateMessage(
-        resolveMessage(rule, '必须是布尔值'),
+        resolveMessage(rule, messages.boolean),
         variables,
       );
     }
   } else if (rule.type === 'array') {
     if (!Array.isArray(target)) {
-      return interpolateMessage(resolveMessage(rule, '必须是数组'), variables);
+      return interpolateMessage(
+        resolveMessage(rule, messages.array),
+        variables,
+      );
     }
   } else if (rule.type === 'date') {
     if (
       (typeof target !== 'string' && !(target instanceof Date)) ||
       Number.isNaN(new Date(target as string | Date).getTime())
     ) {
-      return interpolateMessage(
-        resolveMessage(rule, '必须是有效日期'),
-        variables,
-      );
+      return interpolateMessage(resolveMessage(rule, messages.date), variables);
     }
   } else if (rule.type === 'string') {
     if (typeof target !== 'string') {
       return interpolateMessage(
-        resolveMessage(rule, '必须是字符串'),
+        resolveMessage(rule, messages.string),
         variables,
       );
     }
@@ -618,7 +657,10 @@ async function validateSingleRule(
 
   // 正则
   if (rule.pattern && !rule.pattern.test(String(target))) {
-    return interpolateMessage(resolveMessage(rule, '格式不正确'), variables);
+    return interpolateMessage(
+      resolveMessage(rule, messages.pattern),
+      variables,
+    );
   }
 
   // defaultField：数组元素级规则（逐元素应用，命中即报）
@@ -628,12 +670,16 @@ async function validateSingleRule(
         [rule.defaultField],
         target[i],
         variables,
+        { validateMessages: messages },
       );
       if (elementResult.errors.length > 0) {
         return interpolateMessage(
           resolveMessage(
             rule,
-            `第 ${i + 1} 项不合法：${elementResult.errors[0]}`,
+            formatLocaleMessage(messages.arrayElement, {
+              index: i + 1,
+              error: elementResult.errors[0],
+            }),
           ),
           variables,
         );
@@ -654,12 +700,16 @@ export async function validateRules(
   rules: RuleType[],
   value: unknown,
   variables: Record<string, string> = {},
-  options?: { validateFirst?: boolean },
+  options?: {
+    validateFirst?: boolean;
+    validateMessages?: FormValidateMessages;
+  },
 ): Promise<ValidationResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
+  const messages = options?.validateMessages ?? zhCN.form.validateMessages;
   for (const rule of rules) {
-    const error = await validateSingleRule(rule, value, variables);
+    const error = await validateSingleRule(rule, value, variables, messages);
     if (error) {
       if (rule.warningOnly) {
         warnings.push(error);

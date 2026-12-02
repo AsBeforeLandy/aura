@@ -10,12 +10,14 @@ import {
   Button,
   Card,
   Checkbox,
+  ConfigProvider,
   Divider,
   Drawer,
   Dropdown,
   Empty,
   Flex,
   Input,
+  InputNumber,
   Menu,
   Modal,
   Pagination,
@@ -24,6 +26,7 @@ import {
   Progress,
   Rate,
   Result,
+  Segmented,
   Select,
   Skeleton,
   Slider,
@@ -34,6 +37,7 @@ import {
   Tag,
   Textarea,
   Tooltip,
+  enUS,
 } from '@aura-react-comp/design';
 
 /**
@@ -121,6 +125,30 @@ describe('a11y — 通用', () => {
   it('Spin', async () => {
     await expectNoViolations(<Spin />);
   });
+
+  it('ConfigProvider（组合主题、语言包与组件）', async () => {
+    await expectNoViolations(
+      <ConfigProvider locale={enUS} theme="light" palette="ocean" size="md">
+        <Space>
+          <Button variant="primary">Confirm</Button>
+          <Empty />
+        </Space>
+      </ConfigProvider>,
+    );
+  });
+
+  it('Segmented（分段控制器）', async () => {
+    await expectNoViolations(
+      <Segmented
+        aria-label="视图切换"
+        options={[
+          { label: '列表', value: 'list' },
+          { label: '看板', value: 'board' },
+          { label: '日历', value: 'calendar', disabled: true },
+        ]}
+      />,
+    );
+  });
 });
 
 describe('a11y — 表单控件（必须可被标注）', () => {
@@ -130,6 +158,18 @@ describe('a11y — 表单控件（必须可被标注）', () => {
         用户名
         <Input placeholder="请输入" />
       </label>,
+    );
+  });
+
+  it('InputNumber（有 label 与 aria-label）', async () => {
+    await expectNoViolations(
+      <Space>
+        <label>
+          数量
+          <InputNumber defaultValue={3} min={0} max={10} />
+        </label>
+        <InputNumber aria-label="金额" defaultValue={100} precision={2} />
+      </Space>,
     );
   });
 

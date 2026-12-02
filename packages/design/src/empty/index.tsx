@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { EmptyDefault, Empty404 } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
 import './index.less';
 
 export interface EmptyProps {
@@ -43,24 +44,6 @@ export interface EmptyPresetProps {
   children?: React.ReactNode;
 }
 
-const presetConfig: Record<
-  string,
-  { description: string; image: React.ReactNode }
-> = {
-  noData: {
-    description: '暂无数据',
-    image: undefined, // 使用默认
-  },
-  noResult: {
-    description: '未找到匹配结果',
-    image: undefined,
-  },
-  404: {
-    description: '抱歉，您访问的页面不存在',
-    image: <Empty404 size={200} />,
-  },
-};
-
 /** 预置空状态组件 */
 const EmptyPreset: React.FC<EmptyPresetProps> = ({
   type,
@@ -68,7 +51,25 @@ const EmptyPreset: React.FC<EmptyPresetProps> = ({
   style,
   children,
 }) => {
-  const config = presetConfig[type] ?? presetConfig.noData;
+  const locale = useLocale();
+  const presetMap: Record<
+    EmptyPresetProps['type'],
+    { description: string; image: React.ReactNode }
+  > = {
+    noData: {
+      description: locale.empty.description,
+      image: undefined,
+    },
+    noResult: {
+      description: locale.empty.noResultDescription,
+      image: undefined,
+    },
+    404: {
+      description: locale.empty.notFoundDescription,
+      image: <Empty404 size={200} />,
+    },
+  };
+  const config = presetMap[type] ?? presetMap.noData;
   return (
     <EmptyBase
       description={config.description}
@@ -85,10 +86,10 @@ EmptyPreset.displayName = 'EmptyPreset';
 
 /* ===== Empty 主组件 ===== */
 const EmptyBase = forwardRef<HTMLDivElement, EmptyProps>(
-  (
-    { description = '暂无数据', image, imageStyle, className, style, children },
-    ref,
-  ) => {
+  ({ description, image, imageStyle, className, style, children }, ref) => {
+    const locale = useLocale();
+    const resolvedDescription =
+      description === undefined ? locale.empty.description : description;
     const cls = classNames(prefixCls('empty'), className);
 
     return (
@@ -96,8 +97,10 @@ const EmptyBase = forwardRef<HTMLDivElement, EmptyProps>(
         <div className={prefixCls('empty-image')} style={imageStyle}>
           {image !== undefined ? image : <DefaultEmptyImage />}
         </div>
-        {description && (
-          <div className={prefixCls('empty-description')}>{description}</div>
+        {resolvedDescription && (
+          <div className={prefixCls('empty-description')}>
+            {resolvedDescription}
+          </div>
         )}
         {children && (
           <div className={prefixCls('empty-footer')}>{children}</div>

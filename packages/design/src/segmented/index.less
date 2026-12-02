@@ -1,0 +1,109 @@
+/* ===== Segmented 分段控制器样式 ===== */
+
+.aura-segmented {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-md);
+
+  &-block {
+    display: flex;
+    width: 100%;
+
+    .aura-segmented-item {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  // 单个选项
+  &-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--aura-spacing-1);
+    height: 30px;
+    padding: 0 var(--aura-spacing-3);
+    border: none;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background var(--aura-duration-normal) var(--aura-easing),
+      color var(--aura-duration-normal) var(--aura-easing),
+      box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      color: var(--aura-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: -2px;
+    }
+
+    &-selected {
+      background: var(--aura-bg);
+      color: var(--aura-text);
+      box-shadow: var(--aura-shadow-sm);
+    }
+
+    &-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &-item-icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  &-item-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    padding: 2px;
+    border-radius: var(--aura-radius-sm);
+    font-size: var(--aura-font-size-xs);
+
+    .aura-segmented-item {
+      height: 24px;
+      padding: 0 var(--aura-spacing-2);
+    }
+  }
+
+  &-lg {
+    padding: 4px;
+    border-radius: var(--aura-radius-lg);
+    font-size: var(--aura-font-size-lg);
+
+    .aura-segmented-item {
+      height: 36px;
+      padding: 0 var(--aura-spacing-4);
+      border-radius: var(--aura-radius-md);
+    }
+  }
+}

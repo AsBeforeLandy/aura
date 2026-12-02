@@ -1,5 +1,7 @@
 import React, { forwardRef, useEffect, useState, useMemo } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useLocale } from '../locale';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 export interface SpinProps {
@@ -110,7 +112,7 @@ const DotIndicator: React.FC<{ className?: string }> = ({ className }) => (
 export const Spin = forwardRef<HTMLDivElement, SpinProps>(
   (
     {
-      size = 'md',
+      size,
       spinning: spinningProp = true,
       delay = 0,
       variant = 'default',
@@ -122,7 +124,10 @@ export const Spin = forwardRef<HTMLDivElement, SpinProps>(
     },
     ref,
   ) => {
-    const pixelSize = SIZE_MAP[size] ?? 24;
+    const locale = useLocale();
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
+    const pixelSize = SIZE_MAP[resolvedSize] ?? 24;
 
     // delay 逻辑：避免快速加载闪烁
     const [showSpinner, setShowSpinner] = useState(delay === 0);
@@ -162,7 +167,7 @@ export const Spin = forwardRef<HTMLDivElement, SpinProps>(
     if (!children) {
       const cls = classNames(
         prefixCls('spin'),
-        prefixCls(`spin-${size}`),
+        prefixCls(`spin-${resolvedSize}`),
         !effectiveSpinning && prefixCls('spin-hidden'),
         className,
       );
@@ -172,7 +177,7 @@ export const Spin = forwardRef<HTMLDivElement, SpinProps>(
           className={cls}
           style={style}
           role="status"
-          aria-label={typeof tip === 'string' ? tip : '加载中'}
+          aria-label={typeof tip === 'string' ? tip : locale.common.loadingText}
         >
           {effectiveSpinning && spinElement}
         </div>
@@ -192,7 +197,9 @@ export const Spin = forwardRef<HTMLDivElement, SpinProps>(
           <div
             className={prefixCls('spin-overlay')}
             role="status"
-            aria-label={typeof tip === 'string' ? tip : '加载中'}
+            aria-label={
+              typeof tip === 'string' ? tip : locale.common.loadingText
+            }
           >
             {spinElement}
           </div>

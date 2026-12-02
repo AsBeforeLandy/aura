@@ -6,6 +6,7 @@ import React, {
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { FormDisabledContext } from '../form/disabledContext';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -39,7 +40,7 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
   (
     {
       variant = 'default',
-      size = 'md',
+      size,
       disabled: buttonDisabled,
       loading = false,
       icon,
@@ -56,13 +57,15 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
   ) => {
     // Form 的 disabled 通过上下文级联（对齐 antd：<Form disabled> 内的按钮自动禁用）
     const formDisabled = useContext(FormDisabledContext);
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const disabled = buttonDisabled ?? formDisabled ?? false;
     const blocked = disabled || loading;
 
     const cls = classNames(
       prefixCls('btn'),
       variant !== 'default' && prefixCls(`btn-${variant}`),
-      prefixCls(`btn-${size}`),
+      prefixCls(`btn-${resolvedSize}`),
       loading && prefixCls('btn-loading'),
       blocked && href !== undefined && prefixCls('btn-disabled'),
       block && prefixCls('btn-block'),

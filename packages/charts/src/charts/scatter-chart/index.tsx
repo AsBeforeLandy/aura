@@ -11,6 +11,7 @@ import { colorAt, type ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Legend } from '../../components/Legend';
 import { Tooltip } from '../../components/Tooltip';
@@ -391,6 +392,15 @@ export function ScatterChart({
     );
   }, []);
 
+  const pointerHandlers = usePlotPointer({
+    disabled: tooltip === false || points.length === 0,
+    onMove: (clientX, clientY) => {
+      const nearest = findNearest(clientX, clientY);
+      setActiveKey(nearest ? `${nearest.seriesKey}-${nearest.xIndex}` : null);
+    },
+    onLeave: () => setActiveKey(null),
+  });
+
   const autoAriaLabel =
     ariaLabel ?? `散点图：${seriesList.map((item) => item.name).join('、')}`;
 
@@ -406,17 +416,7 @@ export function ScatterChart({
         config={legend}
         onToggle={toggle}
       />
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) => {
-          const nearest = findNearest(event.clientX, event.clientY);
-          setActiveKey(
-            nearest ? `${nearest.seriesKey}-${nearest.xIndex}` : null,
-          );
-        }}
-        onPointerLeave={() => setActiveKey(null)}
-      >
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
         {points.length === 0 ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
         ) : (

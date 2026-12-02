@@ -7,11 +7,15 @@ import {
   useTheme,
   LocaleProvider,
   useLocale,
+  ConfigProvider,
+  useConfig,
   enUS,
   Button,
   Input,
+  InputNumber,
   Textarea,
   Select,
+  Segmented,
   Switch,
   Slider,
   Tag,
@@ -40,6 +44,15 @@ function ThemeProbe() {
 function LocaleProbe() {
   const locale = useLocale();
   return <div data-testid="locale-probe">{locale.modal.okText}</div>;
+}
+
+function ConfigProbe() {
+  const config = useConfig();
+  return (
+    <div data-testid="config-probe">
+      {`${config.theme}-${config.palette}-${config.locale.locale}-${config.size}`}
+    </div>
+  );
 }
 
 describe('design 包 SSR 渲染', () => {
@@ -91,6 +104,8 @@ describe('design 包 SSR 渲染', () => {
         <Progress percent={60} />
         <Progress type="circle" percent={80} />
         <Progress type="dashboard" percent={45} />
+        <Segmented aria-label="SSR 分段" options={['日', '周', '月']} />
+        <InputNumber aria-label="SSR 数字" defaultValue={12} min={0} max={99} />
       </ThemeProvider>,
     );
 
@@ -99,6 +114,25 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('原地渲染抽屉');
     expect(html).toContain('气泡内容');
     expect(html).toContain('role="progressbar"');
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('role="spinbutton"');
+  });
+
+  it('ConfigProvider + useConfig + Segmented + InputNumber 可服务端渲染', () => {
+    const html = renderToString(
+      <ConfigProvider theme="dark" palette="ocean" locale={enUS} size="lg">
+        <ConfigProbe />
+        <Segmented aria-label="SSR Segmented" options={['Day', 'Week']} />
+        <InputNumber aria-label="SSR InputNumber" defaultValue={5} />
+        <Empty />
+      </ConfigProvider>,
+    );
+
+    expect(html).toContain('dark-ocean-en-US-lg');
+    expect(html).toContain('aura-segmented-lg');
+    expect(html).toContain('aura-input-number-lg');
+    expect(html).toContain('Increase value');
+    expect(html).toContain('No Data');
   });
 
   it('LocaleProvider + useLocale 可在服务端正常切换与局部覆写', () => {

@@ -7,6 +7,8 @@ import React, {
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { Close } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 /* ===== Tag Context（用于 Tag.Group） ===== */
@@ -47,7 +49,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(
   (
     {
       variant = 'default',
-      size = 'md',
+      size,
       closable = false,
       onClose,
       className,
@@ -56,6 +58,9 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const [visible, setVisible] = useState(true);
     const [closing, setClosing] = useState(false);
 
@@ -77,7 +82,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(
     const cls = classNames(
       prefixCls('tag'),
       variant !== 'default' && prefixCls(`tag-${variant}`),
-      prefixCls(`tag-${size}`),
+      prefixCls(`tag-${resolvedSize}`),
       closing && prefixCls('tag-closing'),
       className,
     );
@@ -97,7 +102,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(
             }}
             role="button"
             tabIndex={0}
-            aria-label="关闭"
+            aria-label={locale.common.closeText}
           >
             <Close size={12} />
           </span>

@@ -1,20 +1,18 @@
 ---
 title: XProvider
-subtitle: AI 组件主题桥接
+subtitle: AI 组件主题与上下文容器
 group:
   title: 主题桥接
   order: 400
 category: Components
-description: 将 Aura 设计令牌映射到 底层框架的主题系统，为 AI 对话组件提供统一的暗色 / 主色 / 紧凑模式配置。
+description: 零 AntD 强依赖的 AI 组件主题与上下文容器，在子树作用域统一管理暗色、紧凑密度、主色实时派生与语言包。
 order: 0
 toc: content
 ---
 
-# XProvider AI 组件主题桥接
+# XProvider AI 组件主题与上下文容器
 
-`@aura-react-comp/x` 是 Aura 生态的 AI 对话组件库（对标 Ant Design X 的 Aura 实现）。`XProvider`
-是它的主题桥接层：把 Aura 设计令牌映射到 底层框架的主题系统，使 AI 对话组件与
-`@aura-react-comp/design`、`@aura-react-comp/business` 保持一致的紫罗兰视觉语言。
+`@aura-react-comp/x` 是面向全 React 生态的 Agentic UI 套件——**零 AntD 强依赖、仅需 React ≥ 18 即可独立安装使用**。`XProvider` 是它的主题与上下文容器：在子树作用域上直接管理暗色模式（`data-theme="dark"`）、紧凑密度（`aura-x-provider--compact`）、`colorPrimary` 实时派生的 `--aura-x-*` CSS 变量，以及轻量的 `XLocale` 上下文（`useXContext()`）。
 
 ## 完整对话页
 
@@ -85,29 +83,62 @@ toc: content
 
 ## 何时使用
 
-- 应用需要接入 AI 对话界面（消息气泡、输入框、提示词等），并要求与 Aura 组件视觉统一时。
-- 页面同时存在 `@aura-react-comp/business` 组件与 AI 对话组件，需要共享同一套暗色 / 主色 / 紧凑配置时。
+- 任意 React 项目（Next.js、Vite、Remix 等）需要接入 AI 对话界面，**无需安装 Ant Design**，开箱即享暗色、紧凑密度与动态主色；
+- 需要为局部 AI 对话区域单独切换暗色模式、紧凑间距或品牌主色而不影响页面其余部分时；
+- 页面同时存在外部 UI 框架（如 Ant Design / `@aura-react-comp/business`）与 AI 对话组件，希望复用同一份纯数据主题配置（`buildXThemeConfig`）时。
 
 ## 代码演示
 
 ### 主色即时生效
 
-`colorPrimary` 会同时作用于气泡、按钮与链接色。切换色板观察 AI 气泡与输入框的变化：
+`colorPrimary` 会实时派生 `--aura-x-*` 品牌变量，作用于气泡、高亮与焦点环。切换色板观察 AI 气泡与输入框的变化：
 
 <code src="./demo/basic.tsx" description="切换主题主色，AI 气泡 / 输入框即时跟随。">主题主色</code>
 
-### 接入应用
+### 独立接入应用（零 AntD 依赖）
 
-将应用包裹在 `XProvider` 内，AI 组件即获得 Aura 的主色、圆角与语义色。
-与 `BusinessProvider` 共用同一份令牌映射（来自 `@aura-react-comp/shared`），两者可并存。
-下例中的 `YourAIChatApp` 为你的应用组件占位（`| pure` 表示静态代码，不做 live demo）：
+将应用或局部面板包裹在 `XProvider` 内，即可生效暗色、紧凑密度与主色派生；任意子组件可通过 `useXContext()` 读取当前配置。下例中的 `YourAIChatApp` 为你的应用组件占位（`| pure` 表示静态代码，不做 live demo）：
 
 ```tsx | pure
 import React from 'react';
 import { XProvider } from '@aura-react-comp/x';
 
 export default () => (
-  <XProvider dark compact>
+  <XProvider dark compact colorPrimary="#2563eb" locale={{ locale: 'zh-CN' }}>
+    <YourAIChatApp />
+  </XProvider>
+);
+```
+
+### 可选：与 Ant Design 协同主题
+
+`@aura-react-comp/x` 本身完全不依赖 `antd`。若你的项目同时使用 Ant Design，可借助 `buildXThemeConfig` 产出的纯数据对象，把 `algorithmNames`（`'default'` / `'dark'` / `'compact'`）映射到宿主的 `theme.defaultAlgorithm` / `darkAlgorithm` / `compactAlgorithm`，并将 `token` 透传给外部 `ConfigProvider`：
+
+```tsx | pure
+import React from 'react';
+import { XProvider, buildXThemeConfig } from '@aura-react-comp/x';
+
+// 纯数据配置，不依赖任何第三方运行时
+const xTheme = buildXThemeConfig({
+  dark: true,
+  compact: true,
+  colorPrimary: '#2563eb',
+});
+
+// xTheme = {
+//   dark: true,
+//   compact: true,
+//   algorithmNames: ['dark', 'compact'],
+//   token: { colorPrimary: '#2563eb', colorLink: '#2563eb', ... },
+// }
+// 若宿主项目使用 Ant Design，可将 xTheme.algorithmNames 映射为对应算法函数，
+// 并把 xTheme.token 传入外层 ConfigProvider，内层包裹 <XProvider dark compact colorPrimary="#2563eb" /> 即可同步主题。
+export default () => (
+  <XProvider
+    dark={xTheme.dark}
+    compact={xTheme.compact}
+    colorPrimary={xTheme.token.colorPrimary}
+  >
     <YourAIChatApp />
   </XProvider>
 );
@@ -117,19 +148,28 @@ export default () => (
 
 ### XProviderProps
 
-| 参数         | 说明                              | 类型      | 默认值    |
-| ------------ | --------------------------------- | --------- | --------- |
-| dark         | 暗色模式：切换 底层框架的暗色算法 | `boolean` | `false`   |
-| compact      | 是否启用紧凑模式                  | `boolean` | `false`   |
-| colorPrimary | 主题主色，同时用于链接色          | `string`  | `#7c3aed` |
-| locale       | 语言包                            | `Locale`  | `zhCN`    |
+| 参数         | 说明                                                               | 类型            | 默认值                      |
+| ------------ | ------------------------------------------------------------------ | --------------- | --------------------------- |
+| dark         | 暗色模式：在子树容器挂载 `data-theme="dark"`                       | `boolean`       | `false`                     |
+| compact      | 紧凑模式：在子树容器挂载 `aura-x-provider--compact` 紧凑密度作用域 | `boolean`       | `false`                     |
+| colorPrimary | 主题主色；显式传入时实时派生 `--aura-x-*` 变量，缺省跟随全局双轴   | `string`        | 运行时 `--aura-primary-700` |
+| locale       | 轻量语言包对象（纯对象结构，无需外部语言包依赖）                   | `XLocale`       | `{ locale: 'zh-CN' }`       |
+| className    | 自定义容器类名                                                     | `string`        | -                           |
+| style        | 自定义容器样式                                                     | `CSSProperties` | -                           |
+
+### useXContext
+
+子组件调用 `useXContext()` 可读取 `{ dark, compact, colorPrimary, locale, themeConfig }`；未包裹 `XProvider` 时返回默认亮色中文配置。
+
+### buildXThemeConfig(options?)
+
+纯数据工具函数，不引入任何第三方运行时。接收 `{ dark?, compact?, colorPrimary?, semantic? }`，返回 `{ dark, compact, algorithmNames, token }`，便于单测、Storybook 或按需桥接外部主题系统。
 
 ## 注意事项
 
-- `XProvider` 只负责底层框架主题桥接；Aura 自研组件的 CSS 变量（`--aura-*`）由应用层
-  引入 `@aura-react-comp/design/style.css` 并通过 `data-theme` 作用域切换，两者互不冲突。
-- `buildXThemeConfig` 作为命名导出暴露，便于在非组件场景（如 Storybook 装饰器、测试）
-  复用同一份主题配置。
+- `@aura-react-comp/x` **零 AntD 强依赖**，未安装 `antd` 的消费项目可零报错加载并全功能运行（包含 SSR）。
+- 未显式传入 `colorPrimary` 时，不向容器注入行内 `--aura-x-*` 变量，直接继承 `@aura-react-comp/design/style.css` 的全局双轴主题；`XProvider` 仍会监听 `<html>` 的 `data-mode` / `data-palette` / `data-theme` 变化以更新 `useXContext()` 中的运行时主色。
+- `compact` 模式下会在作用域内局部覆写 `--aura-spacing-*`、`--aura-font-size-*` 与 `--aura-radius-*` 令牌，子组件自动响应，无需逐个传尺寸参数。
 
 ## 样式引入
 

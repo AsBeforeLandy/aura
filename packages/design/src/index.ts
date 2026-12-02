@@ -2,12 +2,26 @@ import './theme/tokens.css';
 
 export { ThemeProvider, useTheme } from './theme';
 export type { ThemeMode, ThemePalette, Theme } from './theme';
-export { LocaleProvider, useLocale, zhCN, enUS } from './locale';
+export {
+  LocaleProvider,
+  useLocale,
+  zhCN,
+  enUS,
+  formatLocaleMessage,
+} from './locale';
 export type {
   AuraLocale,
   LocaleProviderProps,
   DeepPartialLocale,
+  FormValidateMessages,
+  ResultLocaleMap,
 } from './locale';
+export { ConfigProvider, useConfig, useComponentSize } from './config-provider';
+export type {
+  ConfigProviderProps,
+  ConfigContextValue,
+  ComponentSize,
+} from './config-provider';
 export { Button } from './button';
 export type { ButtonProps } from './button';
 export { Typography, Title, Text, Paragraph } from './typography';
@@ -150,3 +164,12 @@ export type {
   ProgressStatus,
   ProgressSize,
 } from './progress';
+export { Segmented } from './segmented';
+export type {
+  SegmentedProps,
+  SegmentedOption,
+  SegmentedRawOption,
+  SegmentedValue,
+} from './segmented';
+export { InputNumber } from './input-number';
+export type { InputNumberProps, InputNumberStepInfo } from './input-number';

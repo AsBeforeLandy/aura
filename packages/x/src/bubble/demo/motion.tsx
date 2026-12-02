@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Space } from 'antd';
+import { Button, Space } from '@aura-react-comp/design';
 import { Bubble } from '@aura-react-comp/x';
 import {
   GradientBorder,
@@ -15,7 +15,7 @@ export default () => {
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
       <Space>
-        <Button size="small" onClick={() => setThinking((v) => !v)}>
+        <Button size="sm" onClick={() => setThinking((v) => !v)}>
           {thinking ? '结束思考' : '开始思考'}
         </Button>
         <span style={{ color: '#8a8984', fontSize: 12 }}>

@@ -37,6 +37,9 @@ jobs:
       - name: Check CI / verify sync
         run: pnpm check:ci-sync
 
+      - name: Check consumer examples
+        run: pnpm check:examples
+
       - name: Lint
         run: pnpm lint
 

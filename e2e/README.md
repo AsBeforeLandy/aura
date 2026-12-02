@@ -6,7 +6,7 @@
 
 - `serve-dist.mjs`：零依赖 Node 静态服务器，将 `dist/` 挂载至 `/aura/` 子路径并支持 SPA 回退，精准复刻 GitHub Pages 部署路由。
 - `playwright.config.mjs`：Playwright 配置（Chromium headless + SwiftShader WebGL 软件渲染兜底参数 + 自动托管 `dist/`）。
-- `smoke.spec.mjs`：6 条核心冒烟用例（首页零错、暗色主题切换与 CSS 变量生效、`design` 组件交互、`x` AI 组件渲染、`charts` 2D 图表 SVG/Canvas、`charts-3d` DandelionField & Globe3D WebGL 渲染与零着色器报错）。
+- `smoke.spec.mjs`：10 条核心冒烟用例（首页零错、暗色主题切换与 CSS 变量生效、`design` 组件交互、`x` AI 组件渲染、`charts` 2D 图表 SVG/Canvas、`charts-3d` DandelionField & Globe3D WebGL 渲染、Radar3D & Scene3D 视角预设控件、Theme Studio 在线调色沙箱、ArtifactPanel 预览/代码切换与 HTML 沙箱、`editor` ProseMirror 富文本编辑区挂载）。
 
 ## 本地运行方式
 

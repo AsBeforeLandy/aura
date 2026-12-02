@@ -262,21 +262,301 @@ describe('Folder', () => {
     expect(none.querySelector('.aura-x-folder-node-icon svg')).toBeNull();
   });
 
-  it('异常：右键触发 onRightClick，并挂载自定义菜单', async () => {
+  it('正常：右键触发 onRightClick，打开菜单并执行 onClick 后自动关闭', async () => {
     const onRightClick = vi.fn();
+    const onRename = vi.fn();
     render(
       <Folder
         treeData={TREE}
         onRightClick={onRightClick}
-        contextMenu={[{ key: 'rename', label: '重命名' }]}
+        contextMenu={[
+          {
+            key: 'rename',
+            label: '重命名',
+            icon: <span data-testid="rename-icon">✎</span>,
+            onClick: onRename,
+          },
+        ]}
+      />,
+    );
+
+    const node = screen.getByRole('treeitem', { name: 'README.md' });
+    fireEvent.contextMenu(node, { clientX: 120, clientY: 80 });
+
+    expect(onRightClick).toHaveBeenCalledTimes(1);
+    expect(onRightClick.mock.calls[0][0].node.title).toBe('README.md');
+
+    const menu = await screen.findByRole('menu');
+    expect(menu).toBeDefined();
+    expect(screen.getByTestId('rename-icon')).toBeDefined();
+
+    const renameItem = screen.getByRole('menuitem', { name: '重命名' });
+    fireEvent.click(renameItem);
+
+    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(onRename.mock.calls[0][0].key).toBe('rename');
+    expect(onRename.mock.calls[0][0].keyPath).toEqual(['rename']);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('边界：右键菜单支持 disabled、danger、divider，点击 disabled 不触发回调且不关闭', async () => {
+    const onCopy = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <Folder
+        treeData={TREE}
+        contextMenu={[
+          { key: 'copy', label: '复制路径', disabled: true, onClick: onCopy },
+          { type: 'divider', dashed: true },
+          null,
+          { key: 'delete', label: '删除文件', danger: true, onClick: onDelete },
+        ]}
       />,
     );
 
     fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'README.md' }));
 
-    expect(onRightClick).toHaveBeenCalledTimes(1);
-    expect(onRightClick.mock.calls[0][0].node.title).toBe('README.md');
-    expect(await screen.findByText('重命名')).toBeDefined();
+    const menu = await screen.findByRole('menu');
+    const copyItem = screen.getByRole('menuitem', { name: '复制路径' });
+    const deleteItem = screen.getByRole('menuitem', { name: '删除文件' });
+    const separator = screen.getByRole('separator');
+
+    expect(copyItem.hasAttribute('disabled')).toBe(true);
+    expect(copyItem.getAttribute('aria-disabled')).toBe('true');
+    expect(deleteItem.className).toContain('aura-x-folder-menu-item--danger');
+    expect(separator.className).toContain('aura-x-folder-menu-divider--dashed');
+
+    fireEvent.click(copyItem);
+    expect(onCopy).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBe(menu);
+
+    fireEvent.click(deleteItem);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('正常：右键菜单支持键盘上下巡航（跳过 disabled 与 divider）、Home/End 与 Enter 执行', async () => {
+    const onOpen = vi.fn();
+    const onRename = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <Folder
+        treeData={TREE}
+        contextMenu={[
+          { key: 'open', label: '打开', onClick: onOpen },
+          { key: 'locked', label: '锁定项', disabled: true },
+          { type: 'divider' },
+          { key: 'rename', label: '重命名', onClick: onRename },
+          { key: 'delete', label: '删除', danger: true, onClick: onDelete },
+        ]}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'README.md' }));
+
+    const menu = await screen.findByRole('menu');
+    const openItem = screen.getByRole('menuitem', { name: '打开' });
+    const renameItem = screen.getByRole('menuitem', { name: '重命名' });
+    const deleteItem = screen.getByRole('menuitem', { name: '删除' });
+
+    // 打开时自动聚焦首个可用项
+    expect(document.activeElement).toBe(openItem);
+
+    // ArrowDown 跳过禁用项与分隔线，落到重命名
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(renameItem);
+
+    // End 跳至最后可用项（删除）
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(document.activeElement).toBe(deleteItem);
+
+    // ArrowDown 循环回到首项（打开）
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(openItem);
+
+    // ArrowUp 逆向循环到最后一项（删除）
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(deleteItem);
+
+    // Home 回到首项，再 ArrowDown 选中重命名并按 Enter 触发
+    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(document.activeElement).toBe(openItem);
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    fireEvent.keyDown(menu, { key: 'Enter' });
+
+    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('边界：按 Escape 与点击外部均可关闭右键菜单', async () => {
+    render(
+      <div>
+        <button type="button">外部区域</button>
+        <Folder
+          treeData={TREE}
+          contextMenu={[{ key: 'rename', label: '重命名' }]}
+        />
+      </div>,
+    );
+
+    const node = screen.getByRole('treeitem', { name: 'README.md' });
+    fireEvent.contextMenu(node);
+    expect(await screen.findByRole('menu')).toBeDefined();
+
+    // ESC 关闭并归还焦点
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // 再次打开后点击外部关闭
+    fireEvent.contextMenu(node);
+    expect(await screen.findByRole('menu')).toBeDefined();
+    fireEvent.mouseDown(screen.getByRole('button', { name: '外部区域' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // 菜单容器内按 Tab 与窗口 resize 均可关闭
+    fireEvent.contextMenu(node);
+    const tabMenu = await screen.findByRole('menu');
+    fireEvent.keyDown(tabMenu, { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(node);
+    const escMenu = await screen.findByRole('menu');
+    fireEvent.contextMenu(escMenu);
+    fireEvent.keyDown(escMenu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(node);
+    expect(await screen.findByRole('menu')).toBeDefined();
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('边界：全部菜单项均禁用时聚焦 menu 容器自身，方向键不报错且可按 Esc 关闭', async () => {
+    render(
+      <Folder
+        treeData={TREE}
+        contextMenu={[{ key: 'only', label: '不可用操作', disabled: true }]}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'README.md' }));
+    const menu = await screen.findByRole('menu');
+    expect(document.activeElement).toBe(menu);
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(menu);
+
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('边界：节点级 contextMenu 优先于全局配置，支持函数返回与 false 禁用', async () => {
+    const customTree: FolderTreeData[] = [
+      {
+        title: 'disabled.ts',
+        path: 'disabled.ts',
+        contextMenu: false,
+      },
+      {
+        title: 'custom.ts',
+        path: 'custom.ts',
+        contextMenu: (key) => [{ key: 'custom', label: `节点菜单:${key}` }],
+      },
+      {
+        title: 'global.ts',
+        path: 'global.ts',
+      },
+    ];
+
+    render(
+      <Folder
+        treeData={customTree}
+        contextMenu={(node, key) => [
+          { key: 'global', label: `全局:${node.title}:${key}` },
+        ]}
+      />,
+    );
+
+    // 节点级 false 禁用右键菜单
+    fireEvent.contextMenu(
+      screen.getByRole('treeitem', { name: 'disabled.ts' }),
+    );
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // 节点级函数优先于全局函数
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'custom.ts' }));
+    expect(
+      await screen.findByRole('menuitem', { name: '节点菜单:custom.ts' }),
+    ).toBeDefined();
+
+    // 未配置节点级时回退到全局函数
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'global.ts' }));
+    expect(
+      await screen.findByRole('menuitem', {
+        name: '全局:global.ts:global.ts',
+      }),
+    ).toBeDefined();
+  });
+
+  it('边界：贴近视口右下角打开右键菜单时防溢出夹紧定位，且暗色作用域透传 data-theme', async () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 300,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 200,
+    });
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({
+        width: 160,
+        height: 100,
+        top: 0,
+        left: 0,
+        right: 160,
+        bottom: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+
+    try {
+      render(
+        <div data-theme="dark">
+          <Folder
+            treeData={TREE}
+            contextMenu={[{ key: 'a', label: '操作项' }]}
+          />
+        </div>,
+      );
+
+      fireEvent.contextMenu(
+        screen.getByRole('treeitem', { name: 'README.md' }),
+        { clientX: 280, clientY: 180 },
+      );
+
+      const menu = await screen.findByRole('menu');
+      expect(menu.getAttribute('data-theme')).toBe('dark');
+      // 300 - 160 - 8 = 132, 200 - 100 - 8 = 92
+      expect(menu.style.left).toBe('132px');
+      expect(menu.style.top).toBe('92px');
+    } finally {
+      rectSpy.mockRestore();
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalInnerWidth,
+      });
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: originalInnerHeight,
+      });
+    }
   });
 
   it('异常：fileContentService 加载中显示 loading，完成后展示内容', async () => {
@@ -324,11 +604,24 @@ describe('Folder', () => {
     expect(alert.textContent).toContain('读取失败：404');
   });
 
-  it('a11y：常规用法无 axe 违规', async () => {
+  it('a11y：常规用法与展开右键菜单均无 axe 违规', async () => {
     const { container } = render(
-      <Folder treeData={TREE} defaultSelectedFile={['src', 'index.ts']} />,
+      <Folder
+        treeData={TREE}
+        defaultSelectedFile={['src', 'index.ts']}
+        contextMenu={[
+          { key: 'rename', label: '重命名' },
+          { type: 'divider' },
+          { key: 'delete', label: '删除', danger: true },
+        ]}
+      />,
     );
     const results = await axe(container);
     expect(results).toHaveNoViolations();
+
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: 'README.md' }));
+    const menu = await screen.findByRole('menu');
+    const menuResults = await axe(menu);
+    expect(menuResults).toHaveNoViolations();
   });
 });

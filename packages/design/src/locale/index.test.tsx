@@ -1,7 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { LocaleProvider, useLocale, zhCN, enUS } from './index';
+import { Pagination } from '../pagination';
+import { Empty } from '../empty';
+import { Popconfirm } from '../popconfirm';
+import { Upload } from '../upload';
+import { Select } from '../select';
+import { Form } from '../form';
+import { Input } from '../input';
+import { Result } from '../result';
+import { InputNumber } from '../input-number';
+import { Alert } from '../alert';
+import { Tag } from '../tag';
+import { Spin } from '../spin';
 
 function LocaleProbe() {
   const locale = useLocale();
@@ -103,5 +115,227 @@ describe('LocaleProvider & useLocale', () => {
     );
     expect(getByTestId('code').textContent).toBe('en-US');
     expect(getByTestId('modal-ok').textContent).toBe('OK');
+  });
+
+  it('should support partial override for nested form.validateMessages and result.titles', () => {
+    function NestedProbe() {
+      const locale = useLocale();
+      return (
+        <div>
+          <span data-testid="form-req">
+            {locale.form.validateMessages.required}
+          </span>
+          <span data-testid="form-pat">
+            {locale.form.validateMessages.pattern}
+          </span>
+          <span data-testid="result-404">{locale.result.titles['404']}</span>
+          <span data-testid="result-aria">
+            {locale.result.statusAriaLabel['404']}
+          </span>
+        </div>
+      );
+    }
+
+    const { getByTestId } = render(
+      <LocaleProvider locale={enUS}>
+        <LocaleProvider
+          locale={{
+            form: { validateMessages: { required: 'Required field!' } },
+            result: { titles: { '404': 'Missing page' } },
+          }}
+        >
+          <NestedProbe />
+        </LocaleProvider>
+      </LocaleProvider>,
+    );
+
+    expect(getByTestId('form-req').textContent).toBe('Required field!');
+    expect(getByTestId('form-pat').textContent).toBe('Invalid format');
+    expect(getByTestId('result-404').textContent).toBe('Missing page');
+    expect(getByTestId('result-aria').textContent).toBe('Not Found');
+  });
+});
+
+describe('LocaleProvider full component i18n integration (enUS)', () => {
+  it('should localize Pagination text and aria-labels', () => {
+    const { getByRole, getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Pagination current={2} total={100} showSizeChanger showQuickJumper />
+      </LocaleProvider>,
+    );
+
+    expect(getByRole('navigation', { name: 'Pagination' })).toBeDefined();
+    expect(getByRole('button', { name: 'Previous' })).toBeDefined();
+    expect(getByRole('button', { name: 'Next' })).toBeDefined();
+    expect(getByRole('button', { name: 'Page 2' })).toBeDefined();
+    expect(getByRole('combobox', { name: 'Items per page' })).toBeDefined();
+    expect(getByText('10 / page')).toBeDefined();
+    expect(getByText('Go to')).toBeDefined();
+    expect(getByText('Page')).toBeDefined();
+    expect(getByRole('textbox', { name: 'Go to page' })).toBeDefined();
+  });
+
+  it('should localize Empty and Empty.Preset while keeping explicit prop precedence', () => {
+    const { getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Empty />
+        <Empty description="Custom Empty" />
+        <Empty.Preset type="noResult" />
+        <Empty.Preset type="404" />
+      </LocaleProvider>,
+    );
+
+    expect(getByText('No Data')).toBeDefined();
+    expect(getByText('Custom Empty')).toBeDefined();
+    expect(getByText('No matching results')).toBeDefined();
+    expect(
+      getByText('Sorry, the page you visited does not exist'),
+    ).toBeDefined();
+  });
+
+  it('should localize Popconfirm default buttons and respect explicit overrides', () => {
+    const { getByText, getAllByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Popconfirm title="Delete item?">
+          <button type="button">TriggerDefault</button>
+        </Popconfirm>
+        <Popconfirm title="Custom?" okText="Proceed" cancelText="Back">
+          <button type="button">TriggerCustom</button>
+        </Popconfirm>
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(getByText('TriggerDefault'));
+    expect(getByText('OK')).toBeDefined();
+    expect(getByText('Cancel')).toBeDefined();
+
+    fireEvent.click(getByText('TriggerCustom'));
+    expect(getAllByText('Proceed').length).toBe(1);
+    expect(getAllByText('Back').length).toBe(1);
+  });
+
+  it('should localize Upload and Upload.Dragger texts and aria-labels', () => {
+    const { getByRole, getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Upload
+          defaultFileList={[{ uid: '1', name: 'report.pdf', status: 'done' }]}
+        />
+        <Upload.Dragger />
+      </LocaleProvider>,
+    );
+
+    expect(
+      getByRole('button', { name: 'Select files to upload' }),
+    ).toBeDefined();
+    expect(getByText('Click to Upload')).toBeDefined();
+    expect(getByRole('button', { name: 'Remove report.pdf' })).toBeDefined();
+    expect(
+      getByRole('button', { name: 'Drag files here to upload' }),
+    ).toBeDefined();
+    expect(getByText('Drag files to this area to upload')).toBeDefined();
+    expect(getByText('Support for a single or bulk upload')).toBeDefined();
+  });
+
+  it('should localize Select placeholder, empty, loading and clear aria-label', () => {
+    const { getByText, getByRole, container, rerender } = render(
+      <LocaleProvider locale={enUS}>
+        <Select options={[]} aria-label="Empty select" />
+      </LocaleProvider>,
+    );
+
+    expect(getByText('Please select')).toBeDefined();
+    fireEvent.click(getByRole('combobox', { name: 'Empty select' }));
+    expect(getByText('No matching options')).toBeDefined();
+
+    rerender(
+      <LocaleProvider locale={enUS}>
+        <Select options={[]} loading aria-label="Loading select" />
+      </LocaleProvider>,
+    );
+    expect(getByText('Loading...')).toBeDefined();
+
+    rerender(
+      <LocaleProvider locale={enUS}>
+        <Select
+          options={[
+            { label: 'One', value: '1' },
+            { label: 'Two', value: '2' },
+          ]}
+          multiple
+          maxTagCount={1}
+          value={['1', '2']}
+          clearable
+          aria-label="Multi select"
+        />
+      </LocaleProvider>,
+    );
+    expect(
+      container.querySelector('.aura-select-clear')?.getAttribute('aria-label'),
+    ).toBe('Clear');
+    expect(container.querySelector('[title="1 more items"]')).not.toBeNull();
+  });
+
+  it('should localize Input clear, password toggle, search, InputNumber, Result, Alert, Tag and Spin', () => {
+    const { getByRole, getByText, container } = render(
+      <LocaleProvider locale={enUS}>
+        <Input allowClear defaultValue="abc" aria-label="text" />
+        <Input.Password defaultValue="secret" aria-label="pwd" />
+        <Input.Search aria-label="query" />
+        <InputNumber defaultValue={1} aria-label="qty" />
+        <Result variant="404" />
+        <Alert closable>Notice</Alert>
+        <Tag closable>Badge</Tag>
+        <Spin />
+      </LocaleProvider>,
+    );
+
+    expect(getByRole('button', { name: 'Clear' })).toBeDefined();
+    const pwdToggle = getByRole('button', { name: 'Show password' });
+    fireEvent.click(pwdToggle);
+    expect(getByRole('button', { name: 'Hide password' })).toBeDefined();
+    expect(getByRole('button', { name: 'Search' })).toBeDefined();
+    expect(getByRole('button', { name: 'Increase value' })).toBeDefined();
+    expect(getByRole('button', { name: 'Decrease value' })).toBeDefined();
+    expect(getByRole('status', { name: 'Not Found' })).toBeDefined();
+    expect(
+      getByText('Sorry, the page you visited does not exist'),
+    ).toBeDefined();
+    expect(
+      container.querySelector('.aura-alert-close')?.getAttribute('aria-label'),
+    ).toBe('Close');
+    expect(
+      container.querySelector('.aura-tag-close')?.getAttribute('aria-label'),
+    ).toBe('Close');
+    expect(getByRole('status', { name: 'Loading...' })).toBeDefined();
+  });
+
+  it('should localize Form default validation messages and optional mark', async () => {
+    const { getByText, getByLabelText } = render(
+      <LocaleProvider locale={enUS}>
+        <Form requiredMark="optional">
+          <Form.Item name="email" label="Email" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item
+            name="code"
+            label="Code"
+            rules={[{ min: 4 }, { pattern: /^\d+$/ }]}
+          >
+            <Input />
+          </Form.Item>
+          <button type="submit">Submit</button>
+        </Form>
+      </LocaleProvider>,
+    );
+
+    expect(getByText('(optional)')).toBeDefined();
+    fireEvent.change(getByLabelText(/Code/), { target: { value: 'ab' } });
+    fireEvent.click(getByText('Submit'));
+
+    await waitFor(() => {
+      expect(getByText('This field is required')).toBeDefined();
+      expect(getByText('Must be at least 4 characters')).toBeDefined();
+      expect(getByText('Invalid format')).toBeDefined();
+    });
   });
 });

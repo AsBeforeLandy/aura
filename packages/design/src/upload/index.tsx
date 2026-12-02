@@ -10,6 +10,7 @@ import {
   PicturePlaceholder,
 } from '@aura-react-comp/icons';
 import { requestUpload } from './request';
+import { formatLocaleMessage, useLocale } from '../locale';
 import './index.less';
 
 /* ===== 类型定义 ===== */
@@ -299,6 +300,7 @@ const UploadBase = forwardRef<HTMLDivElement, UploadProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
     const inputRef = useRef<HTMLInputElement>(null);
 
     const {
@@ -392,8 +394,10 @@ const UploadBase = forwardRef<HTMLDivElement, UploadProps>(
             type="button"
             className={prefixCls('upload-file-remove')}
             onClick={() => handleRemove(file.uid)}
-            aria-label={`删除 ${file.name}`}
-            title="删除文件"
+            aria-label={formatLocaleMessage(locale.upload.removeAriaLabel, {
+              name: file.name,
+            })}
+            title={locale.upload.removeTitle}
           >
             <Close size={14} />
           </button>
@@ -419,10 +423,10 @@ const UploadBase = forwardRef<HTMLDivElement, UploadProps>(
           className={prefixCls('upload-trigger')}
           onClick={handleClick}
           disabled={disabled}
-          aria-label="选择文件上传"
+          aria-label={locale.upload.triggerAriaLabel}
         >
           <UploadIcon size={16} />
-          <span>点击上传</span>
+          <span>{locale.upload.triggerText}</span>
         </button>
         {currentList.length > 0 && (
           <div className={prefixCls('upload-list')} role="list">
@@ -465,6 +469,7 @@ const Dragger = forwardRef<HTMLDivElement, DraggerProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
     const [isDragOver, setIsDragOver] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -548,7 +553,7 @@ const Dragger = forwardRef<HTMLDivElement, DraggerProps>(
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           role="button"
-          aria-label="拖拽文件到此区域上传"
+          aria-label={locale.upload.draggerAriaLabel}
           tabIndex={disabled ? -1 : 0}
         >
           {children ?? (
@@ -558,10 +563,10 @@ const Dragger = forwardRef<HTMLDivElement, DraggerProps>(
                 className={prefixCls('upload-dragger-icon')}
               />
               <p className={prefixCls('upload-dragger-text')}>
-                将文件拖拽到此区域上传
+                {locale.upload.draggerText}
               </p>
               <p className={prefixCls('upload-dragger-hint')}>
-                支持单个或批量上传
+                {locale.upload.draggerHint}
               </p>
             </>
           )}
@@ -593,7 +598,10 @@ const Dragger = forwardRef<HTMLDivElement, DraggerProps>(
                     type="button"
                     className={prefixCls('upload-file-remove')}
                     onClick={() => handleRemove(file.uid)}
-                    aria-label={`删除 ${file.name}`}
+                    aria-label={formatLocaleMessage(
+                      locale.upload.removeAriaLabel,
+                      { name: file.name },
+                    )}
                   >
                     <Close size={14} />
                   </button>

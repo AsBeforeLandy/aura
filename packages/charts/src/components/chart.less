@@ -53,6 +53,18 @@
 
     &--inactive {
       opacity: 0.45;
+
+      .aura-chart__legend-text {
+        text-decoration: line-through;
+      }
+    }
+
+    &--static {
+      cursor: default;
+
+      &:hover {
+        opacity: 1;
+      }
     }
   }
 
@@ -69,6 +81,7 @@
     min-height: 0;
     width: 100%;
     overflow: hidden;
+    touch-action: pan-y;
   }
 
   &__zoom {

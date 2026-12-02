@@ -1,14 +1,13 @@
 {
   "name": "@aura-react-comp/x",
   "version": "0.4.0",
-  "description": "Aura AI 组件库 — 对话式 AI 界面的原子组件与数据流 Hooks（对标 Ant Design X 的 Aura 实现）",
+  "description": "Aura AI 组件库 — 零 AntD 依赖的对话式 AI 界面原子组件与数据流 Hooks",
   "keywords": [
     "aura",
     "react",
     "ai",
     "chat",
-    "llm",
-    "antd"
+    "llm"
   ],
   "homepage": "https://asbeforelandy.github.io/aura/x-components",
   "bugs": {
@@ -46,7 +45,6 @@
     "dev": "father dev"
   },
   "peerDependencies": {
-    "antd": ">=6.0.0",
     "mermaid": ">=10.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"

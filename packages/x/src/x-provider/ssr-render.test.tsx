@@ -3,6 +3,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { XProvider } from './index';
+import { Folder } from '../folder/index';
 import { ThoughtChain } from '../thought-chain/index';
 import type { ThoughtChainItem } from '../thought-chain/index';
 import { ToolCallCard } from '../tool-call-card/index';
@@ -74,5 +75,22 @@ describe('x 包 SSR 渲染', () => {
 
     expect(html).toContain('服务端预览');
     expect(html).toContain('allow-scripts');
+  });
+
+  it('XProvider（暗色+紧凑+自定义主色）包裹带右键菜单的 Folder 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider dark compact colorPrimary="#2563eb">
+        <Folder
+          treeData={[
+            { title: 'README.md', path: 'README.md', content: '# SSR' },
+          ]}
+          contextMenu={[{ key: 'rename', label: '重命名' }]}
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('aura-x-provider--compact');
+    expect(html).toContain('data-theme="dark"');
+    expect(html).toContain('README.md');
   });
 });

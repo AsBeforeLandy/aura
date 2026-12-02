@@ -7,6 +7,7 @@ import {
   InfoCircleFilled,
   Close,
 } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
 import './index.less';
 
 export interface AlertProps {
@@ -62,6 +63,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
     const [visible, setVisible] = useState(true);
 
     if (!visible) return null;
@@ -98,7 +100,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
             type="button"
             className={prefixCls('alert-close')}
             onClick={handleClose}
-            aria-label="关闭"
+            aria-label={locale.common.closeText}
           >
             <Close size={14} />
           </button>

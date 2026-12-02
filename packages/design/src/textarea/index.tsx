@@ -7,6 +7,7 @@ import React, {
   useEffect,
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -47,7 +48,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   (
     {
       variant = 'default',
-      size = 'md',
+      size,
       autoSize,
       showCount = false,
       maxLength,
@@ -62,6 +63,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     },
     ref,
   ) => {
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const [internalValue, setInternalValue] = useState(defaultValue ?? '');
     const isControlled = value !== undefined;
@@ -109,7 +112,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const cls = classNames(
       prefixCls('textarea'),
       variant !== 'default' && prefixCls(`textarea-${variant}`),
-      prefixCls(`textarea-${size}`),
+      prefixCls(`textarea-${resolvedSize}`),
       status !== 'default' && prefixCls(`textarea-${status}`),
       disabled && prefixCls('textarea-disabled'),
       showCount && prefixCls('textarea-show-count'),

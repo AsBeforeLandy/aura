@@ -14,6 +14,8 @@ export default defineConfig({
     ignores: ['src/**/demo/**', 'src/**/*.md', 'src/**/*.test.*'],
     platform: 'browser',
     targets: { chrome: 80 },
-    transformer: 'babel',
+    // 使用 esbuild 做 bundless 转译：剥离 JS 产物中的非运行时注释（.d.ts 仍由 tsc 完整保留 JSDoc），
+    // 同时保留 PURE 标记且原生支持 chrome 80，显著降低发布包体积并加快构建。
+    transformer: 'esbuild',
   },
 });

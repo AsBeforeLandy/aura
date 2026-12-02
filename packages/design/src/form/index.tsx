@@ -13,6 +13,8 @@ import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { FormDisabledContext } from './disabledContext';
 import { FormStore, type FormError, type Values } from './formStore';
 import type { RuleType } from './rules';
+import { useLocale } from '../locale';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
 export type { FormError, RuleType };
@@ -301,6 +303,7 @@ const FormItem: React.FC<FormItemProps> = ({
   style,
   children,
 }) => {
+  const locale = useLocale();
   const ctx = useFormContext();
   const store = ctx?.store;
   // 字段级订阅：store 任何变更都触发本 Item 重渲染（正确性优先）
@@ -724,7 +727,9 @@ const FormItem: React.FC<FormItemProps> = ({
               </span>
             )}
             {showOptionalMark && (
-              <span className={prefixCls('form-item-optional')}>(可选)</span>
+              <span className={prefixCls('form-item-optional')}>
+                {locale.form.optional}
+              </span>
             )}
           </label>
         )}
@@ -1051,7 +1056,7 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
       labelAlign = 'right',
       colon: colonProp,
       disabled = false,
-      size = 'md',
+      size,
       form,
       name: formName,
       className,
@@ -1060,6 +1065,9 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     // 有 form prop 用外部实例；否则内部自建（惰性，避免每次渲染新建）
     const internalInstanceRef = useRef<FormInstance | null>(null);
     if (!form && !internalInstanceRef.current) {
@@ -1074,6 +1082,9 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
         instanceStore.set(instance, s);
         return s;
       })();
+
+    // 同步当前语言包的默认校验提示模板（不触发 notify，兼容 SSR 与即时校验）
+    store.setValidateMessages(locale.form.validateMessages);
 
     // initialValues 同步播种（render 阶段，早于所有子组件渲染——
     // List 等子组件在 render/effect 里都要能读到初始值）。
@@ -1153,7 +1164,7 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
         layout,
         disabled,
         colon: derivedColon,
-        size,
+        size: resolvedSize,
         labelAlign,
         requiredMark,
       }),
@@ -1165,7 +1176,7 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
         layout,
         disabled,
         derivedColon,
-        size,
+        resolvedSize,
         labelAlign,
         requiredMark,
       ],
@@ -1174,7 +1185,7 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
     const formCls = classNames(
       prefixCls('form'),
       prefixCls(`form-${layout}`),
-      prefixCls(`form-${size}`),
+      prefixCls(`form-${resolvedSize}`),
       className,
     );
 

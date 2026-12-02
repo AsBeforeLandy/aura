@@ -4,12 +4,16 @@ import React, {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from 'react';
-import { Dropdown } from 'antd';
-import type { MenuProps } from 'antd';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { CodeHighlighter } from '../code-highlighter';
+import {
+  FolderContextMenu,
+  readNearestThemeAttrs,
+  type FolderContextMenuThemeAttrs,
+} from './context-menu';
 import {
   addNodeAt,
   collectFolderKeys,
@@ -24,6 +28,7 @@ import {
 } from './tree-utils';
 import type {
   FileContentService,
+  FolderContextMenuEntry,
   FolderDirectoryIcons,
   FolderPreviewFile,
   FolderPreviewRenderInfo,
@@ -35,7 +40,11 @@ import './index.less';
 
 export type {
   FileContentService,
+  FolderContextMenuClickInfo,
+  FolderContextMenuDivider,
+  FolderContextMenuEntry,
   FolderContextMenuItem,
+  FolderContextMenuOption,
   FolderDirectoryIcons,
   FolderPreviewFile,
   FolderPreviewRenderInfo,
@@ -48,8 +57,19 @@ export type {
 const DEFAULT_PLACEHOLDER = '请选择一个文件';
 
 type FolderMenuSpec =
-  | MenuProps['items']
-  | ((node: FolderTreeData, key: string) => MenuProps['items']);
+  | FolderContextMenuEntry[]
+  | ((
+      node: FolderTreeData,
+      key: string,
+    ) => FolderContextMenuEntry[] | undefined);
+
+interface ActiveContextMenuState {
+  x: number;
+  y: number;
+  items: FolderContextMenuEntry[];
+  ariaLabel: string;
+  themeAttrs: FolderContextMenuThemeAttrs;
+}
 
 export interface FolderProps {
   /** 文件树数据 */
@@ -197,6 +217,17 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
       text?: string;
       error?: string;
     }>({ status: 'idle' });
+    const [activeMenu, setActiveMenu] = useState<ActiveContextMenuState | null>(
+      null,
+    );
+    const lastMenuTriggerRef = useRef<HTMLElement | null>(null);
+
+    const closeContextMenu = useCallback((restoreFocus = false) => {
+      setActiveMenu(null);
+      if (restoreFocus && lastMenuTriggerRef.current?.isConnected) {
+        lastMenuTriggerRef.current.focus();
+      }
+    }, []);
 
     const isSelectedControlled = selectedFile !== undefined;
     const activePath = isSelectedControlled ? selectedFile : innerSelected;
@@ -320,20 +351,21 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
     const resolveMenu = (
       node: FolderTreeData,
       key: string,
-    ): MenuProps['items'] | undefined => {
+    ): FolderContextMenuEntry[] | undefined => {
       if (node.contextMenu === false) return undefined;
-      const spec = node.contextMenu ?? contextMenu;
-      if (!spec) return undefined;
-      if (typeof spec === 'function') {
-        // antd 的 ItemType 本身也可能是函数（自定义渲染），TS 无法据此区分出
-        // 我们的自定义签名，这里显式标注后调用，避免把两者求成交集类型。
-        const resolve = spec as (
-          current: FolderTreeData,
-          currentKey: string,
-        ) => MenuProps['items'];
-        return resolve(node, key) ?? undefined;
+      if (node.contextMenu !== undefined) {
+        const items =
+          typeof node.contextMenu === 'function'
+            ? node.contextMenu(key)
+            : node.contextMenu;
+        return items && items.some(Boolean) ? items : undefined;
       }
-      return spec;
+      if (!contextMenu) return undefined;
+      const items =
+        typeof contextMenu === 'function'
+          ? contextMenu(node, key)
+          : contextMenu;
+      return items && items.some(Boolean) ? items : undefined;
     };
 
     const renderNodes = (
@@ -347,69 +379,72 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
         const folder = isFolder(node);
         const open = expanded.has(key);
         const selected = isSamePath(path, activePath);
-        const menu = resolveMenu(node, key);
-
-        const row = (
-          <div
-            role="treeitem"
-            aria-level={level}
-            aria-selected={selected}
-            aria-expanded={folder ? open : undefined}
-            tabIndex={0}
-            className={classNames(
-              prefixCls('x-folder-node'),
-              selected && prefixCls('x-folder-node--selected'),
-              folder && prefixCls('x-folder-node--folder'),
-            )}
-            onClick={() => activate(node, path)}
-            onContextMenu={(event) => {
-              onRightClick?.({ event, node });
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                activate(node, path);
-                return;
-              }
-              if (!folder) return;
-              if (event.key === 'ArrowRight' && !open) {
-                event.preventDefault();
-                toggleExpand(key);
-              }
-              if (event.key === 'ArrowLeft' && open) {
-                event.preventDefault();
-                toggleExpand(key);
-              }
-            }}
-          >
-            <span
-              className={prefixCls('x-folder-caret')}
-              data-open={folder ? open : undefined}
-              aria-hidden="true"
-            >
-              {folder ? (open ? '▾' : '▸') : ''}
-            </span>
-            <span
-              className={prefixCls('x-folder-node-icon')}
-              aria-hidden="true"
-            >
-              {resolveIcon(node)}
-            </span>
-            <span className={prefixCls('x-folder-node-title')}>
-              {node.title}
-            </span>
-          </div>
-        );
 
         return (
           <React.Fragment key={key}>
-            {menu ? (
-              <Dropdown menu={{ items: menu }} trigger={['contextMenu']}>
-                {row}
-              </Dropdown>
-            ) : (
-              row
-            )}
+            <div
+              role="treeitem"
+              aria-level={level}
+              aria-selected={selected}
+              aria-expanded={folder ? open : undefined}
+              tabIndex={0}
+              className={classNames(
+                prefixCls('x-folder-node'),
+                selected && prefixCls('x-folder-node--selected'),
+                folder && prefixCls('x-folder-node--folder'),
+              )}
+              onClick={() => activate(node, path)}
+              onContextMenu={(event) => {
+                onRightClick?.({ event, node });
+                const menuItems = resolveMenu(node, key);
+                if (menuItems && menuItems.length > 0) {
+                  event.preventDefault();
+                  lastMenuTriggerRef.current = event.currentTarget;
+                  setActiveMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    items: menuItems,
+                    ariaLabel: node.title,
+                    themeAttrs: readNearestThemeAttrs(event.currentTarget),
+                  });
+                } else {
+                  setActiveMenu(null);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  activate(node, path);
+                  return;
+                }
+                if (!folder) return;
+                if (event.key === 'ArrowRight' && !open) {
+                  event.preventDefault();
+                  toggleExpand(key);
+                }
+                if (event.key === 'ArrowLeft' && open) {
+                  event.preventDefault();
+                  toggleExpand(key);
+                }
+              }}
+            >
+              <span
+                className={prefixCls('x-folder-caret')}
+                data-open={folder ? open : undefined}
+                aria-hidden="true"
+              >
+                {folder ? (open ? '▾' : '▸') : ''}
+              </span>
+              <span
+                className={prefixCls('x-folder-node-icon')}
+                aria-hidden="true"
+              >
+                {resolveIcon(node)}
+              </span>
+              <span className={prefixCls('x-folder-node-title')}>
+                {node.title}
+              </span>
+            </div>
             {folder && open && (node.children?.length ?? 0) > 0 ? (
               <div role="group">
                 {renderNodes(node.children ?? [], path, level + 1)}
@@ -541,6 +576,17 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
             {previewBody}
           </div>
         </div>
+
+        {activeMenu ? (
+          <FolderContextMenu
+            x={activeMenu.x}
+            y={activeMenu.y}
+            items={activeMenu.items}
+            ariaLabel={activeMenu.ariaLabel}
+            themeAttrs={activeMenu.themeAttrs}
+            onClose={closeContextMenu}
+          />
+        ) : null}
       </div>
     );
   },
