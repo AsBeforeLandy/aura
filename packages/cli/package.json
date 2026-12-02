@@ -1,6 +1,6 @@
 {
   "name": "@aura-react-comp/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Aura UI CLI — AI Agent-native toolkit (MCP Server, Agent Skills, Docs, Tokens & Doctor)",
   "keywords": [
     "aura",
