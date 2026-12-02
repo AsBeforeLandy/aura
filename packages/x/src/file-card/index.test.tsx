@@ -62,9 +62,7 @@ describe('FileCard', () => {
       <FileCard name="a.png" status="uploading" percent={150} />,
     );
     expect(
-      over
-        .querySelector('[role="progressbar"]')
-        ?.getAttribute('aria-valuenow'),
+      over.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
     ).toBe('100');
 
     const { container: under } = render(

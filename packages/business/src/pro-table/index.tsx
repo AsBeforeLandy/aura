@@ -31,11 +31,10 @@ export interface ProTableResult<T> {
   success?: boolean;
 }
 
-export interface ProTableProps<T extends Record<string, unknown>>
-  extends Omit<
-    TableProps<T>,
-    'dataSource' | 'columns' | 'pagination' | 'loading' | 'title'
-  > {
+export interface ProTableProps<T extends Record<string, unknown>> extends Omit<
+  TableProps<T>,
+  'dataSource' | 'columns' | 'pagination' | 'loading' | 'title'
+> {
   /** 表格列定义 */
   columns: TableProps<T>['columns'];
   /** 数据请求函数，接收分页与查询条件 */

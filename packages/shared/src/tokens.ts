@@ -83,7 +83,10 @@ export const auraTokens = {
 
 export type AuraTokens = typeof auraTokens;
 
-function flattenTokens(tokens: Record<string, unknown>, prefix = '--aura'): string[] {
+function flattenTokens(
+  tokens: Record<string, unknown>,
+  prefix = '--aura',
+): string[] {
   const lines: string[] = [];
   for (const [key, value] of Object.entries(tokens)) {
     const varName = `${prefix}-${key}`;

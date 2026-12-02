@@ -12,7 +12,9 @@ function byteStream(...strings: string[]): ReadableStream<Uint8Array> {
   });
 }
 
-async function collect(stream: ReadableStream<Uint8Array>): Promise<XStreamChunk[]> {
+async function collect(
+  stream: ReadableStream<Uint8Array>,
+): Promise<XStreamChunk[]> {
   const chunks: XStreamChunk[] = [];
   for await (const chunk of parseSSEStream(stream)) chunks.push(chunk);
   return chunks;
@@ -58,7 +60,9 @@ describe('parseSSEStream', () => {
   });
 
   it('边界：分片跨帧到达（一条消息被拆进两个 chunk）也能解析', async () => {
-    const chunks = await collect(byteStream('data: hel', 'lo\n\ndata: wor', 'ld\n\n'));
+    const chunks = await collect(
+      byteStream('data: hel', 'lo\n\ndata: wor', 'ld\n\n'),
+    );
 
     expect(chunks.map((c) => c.data)).toEqual(['hello', 'world']);
   });

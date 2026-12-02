@@ -3,10 +3,7 @@ import { Tag, Typography, Space } from 'antd';
 import { YearCalendar, BusinessProvider } from '@aura-react-comp/business';
 
 const Demo: React.FC = () => {
-  const [dates, setDates] = useState<string[]>([
-    '2026-03-10',
-    '2026-09-22',
-  ]);
+  const [dates, setDates] = useState<string[]>(['2026-03-10', '2026-09-22']);
 
   return (
     <BusinessProvider>

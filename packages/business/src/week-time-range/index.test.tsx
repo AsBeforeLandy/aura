@@ -72,7 +72,15 @@ describe('WeekTimeRange', () => {
   it('正常：底部摘要展示已选时段', () => {
     const { getByText } = render(
       <WeekTimeRange
-        defaultValue={[[{ start: '09:00', end: '10:00' }], [], [], [], [], [], []]}
+        defaultValue={[
+          [{ start: '09:00', end: '10:00' }],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+        ]}
       />,
     );
     expect(getByText('已选择 1 天的时间段')).toBeDefined();
@@ -108,7 +116,15 @@ describe('WeekTimeRange', () => {
     const onChange = vi.fn();
     const { getByText } = render(
       <WeekTimeRange
-        defaultValue={[[{ start: '09:00', end: '10:00' }], [], [], [], [], [], []]}
+        defaultValue={[
+          [{ start: '09:00', end: '10:00' }],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+        ]}
         onChange={onChange}
       />,
     );

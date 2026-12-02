@@ -58,13 +58,15 @@ export const setRequestDefaults = (config: Partial<RequestConfig>) => {
 };
 
 /** 拼接查询参数 */
-const buildQueryString = (params?: Record<string, string | number | boolean>): string => {
+const buildQueryString = (
+  params?: Record<string, string | number | boolean>,
+): string => {
   if (!params) return '';
   const search = new URLSearchParams(
     Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {
       acc[k] = String(v);
       return acc;
-    }, {})
+    }, {}),
   ).toString();
   return search ? `?${search}` : '';
 };
@@ -72,10 +74,14 @@ const buildQueryString = (params?: Record<string, string | number | boolean>): s
 /** 解析响应体 */
 const parseResponse = async (response: Response, responseType: string) => {
   switch (responseType) {
-    case 'text': return response.text();
-    case 'blob': return response.blob();
-    case 'arrayBuffer': return response.arrayBuffer();
-    default: return response.json();
+    case 'text':
+      return response.text();
+    case 'blob':
+      return response.blob();
+    case 'arrayBuffer':
+      return response.arrayBuffer();
+    default:
+      return response.json();
   }
 };
 
@@ -84,9 +90,22 @@ async function request<T = unknown>(config: RequestConfig<T>): Promise<T> {
   const merged: RequestConfig<T> = { ...globalConfig, ...config };
 
   // 请求前拦截
-  const finalConfig = merged.beforeRequest ? merged.beforeRequest(merged) : merged;
+  const finalConfig = merged.beforeRequest
+    ? merged.beforeRequest(merged)
+    : merged;
 
-  const { url, method = 'GET', headers = {}, params, data, baseURL, timeout, credentials, responseType, afterResponse } = finalConfig;
+  const {
+    url,
+    method = 'GET',
+    headers = {},
+    params,
+    data,
+    baseURL,
+    timeout,
+    credentials,
+    responseType,
+    afterResponse,
+  } = finalConfig;
 
   const fullURL = `${baseURL || ''}${url}${buildQueryString(params as Record<string, string | number | boolean>)}`;
 
@@ -114,7 +133,7 @@ async function request<T = unknown>(config: RequestConfig<T>): Promise<T> {
     if (!response.ok) {
       throw new RequestError(
         `请求失败: ${response.status} ${response.statusText}`,
-        response.status
+        response.status,
       );
     }
 
@@ -136,24 +155,38 @@ async function request<T = unknown>(config: RequestConfig<T>): Promise<T> {
 }
 
 /** GET 请求 */
-export const get = <T = unknown>(url: string, params?: Record<string, string | number | boolean>, config?: Partial<RequestConfig<T>>) =>
-  request<T>({ ...config, url, method: 'GET', params });
+export const get = <T = unknown>(
+  url: string,
+  params?: Record<string, string | number | boolean>,
+  config?: Partial<RequestConfig<T>>,
+) => request<T>({ ...config, url, method: 'GET', params });
 
 /** POST 请求 */
-export const post = <T = unknown>(url: string, data?: unknown, config?: Partial<RequestConfig<T>>) =>
-  request<T>({ ...config, url, method: 'POST', data });
+export const post = <T = unknown>(
+  url: string,
+  data?: unknown,
+  config?: Partial<RequestConfig<T>>,
+) => request<T>({ ...config, url, method: 'POST', data });
 
 /** PUT 请求 */
-export const put = <T = unknown>(url: string, data?: unknown, config?: Partial<RequestConfig<T>>) =>
-  request<T>({ ...config, url, method: 'PUT', data });
+export const put = <T = unknown>(
+  url: string,
+  data?: unknown,
+  config?: Partial<RequestConfig<T>>,
+) => request<T>({ ...config, url, method: 'PUT', data });
 
 /** DELETE 请求 */
-export const del = <T = unknown>(url: string, config?: Partial<RequestConfig<T>>) =>
-  request<T>({ ...config, url, method: 'DELETE' });
+export const del = <T = unknown>(
+  url: string,
+  config?: Partial<RequestConfig<T>>,
+) => request<T>({ ...config, url, method: 'DELETE' });
 
 /** PATCH 请求 */
-export const patch = <T = unknown>(url: string, data?: unknown, config?: Partial<RequestConfig<T>>) =>
-  request<T>({ ...config, url, method: 'PATCH', data });
+export const patch = <T = unknown>(
+  url: string,
+  data?: unknown,
+  config?: Partial<RequestConfig<T>>,
+) => request<T>({ ...config, url, method: 'PATCH', data });
 
 export { request };
 export default request;

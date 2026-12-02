@@ -18,7 +18,9 @@ describe('XProvider', () => {
 
     expect(config.algorithm).toEqual([antdTheme.defaultAlgorithm]);
     // 主色缺省为 Aura primary-700
-    expect((config.token as { colorPrimary: string }).colorPrimary).toBe('#7c3aed');
+    expect((config.token as { colorPrimary: string }).colorPrimary).toBe(
+      '#7c3aed',
+    );
   });
 
   it('边界：dark 与 compact 同时开启时算法按序叠加', () => {
@@ -40,7 +42,6 @@ describe('XProvider', () => {
 });
 
 describe('XProvider 主题派生', () => {
-
   it('M5+: colorPrimary 注入派生品牌变量，dark 作用域化 data-theme', async () => {
     const { container } = render(
       <XProvider colorPrimary="#2563eb" dark>
@@ -67,5 +68,4 @@ describe('XProvider 主题派生', () => {
     expect(scope.getAttribute('data-theme')).toBeNull();
     expect(scope.getAttribute('style') ?? '').not.toContain('--aura-x-accent');
   });
-
 });

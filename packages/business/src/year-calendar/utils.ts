@@ -8,10 +8,26 @@
 export const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
 
 /** 周一起始的星期标签 */
-export const WEEK_LABELS_MONDAY_FIRST = ['一', '二', '三', '四', '五', '六', '日'];
+export const WEEK_LABELS_MONDAY_FIRST = [
+  '一',
+  '二',
+  '三',
+  '四',
+  '五',
+  '六',
+  '日',
+];
 
 /** 周日起始的星期标签 */
-export const WEEK_LABELS_SUNDAY_FIRST = ['日', '一', '二', '三', '四', '五', '六'];
+export const WEEK_LABELS_SUNDAY_FIRST = [
+  '日',
+  '一',
+  '二',
+  '三',
+  '四',
+  '五',
+  '六',
+];
 
 /** 网格中的一个日期格 */
 export interface DayCell {

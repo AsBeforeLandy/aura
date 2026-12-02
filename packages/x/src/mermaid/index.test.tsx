@@ -15,10 +15,12 @@ vi.mock('mermaid', () => ({
   },
 }));
 
-const runtime = vi.mocked(mermaid as unknown as {
-  initialize: ReturnType<typeof vi.fn>;
-  render: ReturnType<typeof vi.fn>;
-});
+const runtime = vi.mocked(
+  mermaid as unknown as {
+    initialize: ReturnType<typeof vi.fn>;
+    render: ReturnType<typeof vi.fn>;
+  },
+);
 
 const CODE = 'graph TD\n  A --> B';
 
@@ -93,7 +95,9 @@ describe('Mermaid', () => {
     fireEvent.click(screen.getByRole('button', { name: '代码' }));
 
     expect(onRenderTypeChange).toHaveBeenCalledWith('code');
-    expect(container.querySelector('.aura-x-mermaid-body--code')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-x-mermaid-body--code'),
+    ).not.toBeNull();
     expect(screen.queryByTestId('mock-graph')).toBeNull();
   });
 
@@ -209,7 +213,9 @@ describe('Mermaid', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '代码' }));
 
-    expect(container.querySelector('.aura-x-mermaid-body--code')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-x-mermaid-body--code'),
+    ).not.toBeNull();
     expect(container.querySelector('pre')?.textContent).toContain('A --> B');
   });
 

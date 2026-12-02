@@ -13,7 +13,9 @@ const items = [
 
 describe('Actions', () => {
   it('正常：渲染按钮组并透传 onClick / active / danger', () => {
-    const { container } = render(<Actions items={items} ariaLabel="消息操作" />);
+    const { container } = render(
+      <Actions items={items} ariaLabel="消息操作" />,
+    );
 
     const buttons = container.querySelectorAll('button');
     expect(buttons).toHaveLength(4);
@@ -33,14 +35,20 @@ describe('Actions', () => {
 
   it('边界：disabled 项不触发 onClick', () => {
     const onClick = vi.fn();
-    render(<Actions items={[{ key: 'a', label: '禁用', disabled: true, onClick }]} />);
+    render(
+      <Actions
+        items={[{ key: 'a', label: '禁用', disabled: true, onClick }]}
+      />,
+    );
 
     fireEvent.click(screen.getByText('禁用'));
     expect(onClick).not.toHaveBeenCalled();
   });
 
   it('a11y：role=toolbar 且带可访问名称时无 axe 违规', async () => {
-    const { container } = render(<Actions items={items} ariaLabel="消息操作" />);
+    const { container } = render(
+      <Actions items={items} ariaLabel="消息操作" />,
+    );
     expect(container.querySelector('[role="toolbar"]')).not.toBeNull();
 
     const results = await axe(container);

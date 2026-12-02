@@ -22,7 +22,13 @@ export default () => (
     }
     description="标题从遮罩升起，指标数字逐位滚动，卡片递增错峰"
   >
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: 16,
+      }}
+    >
       {metrics.map((m, i) => (
         <Reveal key={m.label} index={i} variant={i === 1 ? 'blur' : 'fade'}>
           <div
@@ -33,9 +39,14 @@ export default () => (
               background: '#faf9f5',
             }}
           >
-            <div style={{ fontSize: 12, color: '#8a8984', marginBottom: 8 }}>{m.label}</div>
+            <div style={{ fontSize: 12, color: '#8a8984', marginBottom: 8 }}>
+              {m.label}
+            </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <NumberTicker value={m.value} style={{ fontSize: 28, fontWeight: 600 }} />
+              <NumberTicker
+                value={m.value}
+                style={{ fontSize: 28, fontWeight: 600 }}
+              />
               <span style={{ fontSize: 12, color: '#8a8984' }}>{m.suffix}</span>
             </div>
           </div>

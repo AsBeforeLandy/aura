@@ -12,7 +12,17 @@ function renderTwoTone(
   style?: React.CSSProperties,
 ) {
   return (
-    <span className={className} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...style }} aria-hidden="true" role="img">
+    <span
+      className={className}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...style,
+      }}
+      aria-hidden="true"
+      role="img"
+    >
       <svg viewBox="0 0 24 24" width={size} height={size}>
         {renderBg(twoToneColor)}
         {renderFg(color)}
@@ -80,9 +90,7 @@ export const WarningTriangleTwoTone: React.FC<TwoToneIconProps> = ({
     color,
     twoToneColor,
     (bg) => <path d="M1 21h22L12 2 1 21z" fill={bg} />,
-    (fg) => (
-      <path d="M11 15h2v2h-2zm0-4h2v4h-2z" fill={fg} />
-    ),
+    (fg) => <path d="M11 15h2v2h-2zm0-4h2v4h-2z" fill={fg} />,
     className,
     style,
   );
@@ -125,7 +133,13 @@ export const QuestionCircleTwoTone: React.FC<TwoToneIconProps> = ({
     (bg) => <circle cx="12" cy="12" r="10" fill={bg} />,
     (fg) => (
       <>
-        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" />
+        <path
+          d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+          fill="none"
+          stroke={fg}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
         <circle cx="12" cy="17" r="1" fill={fg} />
       </>
     ),

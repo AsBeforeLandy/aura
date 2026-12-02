@@ -63,9 +63,14 @@ describe('PageContainer', () => {
 
   it('边界：footer 传入时渲染底部工具栏', () => {
     const { getByText, container } = render(
-      <PageContainer title="标题" footer={<button type="button">保存</button>} />,
+      <PageContainer
+        title="标题"
+        footer={<button type="button">保存</button>}
+      />,
     );
-    expect(container.querySelector('.aura-page-container-footer')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-page-container-footer'),
+    ).not.toBeNull();
     expect(getByText('保存')).toBeDefined();
   });
 

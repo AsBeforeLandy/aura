@@ -6,7 +6,12 @@ import { Sources } from './index';
 import type { SourcesItem } from './index';
 
 const items: SourcesItem[] = [
-  { key: 'a', title: '文档 A', url: 'https://example.com/a', description: '说明 A' },
+  {
+    key: 'a',
+    title: '文档 A',
+    url: 'https://example.com/a',
+    description: '说明 A',
+  },
   { key: 'b', title: '文档 B' },
 ];
 
@@ -65,7 +70,9 @@ describe('Sources', () => {
   });
 
   it('边界：defaultExpanded=false 时不渲染列表', () => {
-    const { container } = render(<Sources items={items} defaultExpanded={false} />);
+    const { container } = render(
+      <Sources items={items} defaultExpanded={false} />,
+    );
     expect(container.querySelector('.aura-x-sources-list')).toBeNull();
   });
 

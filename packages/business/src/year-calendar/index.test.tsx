@@ -76,10 +76,7 @@ describe('YearCalendar', () => {
 
   it('正常：children 函数接收已选日期', () => {
     const { getByText } = render(
-      <YearCalendar
-        year={2026}
-        defaultValue={['2026-01-01', '2026-02-02']}
-      >
+      <YearCalendar year={2026} defaultValue={['2026-01-01', '2026-02-02']}>
         {(dates) => <span>已选 {dates.length} 天</span>}
       </YearCalendar>,
     );
@@ -118,17 +115,13 @@ describe('YearCalendar', () => {
 
   it('边界：cellSize 数字注入 CSS 变量（px）', () => {
     const { container } = render(<YearCalendar year={2026} cellSize={20} />);
-    const root = container.querySelector(
-      '.aura-year-calendar',
-    ) as HTMLElement;
+    const root = container.querySelector('.aura-year-calendar') as HTMLElement;
     expect(root.style.getPropertyValue('--aura-yc-cell')).toBe('20px');
   });
 
   it('边界：cellSize 支持任意 CSS 长度字符串', () => {
     const { container } = render(<YearCalendar year={2026} cellSize="1.2em" />);
-    const root = container.querySelector(
-      '.aura-year-calendar',
-    ) as HTMLElement;
+    const root = container.querySelector('.aura-year-calendar') as HTMLElement;
     expect(root.style.getPropertyValue('--aura-yc-cell')).toBe('1.2em');
   });
 
@@ -170,9 +163,7 @@ describe('YearCalendar', () => {
   // ---- 异常 ----
   it('异常：未传 onChange 时点击不崩溃', () => {
     const { container } = render(<YearCalendar year={2026} />);
-    expect(() =>
-      fireEvent.click(day(container, '2026-01-01')),
-    ).not.toThrow();
+    expect(() => fireEvent.click(day(container, '2026-01-01'))).not.toThrow();
   });
 
   it('异常：defaultValue 为空数组时不崩溃', () => {
@@ -182,8 +173,6 @@ describe('YearCalendar', () => {
   });
 
   it('异常：传入非法年份字符串不崩溃', () => {
-    expect(() =>
-      render(<YearCalendar year={Number('  ')} />),
-    ).not.toThrow();
+    expect(() => render(<YearCalendar year={Number('  ')} />)).not.toThrow();
   });
 });

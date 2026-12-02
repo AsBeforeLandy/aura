@@ -22,7 +22,7 @@ export function clamp(value: number, min: number, max: number): number {
 /** 将旋转角归一化到 0 / 90 / 180 / 270（负角与多圈输入同样收敛） */
 export function normalizeRotation(deg: number): number {
   const stepped = Math.round(deg / ROTATION_STEP) * ROTATION_STEP;
-  return (((stepped % 360) + 360) % 360);
+  return ((stepped % 360) + 360) % 360;
 }
 
 /**

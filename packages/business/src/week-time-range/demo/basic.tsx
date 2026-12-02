@@ -4,11 +4,17 @@ import { WeekTimeRange, BusinessProvider } from '@aura-react-comp/business';
 import type { WeekTimeRangeValue } from '@aura-react-comp/business';
 
 const INITIAL_VALUE: WeekTimeRangeValue = [
-  [{ start: '09:00', end: '12:00' }, { start: '14:00', end: '18:00' }],
+  [
+    { start: '09:00', end: '12:00' },
+    { start: '14:00', end: '18:00' },
+  ],
   [{ start: '09:00', end: '12:00' }],
   [],
   [{ start: '10:00', end: '16:00' }],
-  [{ start: '09:00', end: '12:00' }, { start: '14:00', end: '18:00' }],
+  [
+    { start: '09:00', end: '12:00' },
+    { start: '14:00', end: '18:00' },
+  ],
   [],
   [],
 ];

@@ -45,7 +45,9 @@ describe('Attachments', () => {
   });
 
   it('边界：overflow=scrollX 添加横滑类名', () => {
-    const { container } = render(<Attachments items={items} overflow="scrollX" />);
+    const { container } = render(
+      <Attachments items={items} overflow="scrollX" />,
+    );
     expect(container.firstElementChild?.className).toContain(
       'aura-x-attachments--scroll-x',
     );
@@ -57,7 +59,9 @@ describe('Attachments', () => {
   });
 
   it('a11y：常规用法无 axe 违规', async () => {
-    const { container } = render(<Attachments items={items} onRemove={() => {}} />);
+    const { container } = render(
+      <Attachments items={items} onRemove={() => {}} />,
+    );
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   });

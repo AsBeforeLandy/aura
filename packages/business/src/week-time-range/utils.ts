@@ -69,7 +69,11 @@ export function buildSlots(stepMinutes: number): Slot[] {
   return Array.from({ length: count }, (_, i) => {
     const start = i * stepMinutes;
     const end = (i + 1) * stepMinutes;
-    return { start, end, label: `${formatMinutes(start)}-${formatMinutes(end)}` };
+    return {
+      start,
+      end,
+      label: `${formatMinutes(start)}-${formatMinutes(end)}`,
+    };
   });
 }
 
@@ -94,7 +98,10 @@ export function mergeRanges(ranges: TimeRange[]): TimeRange[] {
     }
   }
   merged.push([curStart, curEnd]);
-  return merged.map(([s, e]) => ({ start: formatMinutes(s), end: formatMinutes(e) }));
+  return merged.map(([s, e]) => ({
+    start: formatMinutes(s),
+    end: formatMinutes(e),
+  }));
 }
 
 /** 从时间段集合中挖掉目标区间 */
@@ -117,7 +124,10 @@ export function subtractRange(
       result.push([s, e]);
     }
   });
-  return result.map(([s, e]) => ({ start: formatMinutes(s), end: formatMinutes(e) }));
+  return result.map(([s, e]) => ({
+    start: formatMinutes(s),
+    end: formatMinutes(e),
+  }));
 }
 
 /** 判断某个时间槽是否已被完全覆盖 */

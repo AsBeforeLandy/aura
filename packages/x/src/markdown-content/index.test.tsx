@@ -7,7 +7,9 @@ import { MarkdownContent } from './index';
 describe('MarkdownContent', () => {
   it('正常：渲染标题、列表、粗体与行内代码', () => {
     const { container } = render(
-      <MarkdownContent>{'# 标题\n\n- 列表项 **粗体** 与 `code`'}</MarkdownContent>,
+      <MarkdownContent>
+        {'# 标题\n\n- 列表项 **粗体** 与 `code`'}
+      </MarkdownContent>,
     );
 
     expect(container.querySelector('h1')?.textContent).toBe('标题');
@@ -17,9 +19,7 @@ describe('MarkdownContent', () => {
   });
 
   it('安全：原始 HTML 不被渲染（按纯文本展示）', () => {
-    render(
-      <MarkdownContent>{'<img src=x onerror=alert(1)>'}</MarkdownContent>,
-    );
+    render(<MarkdownContent>{'<img src=x onerror=alert(1)>'}</MarkdownContent>);
 
     expect(document.querySelector('img')).toBeNull();
     expect(screen.getByText(/<img/)).toBeDefined();
@@ -123,7 +123,9 @@ describe('MarkdownContent', () => {
 
   it('安全：高亮后的代码块内 HTML 仍按文本渲染，不产生元素', () => {
     const { container } = render(
-      <MarkdownContent>{'```html\n<img src=x onerror=alert(1)>\n```'}</MarkdownContent>,
+      <MarkdownContent>
+        {'```html\n<img src=x onerror=alert(1)>\n```'}
+      </MarkdownContent>,
     );
 
     expect(container.querySelector('img')).toBeNull();

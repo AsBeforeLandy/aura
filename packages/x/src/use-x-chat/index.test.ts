@@ -18,7 +18,10 @@ describe('useXChat', () => {
     act(() => result.current.send('hi'));
     // 占位立即出现：user + assistant(loading)
     // （act 会冲掉微任务，onRequest 里的同步 update 可能已执行，故不断言 content 为空）
-    expect(result.current.messages.at(0)).toMatchObject({ role: 'user', content: 'hi' });
+    expect(result.current.messages.at(0)).toMatchObject({
+      role: 'user',
+      content: 'hi',
+    });
     expect(result.current.messages.at(-1)).toMatchObject({
       role: 'assistant',
       status: 'loading',
@@ -26,7 +29,10 @@ describe('useXChat', () => {
     expect(result.current.loading).toBe(true);
 
     await waitFor(() =>
-      expect(result.current.messages.at(-1)).toMatchObject({ content: 'Hello', status: 'success' }),
+      expect(result.current.messages.at(-1)).toMatchObject({
+        content: 'Hello',
+        status: 'success',
+      }),
     );
     expect(result.current.loading).toBe(false);
   });
@@ -61,13 +67,18 @@ describe('useXChat', () => {
     );
 
     act(() => result.current.send('问'));
-    await waitFor(() => expect(result.current.messages.at(-1)?.content).toBe('部分'));
+    await waitFor(() =>
+      expect(result.current.messages.at(-1)?.content).toBe('部分'),
+    );
 
     act(() => result.current.stop());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     // 部分内容保留，状态收敛为 success
-    expect(result.current.messages.at(-1)).toMatchObject({ content: '部分', status: 'success' });
+    expect(result.current.messages.at(-1)).toMatchObject({
+      content: '部分',
+      status: 'success',
+    });
   });
 
   it('异常：onRequest 抛错 → assistant 进入 error 态并回调 onError', async () => {
@@ -174,7 +185,11 @@ describe('useXChat', () => {
         defaultMessages: async ({ conversationKey }) => {
           await new Promise((resolve) => setTimeout(resolve, 20));
           return [
-            { id: 'h1', role: 'assistant', content: `历史：${conversationKey}` },
+            {
+              id: 'h1',
+              role: 'assistant',
+              content: `历史：${conversationKey}`,
+            },
           ];
         },
         onRequest: async () => {},

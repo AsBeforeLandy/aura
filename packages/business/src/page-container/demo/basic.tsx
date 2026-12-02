@@ -19,7 +19,9 @@ const Demo: React.FC = () => (
         </Space>
       }
     >
-      <div style={{ padding: 24, background: 'var(--aura-bg)', borderRadius: 8 }}>
+      <div
+        style={{ padding: 24, background: 'var(--aura-bg)', borderRadius: 8 }}
+      >
         页面内容区域
       </div>
     </PageContainer>

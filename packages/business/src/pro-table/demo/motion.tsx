@@ -37,7 +37,14 @@ const ALL_USERS: UserRecord[] = Array.from({ length: 46 }, (_, i) => ({
 /** 表格行骨架：圆点 + 两段长短条，index 控制扫光错峰 */
 function RowSkeleton({ index }: { index: number }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 0' }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 16,
+        padding: '12px 0',
+      }}
+    >
       <SkeletonShimmer width={26} height={26} radius={13} index={index} />
       <SkeletonShimmer width="18%" height={12} index={index} />
       <SkeletonShimmer width="34%" height={12} index={index} />
@@ -60,7 +67,11 @@ export default () => {
     <BusinessProvider>
       <Space direction="vertical" size={12} style={{ width: '100%' }}>
         <Space>
-          <Button size="small" onClick={() => setBooting(true)} disabled={booting}>
+          <Button
+            size="small"
+            onClick={() => setBooting(true)}
+            disabled={booting}
+          >
             重播首屏骨架
           </Button>
           <span style={{ color: '#8a8984', fontSize: 12 }}>

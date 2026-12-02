@@ -29,7 +29,9 @@ describe('Folder', () => {
     expect(folder.getAttribute('aria-expanded')).toBe('true');
     expect(folder.getAttribute('aria-level')).toBe('1');
     expect(
-      screen.getByRole('treeitem', { name: 'index.ts' }).getAttribute('aria-level'),
+      screen
+        .getByRole('treeitem', { name: 'index.ts' })
+        .getAttribute('aria-level'),
     ).toBe('2');
   });
 
@@ -51,16 +53,25 @@ describe('Folder', () => {
       name: 'index.ts',
       content: 'export const a = 1;',
     });
-    expect(onFileClick).toHaveBeenCalledWith('src/index.ts', 'export const a = 1;');
-    expect(screen.getByRole('treeitem', { name: 'index.ts' }).getAttribute('aria-selected')).toBe(
-      'true',
+    expect(onFileClick).toHaveBeenCalledWith(
+      'src/index.ts',
+      'export const a = 1;',
     );
+    expect(
+      screen
+        .getByRole('treeitem', { name: 'index.ts' })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
     // 语法高亮会把代码切成多个 token 元素，故按容器整体文本断言
     expect(
       container.querySelector('.aura-x-folder-preview-body')?.textContent,
     ).toContain('export const a = 1;');
     // 预览区标题为文件名
-    expect(screen.getByText('index.ts', { selector: '.aura-x-folder-preview-title' })).toBeDefined();
+    expect(
+      screen.getByText('index.ts', {
+        selector: '.aura-x-folder-preview-title',
+      }),
+    ).toBeDefined();
   });
 
   it('正常：点击文件夹展开 / 收起并触发回调', () => {
@@ -98,7 +109,9 @@ describe('Folder', () => {
       key: 'Enter',
     });
     expect(
-      screen.getByRole('treeitem', { name: 'README.md' }).getAttribute('aria-selected'),
+      screen
+        .getByRole('treeitem', { name: 'README.md' })
+        .getAttribute('aria-selected'),
     ).toBe('true');
   });
 
@@ -113,9 +126,9 @@ describe('Folder', () => {
       title: 'main.ts',
     });
     expect(ref.current?.getNode(['src', 'index.ts'])?.title).toBe('index.ts');
-    expect(
-      renamed.find((n) => n.path === 'src')?.children?.[0].title,
-    ).toBe('main.ts');
+    expect(renamed.find((n) => n.path === 'src')?.children?.[0].title).toBe(
+      'main.ts',
+    );
 
     const removed = ref.current!.deleteNode(['src', 'index.ts']);
     expect(removed.find((n) => n.path === 'src')?.children).toHaveLength(1);
@@ -132,7 +145,9 @@ describe('Folder', () => {
     render(<Folder treeData={TREE} defaultExpandAll={false} />);
 
     expect(
-      screen.getByRole('treeitem', { name: 'src' }).getAttribute('aria-expanded'),
+      screen
+        .getByRole('treeitem', { name: 'src' })
+        .getAttribute('aria-expanded'),
     ).toBe('false');
     expect(screen.getAllByRole('treeitem')).toHaveLength(2);
   });
@@ -141,7 +156,9 @@ describe('Folder', () => {
     render(<Folder treeData={TREE} defaultExpandedPaths={['src']} />);
 
     expect(
-      screen.getByRole('treeitem', { name: 'src' }).getAttribute('aria-expanded'),
+      screen
+        .getByRole('treeitem', { name: 'src' })
+        .getAttribute('aria-expanded'),
     ).toBe('true');
   });
 
@@ -159,7 +176,9 @@ describe('Folder', () => {
 
     expect(onSelectedFileChange).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole('treeitem', { name: 'README.md' }).getAttribute('aria-selected'),
+      screen
+        .getByRole('treeitem', { name: 'README.md' })
+        .getAttribute('aria-selected'),
     ).toBe('false');
   });
 
@@ -182,7 +201,9 @@ describe('Folder', () => {
     expect(screen.getByText('暂无文件')).toBeDefined();
     expect(container.querySelector('[role="tree"]')).toBeNull();
 
-    const { container: none } = render(<Folder treeData={[]} emptyRender={false} />);
+    const { container: none } = render(
+      <Folder treeData={[]} emptyRender={false} />,
+    );
     expect(none.textContent).not.toContain('暂无文件');
 
     render(<Folder treeData={[]} emptyRender="拖入文件" />);
@@ -202,7 +223,9 @@ describe('Folder', () => {
       <Folder treeData={TREE} directoryTitle={false} previewTitle="预览区" />,
     );
 
-    expect(container.querySelector('.aura-x-folder-directory-title')).toBeNull();
+    expect(
+      container.querySelector('.aura-x-folder-directory-title'),
+    ).toBeNull();
     expect(screen.getByText('预览区')).toBeDefined();
   });
 
@@ -233,7 +256,9 @@ describe('Folder', () => {
     expect(custom.textContent).toContain('📁');
     expect(custom.textContent).toContain('⚛️');
 
-    const { container: none } = render(<Folder treeData={TREE} directoryIcons={false} />);
+    const { container: none } = render(
+      <Folder treeData={TREE} directoryIcons={false} />,
+    );
     expect(none.querySelector('.aura-x-folder-node-icon svg')).toBeNull();
   });
 
@@ -258,9 +283,10 @@ describe('Folder', () => {
     let resolveIt: (value: string) => void = () => {};
     const service = {
       loadFileContent: vi.fn(
-        () => new Promise<string>((resolve) => {
-          resolveIt = resolve;
-        }),
+        () =>
+          new Promise<string>((resolve) => {
+            resolveIt = resolve;
+          }),
       ),
     };
     const { container } = render(

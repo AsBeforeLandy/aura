@@ -210,7 +210,11 @@ export function useXChat({
       };
       const assistantId = assistantMessage.id;
 
-      const history = cloneMessages([...messages, userMessage, assistantMessage]);
+      const history = cloneMessages([
+        ...messages,
+        userMessage,
+        assistantMessage,
+      ]);
       setMessagesState(history);
 
       const controller = new AbortController();

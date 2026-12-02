@@ -42,7 +42,11 @@ export function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string' && value === '') return true;
   if (Array.isArray(value) && value.length === 0) return true;
-  if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0)
+  if (
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  )
     return true;
   return false;
 }

@@ -13,11 +13,17 @@ describe('Conversations', () => {
   it('正常：渲染会话列表，点击回调 onActiveChange', () => {
     const onActiveChange = vi.fn();
     const { container } = render(
-      <Conversations items={items} activeKey="c1" onActiveChange={onActiveChange} />,
+      <Conversations
+        items={items}
+        activeKey="c1"
+        onActiveChange={onActiveChange}
+      />,
     );
 
     expect(screen.getByText('周报助手')).toBeDefined();
-    expect(container.querySelector('.aura-x-conversations-item--active')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-x-conversations-item--active'),
+    ).not.toBeNull();
 
     fireEvent.click(screen.getByText('代码审查'));
     expect(onActiveChange).toHaveBeenCalledWith('c2');
@@ -46,7 +52,9 @@ describe('Conversations', () => {
       '.aura-x-conversations-menu-btn',
     ) as HTMLButtonElement;
     fireEvent.click(trigger);
-    expect(container.querySelector('.aura-x-conversations-menu')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-x-conversations-menu'),
+    ).not.toBeNull();
 
     fireEvent.click(screen.getByText('重命名'));
     expect(onClick).toHaveBeenCalledWith(items[0], 'rename');
@@ -57,12 +65,17 @@ describe('Conversations', () => {
     const { container } = render(
       <Conversations
         items={items}
-        menu={() => ({ items: [{ key: 'delete', label: '删除' }], onClick: () => {} })}
+        menu={() => ({
+          items: [{ key: 'delete', label: '删除' }],
+          onClick: () => {},
+        })}
       />,
     );
 
     fireEvent.click(container.querySelector('.aura-x-conversations-menu-btn')!);
-    expect(container.querySelector('.aura-x-conversations-menu')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-x-conversations-menu'),
+    ).not.toBeNull();
 
     // 点击根容器（外部区域）关闭
     fireEvent.click(container.querySelector('.aura-x-conversations')!);
@@ -74,7 +87,10 @@ describe('Conversations', () => {
       <Conversations
         items={items}
         activeKey="c1"
-        menu={() => ({ items: [{ key: 'delete', label: '删除' }], onClick: () => {} })}
+        menu={() => ({
+          items: [{ key: 'delete', label: '删除' }],
+          onClick: () => {},
+        })}
       />,
     );
     const results = await axe(container);

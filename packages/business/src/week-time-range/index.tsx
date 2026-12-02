@@ -127,9 +127,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
     const [innerValue, setInnerValue] = useState<WeekTimeRangeValue>(
       () => defaultValue ?? createEmptyValue(),
     );
-    const currentValue: WeekTimeRangeValue = isControlled
-      ? value
-      : innerValue;
+    const currentValue: WeekTimeRangeValue = isControlled ? value : innerValue;
 
     const slots = useMemo(() => buildSlots(stepMinutes), [stepMinutes]);
     const slotsPerHour = 60 / stepMinutes;
@@ -302,10 +300,10 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                 <React.Fragment key={label}>
                   <div className={`${prefix}-week`}>{label}</div>
                   {slots.map((slot, slotIndex) => {
-                    const selected = isCovered(
-                      currentValue[dayIndex] ?? [],
-                      [slot.start, slot.end],
-                    );
+                    const selected = isCovered(currentValue[dayIndex] ?? [], [
+                      slot.start,
+                      slot.end,
+                    ]);
                     return (
                       // 336 个格子若逐个包裹 Tooltip 会带来可观的组件实例开销，
                       // 改用原生 title 提示，功能等价且零渲染成本
@@ -318,9 +316,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                           selected && `${prefix}-cell-selected`,
                         )}
                         style={
-                          selected
-                            ? { backgroundColor: color }
-                            : undefined
+                          selected ? { backgroundColor: color } : undefined
                         }
                         onClick={() => {
                           if (suppressClickRef.current) return;
@@ -331,10 +327,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                   })}
                 </React.Fragment>
               ))}
-              <div
-                className={`${prefix}-selection`}
-                style={overlayStyle}
-              />
+              <div className={`${prefix}-selection`} style={overlayStyle} />
             </div>
 
             {/* 底部摘要（宽度与矩阵保持一致） */}
@@ -366,9 +359,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                           {labels[dayIndex]}：
                         </span>
                         <span>
-                          {ranges
-                            .map((r) => `${r.start}-${r.end}`)
-                            .join('、')}
+                          {ranges.map((r) => `${r.start}-${r.end}`).join('、')}
                         </span>
                       </div>
                     ),

@@ -1,4 +1,11 @@
-import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Checkbox, Tooltip } from 'antd';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import {
@@ -44,15 +51,7 @@ export interface CascaderPanelProps {
  */
 export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
   (
-    {
-      options,
-      title = '',
-      value,
-      onChange,
-      onCurrentClick,
-      className,
-      style,
-    },
+    { options, title = '', value, onChange, onCurrentClick, className, style },
     ref,
   ) => {
     const prefix = prefixCls('cascader-panel');
@@ -92,7 +91,10 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
     );
 
     /** 选中态的 Set 视图：把逐项 includes 的 O(n) 查找降为 O(1) */
-    const selectedSet = useMemo(() => new Set(selectedValues), [selectedValues]);
+    const selectedSet = useMemo(
+      () => new Set(selectedValues),
+      [selectedValues],
+    );
 
     const isChecked = useCallback(
       (val: string) => selectedSet.has(val),
@@ -153,13 +155,7 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
         );
         commit(state.values, state.indeterminate);
       },
-      [
-        selectedValues,
-        indeterminateValues,
-        options,
-        handleSelect,
-        commit,
-      ],
+      [selectedValues, indeterminateValues, options, handleSelect, commit],
     );
 
     /** 整列全选 / 取消全选（含全部子孙） */

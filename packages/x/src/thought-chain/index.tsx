@@ -41,7 +41,9 @@ const NODE_GLYPH: Record<ThoughtChainStatus, string | null> = {
 /** 折叠头部的状态摘要：进行中 / 已完成 / 含有失败步骤 / 共 N 步 */
 function getSummary(items: ThoughtChainItem[]): string {
   if (items.length === 0) return '暂无步骤';
-  const done = items.filter((item) => (item.status ?? 'pending') === 'success').length;
+  const done = items.filter(
+    (item) => (item.status ?? 'pending') === 'success',
+  ).length;
   if (items.some((item) => item.status === 'thinking')) return '进行中';
   if (items.some((item) => item.status === 'error')) return '含有失败步骤';
   return done === items.length ? '已完成' : `共 ${items.length} 步`;
@@ -152,10 +154,7 @@ export const ThoughtChain: React.FC<ThoughtChainProps> = ({
         <span className={prefixCls('x-thought-chain-summary')}>
           {getSummary(items)}
         </span>
-        <span
-          className={prefixCls('x-thought-chain-caret')}
-          aria-hidden="true"
-        >
+        <span className={prefixCls('x-thought-chain-caret')} aria-hidden="true">
           {isOpen ? '▾' : '▸'}
         </span>
       </button>

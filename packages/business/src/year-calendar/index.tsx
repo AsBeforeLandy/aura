@@ -65,9 +65,7 @@ export interface YearCalendarProps {
   /** 拖拽选区遮罩样式 */
   selectionStyle?: React.CSSProperties;
   /** 底部自定义内容，传函数时接收当前已选日期 */
-  children?:
-    | React.ReactNode
-    | ((selectedDates: string[]) => React.ReactNode);
+  children?: React.ReactNode | ((selectedDates: string[]) => React.ReactNode);
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -292,9 +290,7 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
                     <div
                       key={colIndex}
                       className={`${prefix}-week`}
-                      data-month={
-                        monthIndex >= 0 ? monthIndex : undefined
-                      }
+                      data-month={monthIndex >= 0 ? monthIndex : undefined}
                       style={{
                         marginLeft:
                           firstOfMonth && colIndex > 0
@@ -346,9 +342,7 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
 
         {(children || currentValue.length > 0) && (
           <div className={`${prefix}-extra`}>
-            {typeof children === 'function'
-              ? children(currentValue)
-              : children}
+            {typeof children === 'function' ? children(currentValue) : children}
           </div>
         )}
       </div>

@@ -36,11 +36,9 @@ export interface UseXStreamResult {
 
 /** 判定是否为 abort 导致的错误（fetch / 读流被 signal 中断时抛出） */
 export function isAbortError(error: unknown): boolean {
-  return (
-    error instanceof DOMException
-      ? error.name === 'AbortError'
-      : error instanceof Error && error.name === 'AbortError'
-  );
+  return error instanceof DOMException
+    ? error.name === 'AbortError'
+    : error instanceof Error && error.name === 'AbortError';
 }
 
 /**

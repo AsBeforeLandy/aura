@@ -92,7 +92,11 @@ export interface FolderProps {
   /** 预览区标题；缺省用文件名，函数形式可自定义 */
   previewTitle?:
     | string
-    | ((info: { title: string; path: string[]; content: string }) => React.ReactNode);
+    | ((info: {
+        title: string;
+        path: string[];
+        content: string;
+      }) => React.ReactNode);
   /**
    * 图标配置：`false` 不展示图标；`directory` 键对应文件夹，
    * 其余键按**扩展名**匹配文件（如 `tsx`），未命中回退内置图标
@@ -100,21 +104,39 @@ export interface FolderProps {
   directoryIcons?: FolderDirectoryIcons;
   /** 右键菜单：全局配置或按节点返回；节点自身的 `contextMenu` 优先级更高 */
   contextMenu?: FolderMenuSpec;
-  onRightClick?: (info: { event: React.MouseEvent; node: FolderTreeData }) => void;
+  onRightClick?: (info: {
+    event: React.MouseEvent;
+    node: FolderTreeData;
+  }) => void;
   className?: string;
   style?: React.CSSProperties;
 }
 
 /** 文件夹图标（继承 currentColor） */
 const FolderGlyph: React.FC = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true" focusable="false">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.3"
+    aria-hidden="true"
+    focusable="false"
+  >
     <path d="M1.5 12.5v-9A1 1 0 0 1 2.5 2.5h3.2l1.3 1.6h6.5a1 1 0 0 1 1 1v7.4a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z" />
   </svg>
 );
 
 /** 文件图标（继承 currentColor） */
 const FileGlyph: React.FC = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true" focusable="false">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.3"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
     <path d="M9 1.8H4.4a1 1 0 0 0-1 1v10.4a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1V5.2L9 1.8Z" />
     <path d="M9 1.8v3.4h3.6" />
   </svg>
@@ -162,12 +184,13 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
     },
     ref,
   ) => {
-    const [innerSelected, setInnerSelected] = useState<string[]>(
-      defaultSelectedFile,
-    );
+    const [innerSelected, setInnerSelected] =
+      useState<string[]>(defaultSelectedFile);
     const [innerExpanded, setInnerExpanded] = useState<Set<string>>(() => {
       if (defaultExpandedPaths) return new Set(defaultExpandedPaths);
-      return defaultExpandAll ? new Set(collectFolderKeys(treeData)) : new Set();
+      return defaultExpandAll
+        ? new Set(collectFolderKeys(treeData))
+        : new Set();
     });
     const [content, setContent] = useState<{
       status: 'idle' | 'loading' | 'ready' | 'error';
@@ -366,10 +389,15 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
             >
               {folder ? (open ? '▾' : '▸') : ''}
             </span>
-            <span className={prefixCls('x-folder-node-icon')} aria-hidden="true">
+            <span
+              className={prefixCls('x-folder-node-icon')}
+              aria-hidden="true"
+            >
               {resolveIcon(node)}
             </span>
-            <span className={prefixCls('x-folder-node-title')}>{node.title}</span>
+            <span className={prefixCls('x-folder-node-title')}>
+              {node.title}
+            </span>
           </div>
         );
 
@@ -383,7 +411,9 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
               row
             )}
             {folder && open && (node.children?.length ?? 0) > 0 ? (
-              <div role="group">{renderNodes(node.children ?? [], path, level + 1)}</div>
+              <div role="group">
+                {renderNodes(node.children ?? [], path, level + 1)}
+              </div>
             ) : null}
           </React.Fragment>
         );
@@ -399,7 +429,9 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
     const emptyNode = (() => {
       if (emptyRender === false) return null;
       if (emptyRender !== undefined) return renderSlot(emptyRender);
-      return <div className={prefixCls('x-folder-empty')}>{DEFAULT_PLACEHOLDER}</div>;
+      return (
+        <div className={prefixCls('x-folder-empty')}>{DEFAULT_PLACEHOLDER}</div>
+      );
     })();
 
     const originPreview = (() => {
@@ -445,7 +477,9 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
     const previewTitleNode = (() => {
       if (previewTitle === undefined) {
         return selectedName ? (
-          <span className={prefixCls('x-folder-preview-title')}>{selectedName}</span>
+          <span className={prefixCls('x-folder-preview-title')}>
+            {selectedName}
+          </span>
         ) : null;
       }
       if (typeof previewTitle === 'function') {
@@ -455,7 +489,11 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
           content: content.text ?? '',
         });
       }
-      return <span className={prefixCls('x-folder-preview-title')}>{previewTitle}</span>;
+      return (
+        <span className={prefixCls('x-folder-preview-title')}>
+          {previewTitle}
+        </span>
+      );
     })();
 
     return (
@@ -469,13 +507,17 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
         >
           {directoryTitle !== false ? (
             <div className={prefixCls('x-folder-directory-title')}>
-              {directoryTitle === undefined ? '文件' : renderSlot(directoryTitle)}
+              {directoryTitle === undefined
+                ? '文件'
+                : renderSlot(directoryTitle)}
             </div>
           ) : null}
           {treeData.length === 0 ? (
             emptyRender === false ? null : (
               <div className={prefixCls('x-folder-empty')}>
-                {emptyRender !== undefined ? renderSlot(emptyRender) : '暂无文件'}
+                {emptyRender !== undefined
+                  ? renderSlot(emptyRender)
+                  : '暂无文件'}
               </div>
             )
           ) : (
@@ -495,7 +537,9 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
               {previewTitleNode}
             </div>
           ) : null}
-          <div className={prefixCls('x-folder-preview-body')}>{previewBody}</div>
+          <div className={prefixCls('x-folder-preview-body')}>
+            {previewBody}
+          </div>
         </div>
       </div>
     );

@@ -11,11 +11,7 @@ const Demo = () => {
       <Space size="large" style={{ marginBottom: 16 }}>
         <span>
           暗色模式
-          <Switch
-            checked={dark}
-            onChange={setDark}
-            style={{ marginLeft: 8 }}
-          />
+          <Switch checked={dark} onChange={setDark} style={{ marginLeft: 8 }} />
         </span>
         <span>
           紧凑模式

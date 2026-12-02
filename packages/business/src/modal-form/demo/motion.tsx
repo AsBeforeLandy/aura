@@ -28,7 +28,11 @@ export default () => {
         }}
       >
         <Reveal index={0}>
-          <Form.Item name="name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
+          <Form.Item
+            name="name"
+            label="姓名"
+            rules={[{ required: true, message: '请输入姓名' }]}
+          >
             <Input placeholder="请输入姓名" />
           </Form.Item>
         </Reveal>
@@ -63,7 +67,13 @@ export default () => {
 
       <Modal
         open={plainOpen}
-        title={<SplitText text="对照：无进场动效" granularity="char" variant="fade" />}
+        title={
+          <SplitText
+            text="对照：无进场动效"
+            granularity="char"
+            variant="fade"
+          />
+        }
         onCancel={() => setPlainOpen(false)}
         footer={null}
       >

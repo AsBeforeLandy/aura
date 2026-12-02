@@ -157,7 +157,8 @@ describe('XNotification', () => {
     class ThrowingNotification {
       static permission: NotificationPermission = 'granted';
 
-      static requestPermission = async () => 'granted' as NotificationPermission;
+      static requestPermission = async () =>
+        'granted' as NotificationPermission;
 
       constructor() {
         throw new Error('invalid title');

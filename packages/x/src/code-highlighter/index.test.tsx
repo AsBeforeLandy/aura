@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeHighlighter } from './index';
 
-const CODE = "const answer = 42;\nconsole.log(answer);";
+const CODE = 'const answer = 42;\nconsole.log(answer);';
 
 const writeText = vi.fn<[string], Promise<void>>();
 
@@ -86,7 +86,9 @@ describe('CodeHighlighter', () => {
       </CodeHighlighter>,
     );
 
-    expect(container.querySelector('.aura-x-code-highlighter-header')).toBeNull();
+    expect(
+      container.querySelector('.aura-x-code-highlighter-header'),
+    ).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('ts')).toBeNull();
   });
@@ -100,9 +102,10 @@ describe('CodeHighlighter', () => {
     expect(none.querySelector('.aura-x-code-highlighter-header')).toBeNull();
 
     render(
-      <CodeHighlighter lang="ts" header={({ lang, code }) => (
-        <span>{`${lang}/${code.length}`}</span>
-      )}>
+      <CodeHighlighter
+        lang="ts"
+        header={({ lang, code }) => <span>{`${lang}/${code.length}`}</span>}
+      >
         {CODE}
       </CodeHighlighter>,
     );

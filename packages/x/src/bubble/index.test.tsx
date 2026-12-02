@@ -13,7 +13,9 @@ describe('Bubble', () => {
   });
 
   it('正常：assistant 角色渲染在左侧，变体类名生效', () => {
-    const { container } = render(<Bubble role="assistant" content="hi" variant="outlined" />);
+    const { container } = render(
+      <Bubble role="assistant" content="hi" variant="outlined" />,
+    );
 
     expect(container.querySelector('.aura-x-bubble--start')).not.toBeNull();
     expect(container.querySelector('.aura-x-bubble--outlined')).not.toBeNull();
@@ -21,7 +23,11 @@ describe('Bubble', () => {
 
   it('正常：contentRender 自定义渲染接管内容', () => {
     render(
-      <Bubble role="assistant" content="**加粗**" contentRender={(c) => <b>{c}</b>} />,
+      <Bubble
+        role="assistant"
+        content="**加粗**"
+        contentRender={(c) => <b>{c}</b>}
+      />,
     );
 
     expect(screen.getByText('**加粗**').tagName).toBe('B');
@@ -31,9 +37,9 @@ describe('Bubble', () => {
     const { container } = render(<Bubble content="" loading />);
 
     expect(container.querySelector('.aura-x-bubble-dots')).not.toBeNull();
-    expect(container.querySelector('.aura-x-bubble')?.getAttribute('aria-busy')).toBe(
-      'true',
-    );
+    expect(
+      container.querySelector('.aura-x-bubble')?.getAttribute('aria-busy'),
+    ).toBe('true');
   });
 
   it('边界：avatar / header / footer 三个插槽按序渲染', () => {

@@ -25,9 +25,9 @@ describe('Think', () => {
     expect(screen.getByText('思考中…')).toBeDefined();
     expect(screen.getByText('推理步骤一')).toBeDefined();
 
-    const trigger = screen.getByText('思考中…').closest(
-      'button',
-    ) as HTMLButtonElement;
+    const trigger = screen
+      .getByText('思考中…')
+      .closest('button') as HTMLButtonElement;
     expect(trigger.disabled).toBe(true);
   });
 

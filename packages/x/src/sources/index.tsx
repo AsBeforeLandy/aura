@@ -104,7 +104,8 @@ export const Sources: React.FC<SourcesProps> = ({
       >
         {items.map((item, index) => {
           const key = keyOf(item, index);
-          const active = activeKey !== undefined ? activeKey === key : hoveredKey === key;
+          const active =
+            activeKey !== undefined ? activeKey === key : hoveredKey === key;
           return (
             <span
               key={key}
@@ -209,7 +210,9 @@ export const Sources: React.FC<SourcesProps> = ({
                     {body}
                   </button>
                 ) : (
-                  <span className={prefixCls('x-sources-item-main')}>{body}</span>
+                  <span className={prefixCls('x-sources-item-main')}>
+                    {body}
+                  </span>
                 )}
                 {item.description ? (
                   <div className={prefixCls('x-sources-item-desc')}>

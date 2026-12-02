@@ -3,9 +3,7 @@ import type { MenuProps } from 'antd';
 
 /** 右键菜单项：沿用 antd Menu 的 items 结构 */
 export type FolderContextMenuItem =
-  | MenuProps['items']
-  | false
-  | ((key: string) => MenuProps['items']);
+  MenuProps['items'] | false | ((key: string) => MenuProps['items']);
 
 export interface FolderTreeData {
   /** 显示名称 */
@@ -49,8 +47,7 @@ export interface FileContentService {
 }
 
 export type FolderDirectoryIcons =
-  | false
-  | Record<string, React.ReactNode | (() => React.ReactNode)>;
+  false | Record<string, React.ReactNode | (() => React.ReactNode)>;
 
 export interface FolderRef {
   /** 按路径取节点 */

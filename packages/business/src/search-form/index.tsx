@@ -23,12 +23,7 @@ import './index.less';
 const { RangePicker } = DatePicker;
 
 export type SearchFieldType =
-  | 'input'
-  | 'select'
-  | 'number'
-  | 'date'
-  | 'dateRange'
-  | 'custom';
+  'input' | 'select' | 'number' | 'date' | 'dateRange' | 'custom';
 
 export interface SearchFieldOption {
   label: React.ReactNode;
