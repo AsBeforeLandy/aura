@@ -47,16 +47,22 @@
   },
   "peerDependencies": {
     "antd": ">=6.0.0",
+    "pdfjs-dist": "^6.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@aura-react-comp/shared": "workspace:*",
-    "@aura-react-comp/design": "workspace:*",
-    "pdfjs-dist": "6.3.289"
+    "@aura-react-comp/design": "workspace:*"
   },
   "devDependencies": {
-    "less": "^4.9.1"
+    "less": "^4.9.1",
+    "pdfjs-dist": "6.3.289"
   },
   "publishConfig": {
     "access": "public",

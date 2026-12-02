@@ -6,12 +6,6 @@ import React, {
   useState,
 } from 'react';
 import { Button, Modal, Space, Spin } from 'antd';
-import * as pdfjsLib from 'pdfjs-dist';
-import type {
-  PDFDocumentLoadingTask,
-  PDFDocumentProxy,
-  RenderTask,
-} from 'pdfjs-dist';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import {
   clamp,
@@ -22,6 +16,54 @@ import {
   stepScale,
 } from './utils';
 import './index.less';
+
+/**
+ * pdfjs-dist 运行时鸭子类型。
+ * 刻意不 `import type ... from 'pdfjs-dist'`：pdfjs-dist 为可选 peerDependency，
+ * 避免未安装该依赖的消费方在 `skipLibCheck: false` 下编译失败。
+ */
+interface PdfViewport {
+  width: number;
+  height: number;
+  scale: number;
+  rotation: number;
+}
+
+interface PdfRenderTask {
+  promise: Promise<void>;
+  cancel: () => void;
+}
+
+interface PdfPageProxy {
+  getViewport: (params: { scale: number; rotation: number }) => PdfViewport;
+  render: (params: {
+    canvas: HTMLCanvasElement;
+    viewport: PdfViewport;
+  }) => PdfRenderTask;
+}
+
+interface PdfDocumentProxy {
+  numPages: number;
+  getPage: (pageNumber: number) => Promise<PdfPageProxy>;
+}
+
+interface PdfDocumentLoadingTask {
+  promise: Promise<PdfDocumentProxy>;
+  destroy: () => Promise<void> | void;
+}
+
+interface PdfjsRuntime {
+  version: string;
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (params: {
+    url: string;
+    cMapUrl?: string;
+    cMapPacked?: boolean;
+    wasmUrl?: string;
+    iccUrl?: string;
+    standardFontDataUrl?: string;
+  }) => PdfDocumentLoadingTask;
+}
 
 /* ===== pdf.js worker 策略 ===== */
 
@@ -49,8 +91,11 @@ async function ensureMainThreadWorker(): Promise<void> {
 }
 
 /** 宿主是否已显式指定 worker（此时走真正的独立线程） */
-function hasExplicitWorkerSrc(workerSrc?: string): boolean {
-  return !!workerSrc || !!pdfjsLib.GlobalWorkerOptions.workerSrc;
+function hasExplicitWorkerSrc(
+  pdfjs: PdfjsRuntime,
+  workerSrc?: string,
+): boolean {
+  return !!workerSrc || !!pdfjs.GlobalWorkerOptions.workerSrc;
 }
 
 /**
@@ -67,12 +112,27 @@ const nativeImport = <T,>(url: string): Promise<T> =>
 /** A4 纸宽度（CSS 的 mm 即物理毫米，210mm ≈ 794px） */
 const A4_WIDTH = '210mm';
 
-/** 解析实际使用的 pdf.js 实例 */
-async function resolvePdfjs(src?: string): Promise<typeof pdfjsLib> {
+/** 解析实际使用的 pdf.js 实例（按需动态加载可选 peerDependency） */
+async function resolvePdfjs(src?: string): Promise<PdfjsRuntime> {
   // 显式指定地址 → 运行时加载（不经打包器）
-  if (src) return nativeImport<typeof pdfjsLib>(src);
-  // 默认：使用随产物打包的实例
-  return pdfjsLib;
+  if (src) return nativeImport<PdfjsRuntime>(src);
+  // 默认：按需动态加载可选 peerDependency `pdfjs-dist`
+  try {
+    const mod = (await import('pdfjs-dist')) as unknown as PdfjsRuntime & {
+      default?: PdfjsRuntime;
+    };
+    if (typeof mod.getDocument === 'function') {
+      return mod;
+    }
+    if (mod.default && typeof mod.default.getDocument === 'function') {
+      return mod.default;
+    }
+    throw new Error('pdfjs-dist 模块缺少 getDocument 导出');
+  } catch {
+    throw new Error(
+      '未安装 pdfjs-dist：请先执行 `pnpm add pdfjs-dist`（或通过 pdfjsSrc 指定运行时地址）再使用 <PdfViewer />',
+    );
+  }
 }
 
 /** 由 pdf.js 主模块地址推导同目录下的 worker 模块地址 */
@@ -130,7 +190,7 @@ async function ensurePromiseTry(): Promise<void> {
  *
  * 用 `pdfjs.version` 而非硬编码版本号，可避免依赖升级后地址与实际版本漂移。
  */
-function defaultAssetBaseUrl(pdfjs: typeof pdfjsLib): string {
+function defaultAssetBaseUrl(pdfjs: PdfjsRuntime): string {
   return `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/`;
 }
 
@@ -235,14 +295,14 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
     const stageRef = useRef<HTMLDivElement | null>(null);
     /** 文档刚加载完，待执行一次「适合宽度」 */
     const fitPendingRef = useRef(false);
-    const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
-    const renderTaskRef = useRef<RenderTask | null>(null);
+    const loadingTaskRef = useRef<PdfDocumentLoadingTask | null>(null);
+    const renderTaskRef = useRef<PdfRenderTask | null>(null);
 
     const isControlled = controlledOpen !== undefined;
     const [innerOpen, setInnerOpen] = useState(defaultOpen);
     const visible = isControlled ? controlledOpen : innerOpen;
 
-    const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
+    const [pdfDoc, setPdfDoc] = useState<PdfDocumentProxy | null>(null);
     const [numPages, setNumPages] = useState(0);
     const [pageNumber, setPageNumber] = useState(1);
     const [scale, setScale] = useState(initialScale);
@@ -271,12 +331,6 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
       },
       [isControlled, onOpenChange],
     );
-
-    // worker 为全局配置，实例级传入时覆盖
-    useEffect(() => {
-      if (!workerSrc) return;
-      pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
-    }, [workerSrc]);
 
     // 关闭即销毁文档与渲染任务，避免大文件滞留内存；状态一并复位
     useEffect(() => {
@@ -320,9 +374,14 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
             (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker =
               workerModule;
           }
-        } else if (!hasExplicitWorkerSrc(workerSrc)) {
-          // 未显式配置 worker 时走主线程渲染：零配置、无外部请求，且不受打包器影响
-          await ensureMainThreadWorker();
+        } else {
+          if (workerSrc) {
+            pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+          }
+          if (!hasExplicitWorkerSrc(pdfjs, workerSrc)) {
+            // 未显式配置 worker 时走主线程渲染：零配置、无外部请求，且不受打包器影响
+            await ensureMainThreadWorker();
+          }
         }
 
         // 显式传入全部资源地址：pdf.js 自行推导时会依赖被打包器改写的 import.meta.url
@@ -426,7 +485,15 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
       return () => {
         cancelled = true;
       };
-    }, [pdfDoc, pageNumber, scale, rotation, visible, autoFitWidth, scaleRange]);
+    }, [
+      pdfDoc,
+      pageNumber,
+      scale,
+      rotation,
+      visible,
+      autoFitWidth,
+      scaleRange,
+    ]);
 
     // 卸载兜底：组件销毁时释放文档与未完成的帧回调
     useEffect(

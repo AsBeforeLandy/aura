@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getScenePresetConfig } from './Scene3D';
+import {
+  DEFAULT_CAMERA_PRESETS,
+  getScenePresetConfig,
+  resolveCameraPreset,
+  type CameraPresetOption,
+} from './Scene3D';
 
 describe('getScenePresetConfig', () => {
   it('巡检模式开启自动旋转且转速更快', () => {
@@ -33,5 +38,63 @@ describe('getScenePresetConfig', () => {
     expect(getScenePresetConfig('unknown' as 'default')).toEqual(
       getScenePresetConfig('default'),
     );
+  });
+});
+
+describe('DEFAULT_CAMERA_PRESETS & resolveCameraPreset', () => {
+  it('默认包含复位、等轴测、正视、俯视 4 组经典预设', () => {
+    expect(DEFAULT_CAMERA_PRESETS.map((item) => item.key)).toEqual([
+      'reset',
+      'isometric',
+      'front',
+      'top',
+    ]);
+    DEFAULT_CAMERA_PRESETS.forEach((item) => {
+      expect(item.position).toHaveLength(3);
+      expect(item.position[1]).toBeGreaterThan(0);
+      expect(item.target).toEqual([0, 0, 0]);
+    });
+  });
+
+  it('按 key 精准解析预设并补齐默认 target', () => {
+    const custom: CameraPresetOption[] = [
+      { key: 'overview', label: '全局', position: [100, 120, 140] },
+      {
+        key: 'detail',
+        label: '细节',
+        position: [40, 50, 60],
+        target: [10, 5, 0],
+      },
+    ];
+
+    expect(resolveCameraPreset('overview', custom)).toEqual({
+      key: 'overview',
+      label: '全局',
+      position: [100, 120, 140],
+      target: [0, 0, 0],
+    });
+    expect(resolveCameraPreset('detail', custom)).toEqual({
+      key: 'detail',
+      label: '细节',
+      position: [40, 50, 60],
+      target: [10, 5, 0],
+    });
+  });
+
+  it('未知 key、空列表或非法坐标时安全回退且不返回 NaN', () => {
+    expect(resolveCameraPreset('missing').key).toBe('reset');
+    expect(resolveCameraPreset(null, []).key).toBe('reset');
+
+    const malformed: CameraPresetOption[] = [
+      {
+        key: 'broken',
+        label: '异常',
+        position: [Number.NaN, 100, 200],
+        target: [Number.POSITIVE_INFINITY, 0, 0],
+      },
+    ];
+    const resolved = resolveCameraPreset('broken', malformed, [10, 20, 30]);
+    expect(resolved.position).toEqual([10, 20, 30]);
+    expect(resolved.target).toEqual([0, 0, 0]);
   });
 });

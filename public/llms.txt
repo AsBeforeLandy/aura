@@ -62,7 +62,7 @@ npm install @aura-react-comp/design
 - CascaderPanel: 级联多选面板
 - WeekTimeRange: 周时间段选择
 - YearCalendar: 年历
-- PdfViewer: PDF 预览（pdfjs-dist 6.3.289，弹窗式，缩放/旋转/平移/错误重试）
+- PdfViewer: PDF 预览（pdfjs-dist 为可选 peerDependency 按需动态加载，弹窗式，缩放/旋转/平移/错误重试）
 - BusinessProvider: 主题桥接（antd 算法 + Aura 令牌）
 
 ## AI 组件（@aura-react-comp/x）
@@ -74,6 +74,7 @@ npm install @aura-react-comp/design
 - XProvider: 主题桥接（antd 算法 + `--aura-x-*` 令牌，dark/compact/colorPrimary）
 - Bubble / Bubble.List: 消息气泡（role 分侧、loading 打字动画、contentRender 扩展点、列表自动滚动）
 - Sender: 输入框（Enter 提交、Shift+Enter 换行、IME 组词保护、loading 时按钮变「停止」；
+  支持 `/` 斜杠命令面板、`@` 上下文引用胶囊与剪贴板图片/文件粘贴 `onPasteFiles`；
   submitType 键位切换、autoSize、header/footer 插槽）
 - Attachments: 附件条（items 列表化排布 FileCard，onRemove 回传项与索引，
   overflow: wrap/scrollX，空列表可传 empty 占位）
@@ -105,6 +106,7 @@ npm install @aura-react-comp/design
   permission / requestPermission / open / close，受操作系统通知权限管控，非页面内消息条）
 - useXStream: 流式传输 Hook（SSE 与纯文本增量两种模式，abort 生命周期，
   解析器 parseSSEStream 可独立使用；`data: [DONE]` 哨兵由消费方过滤）
+- adapters: 零依赖主流 AI SDK 流式适配器（`createOpenAIAdapter` 兼容 Chat Completions / Responses API、`createAnthropicAdapter`、`createVercelAIAdapter`，直接作为 `useXChat` 的 `onRequest` 使用，含纯解析器导出）
 - useXChat: 消息编排 Hook（user/assistant 成对追加、增量更新 assistant 占位、
   错误态、stop 保留部分内容、clear、setMessages 直接替换；传输经 onRequest 注入，
   signal 必须透传给 fetch）。多会话传 conversationKey：变化时按 defaultMessages
@@ -218,7 +220,8 @@ function Chat() {
 基于 Three.js + React Three Fiber 的三维数据可视化与氛围背景库（`three` 为 peerDependency），与 2D 图表共享 `--aura-*` 令牌与提示框风格。
 文档路由前缀 `/charts-3d*`。
 
-- Scene3D: 3D 画布容器（自适应、视角预设、自动旋转、WebGL 不可用优雅降级）
+- Scene3D: 3D 画布容器（自适应、视角预设与悬浮复位控件 `showCameraControls`、自动旋转、WebGL 不可用优雅降级）
+- Tooltip3D: 统一 2D 毛玻璃悬浮提示框原语（`--aura-*` 令牌、自动防边缘溢出定位 `computeTooltip3DPosition`）
 - Bar3D: 三维柱状矩阵（错峰生长动画、InstancedMesh、多段色带）
 - Pie3D: 三维立体饼图/环图（倒角挤压切片、高度阶梯、悬停径向弹出）
 - Ribbon3D: 三维趋势丝带墙（多系列错落排布、样条平滑、单系列聚焦）
@@ -226,7 +229,7 @@ function Chat() {
 - Radar3D: 三维分层雷达图（空间蛛网、多系列垂直透视）
 - Scatter3D / Surface3D / Voxel3D: 三维散点、渐变/线框曲面、体素热力图
 - Network3D: 三维关系网络（力导/球面/网格布局、邻居高亮、分类图例）
-- Globe3D: 三维卫星地球（真实贴图 + 程序化兜底、云层、瑞利大气、经纬度标点与立体飞线）
+- Globe3D: 三维卫星地球（支持 `textureBaseUrl` 自托管/CDN 贴图交付 + 程序化兜底、云层、瑞利大气、经纬度标点与立体飞线）
 - ParticleField: 星野 / 连线网络 3D 粒子背景（自带画布，无需外包 Scene3D）
 - DandelionField: 蒲公英被风吹散 3D 动态背景（自带画布，悬臂柔弯花茎、逐根拂风微颤绒毛与阵风交互）
 

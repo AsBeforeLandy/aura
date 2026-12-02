@@ -18,7 +18,29 @@ export type { BubbleProps, BubbleListItem, BubbleListProps } from './bubble';
 export { MarkdownContent } from './markdown-content';
 export type { MarkdownContentProps } from './markdown-content';
 export { Sender } from './sender';
-export type { SenderProps } from './sender';
+export type {
+  SenderProps,
+  SenderSlashCommand,
+  SenderMentionItem,
+} from './sender';
+export {
+  createOpenAIAdapter,
+  createAnthropicAdapter,
+  createVercelAIAdapter,
+  parseOpenAIStreamEvent,
+  parseAnthropicStreamEvent,
+  parseVercelDataStreamLine,
+  parseVercelSSEEvent,
+} from './adapters';
+export type {
+  BaseAdapterOptions,
+  OpenAIAdapterOptions,
+  AnthropicAdapterOptions,
+  VercelAIAdapterOptions,
+  XChatAdapterChunk,
+  XAdapterToolCallDelta,
+  XChatRequestHandler,
+} from './adapters';
 export { Attachments } from './attachments';
 export type { AttachmentsProps, AttachmentItem } from './attachments';
 export { FileCard, formatFileSize, getFileExt } from './file-card';

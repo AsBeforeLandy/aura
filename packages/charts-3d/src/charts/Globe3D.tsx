@@ -21,6 +21,8 @@ import {
 import {
   createProceduralEarthTextures,
   isSafeTextureUrl,
+  resolveGlobeTextures,
+  type Globe3DTextures,
 } from '../core/globe-textures';
 
 export {
@@ -30,7 +32,16 @@ export {
   latLngToVector3,
   sampleArcPosition,
 } from '../core/globe';
-export { isSafeTextureUrl } from '../core/globe-textures';
+export {
+  GLOBE_TEXTURE_FILES,
+  isSafeTextureUrl,
+  resolveGlobeTextures,
+} from '../core/globe-textures';
+export type {
+  Globe3DTextures,
+  GlobeTextureValue,
+  ResolvedGlobeTextures,
+} from '../core/globe-textures';
 export type {
   Globe3DArc,
   Globe3DArcTubeData,
@@ -58,6 +69,15 @@ export interface Globe3DProps {
   pointSize?: number;
   /** 弧线最大抬升比例，相对于地球半径。@default 0.35 */
   arcHeight?: number;
+  /**
+   * 外部地球贴图基础目录或 CDN 前缀（如 "/textures/earth" 或 "https://cdn.example.com/earth"）。
+   * 传入后自动拼接 GLOBE_TEXTURE_FILES 中的 4 张默认贴图；单项可由 textures 或对应 *Url 属性覆写。
+   */
+  textureBaseUrl?: string;
+  /**
+   * 批量覆写或显式禁用外部贴图；传 false / null 可禁用全部外部贴图并强制回退内置程序化地球材质。
+   */
+  textures?: Globe3DTextures | false | null;
   /** 真实地球地表贴图 URL（等距圆柱投影）；缺省使用内置程序化自然地球纹理。 */
   textureUrl?: string;
   /** 可选地形法线贴图 URL，赋予山脉与高原立体光照起伏。 */
@@ -695,6 +715,8 @@ export function Globe3D({
   radius = 120,
   pointSize = DEFAULT_POINT_SIZE,
   arcHeight = 0.35,
+  textureBaseUrl,
+  textures,
   textureUrl,
   normalMapUrl,
   bumpMapUrl,
@@ -733,19 +755,82 @@ export function Globe3D({
       ? pointSize
       : DEFAULT_POINT_SIZE;
 
-  // 零依赖内置自然地球贴图：未传外部 URL 或加载中时立即呈现真实蓝海绿陆与云层
+  // 零依赖内置自然地球贴图：未传外部 URL 或加载失败/加载中时立即呈现真实蓝海绿陆与云层
   const procedural = useMemo(() => createProceduralEarthTextures(), []);
   useEffect(() => () => procedural?.dispose(), [procedural]);
 
-  const externalMap = useOptionalTexture(textureUrl, true, maxAnisotropy);
-  const externalNormal = useOptionalTexture(normalMapUrl, false, maxAnisotropy);
-  const externalBump = useOptionalTexture(bumpMapUrl, false, maxAnisotropy);
-  const externalSpecular = useOptionalTexture(
+  const resolvedTextures = useMemo(() => {
+    if (textures === false || textures === null) {
+      return resolveGlobeTextures(textures, textureBaseUrl);
+    }
+    const merged: Globe3DTextures = {
+      map:
+        textures?.map !== undefined
+          ? textures.map
+          : textures?.textureUrl !== undefined
+            ? textures.textureUrl
+            : textureUrl,
+      normalMap:
+        textures?.normalMap !== undefined
+          ? textures.normalMap
+          : textures?.normalMapUrl !== undefined
+            ? textures.normalMapUrl
+            : normalMapUrl,
+      bumpMap:
+        textures?.bumpMap !== undefined
+          ? textures.bumpMap
+          : textures?.bumpMapUrl !== undefined
+            ? textures.bumpMapUrl
+            : bumpMapUrl,
+      specularMap:
+        textures?.specularMap !== undefined
+          ? textures.specularMap
+          : textures?.specularMapUrl !== undefined
+            ? textures.specularMapUrl
+            : specularMapUrl,
+      cloudsMap:
+        textures?.cloudsMap !== undefined
+          ? textures.cloudsMap
+          : textures?.cloudsUrl !== undefined
+            ? textures.cloudsUrl
+            : cloudsUrl,
+    };
+    return resolveGlobeTextures(merged, textureBaseUrl);
+  }, [
+    bumpMapUrl,
+    cloudsUrl,
+    normalMapUrl,
     specularMapUrl,
+    textureBaseUrl,
+    textureUrl,
+    textures,
+  ]);
+
+  const externalMap = useOptionalTexture(
+    resolvedTextures.map,
+    true,
+    maxAnisotropy,
+  );
+  const externalNormal = useOptionalTexture(
+    resolvedTextures.normalMap,
     false,
     maxAnisotropy,
   );
-  const externalClouds = useOptionalTexture(cloudsUrl, true, maxAnisotropy);
+  const externalBump = useOptionalTexture(
+    resolvedTextures.bumpMap,
+    false,
+    maxAnisotropy,
+  );
+  const externalSpecular = useOptionalTexture(
+    resolvedTextures.specularMap,
+    false,
+    maxAnisotropy,
+  );
+  const externalClouds = useOptionalTexture(
+    resolvedTextures.cloudsMap,
+    true,
+    maxAnisotropy,
+  );
 
   const activeMap = externalMap ?? procedural?.map ?? null;
   const activeSpecular =

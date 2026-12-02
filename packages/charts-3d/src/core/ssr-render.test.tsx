@@ -3,6 +3,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { Scene3D } from './Scene3D';
+import { Tooltip3D } from './Tooltip3D';
 import { ParticleField } from '../charts/ParticleField';
 import { DandelionField } from '../charts/DandelionField';
 
@@ -25,6 +26,37 @@ describe('charts-3d SSR 渲染', () => {
 
     expect(html).toContain('height:400px');
     expect(html).not.toContain('<canvas');
+    expect(html).not.toContain('aura-scene3d-camera-controls');
+  });
+
+  it('Scene3D 开启 showCameraControls 时在 Node SSR 环境安全渲染按钮条', () => {
+    const html = renderToString(
+      <Scene3D height={400} showCameraControls>
+        {null}
+      </Scene3D>,
+    );
+
+    expect(html).toContain('aura-scene3d-camera-controls');
+    expect(html).toContain('复位');
+    expect(html).not.toContain('<canvas');
+  });
+
+  it('Tooltip3D 可在 Node SSR 环境安全渲染毛玻璃提示框', () => {
+    const html = renderToString(
+      <Tooltip3D
+        visible
+        x={120}
+        y={160}
+        bounds={{ width: 640, height: 400 }}
+        title="东京节点"
+        items={[{ label: '流量', value: '86 Gbps', color: '#38bdf8' }]}
+      />,
+    );
+
+    expect(html).toContain('aura-chart3d-tooltip');
+    expect(html).toContain('东京节点');
+    expect(html).toContain('86 Gbps');
+    expect(html).toContain('pointer-events:none');
   });
 
   it('ParticleField 装饰层可在 Node 环境安全渲染', () => {

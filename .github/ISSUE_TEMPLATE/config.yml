@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 在线文档站（Docs）
+    url: https://asbeforelandy.github.io/aura
+    about: 查阅全部组件 API、交互示例、双轴主题定制与 AI 工具链文档
+  - name: AI 智能协同与 CLI 指南
+    url: https://asbeforelandy.github.io/aura/guide/ai
+    about: 了解 @aura-react-comp/cli、离线 MCP Server 与 Agent Skills 接入方式
+  - name: 社区讨论与问答（Discussions）
+    url: https://github.com/AsBeforeLandy/aura/discussions
+    about: 使用咨询、架构交流、最佳实战分享与开放话题讨论
+  - name: 安全漏洞私密披露（Security Advisory）
+    url: https://github.com/AsBeforeLandy/aura/security/advisories/new
+    about: 发现潜在安全漏洞？请通过私密通道上报，切勿公开提交 Issue

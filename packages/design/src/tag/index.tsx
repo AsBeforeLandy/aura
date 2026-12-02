@@ -89,7 +89,14 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(
           <span
             className={prefixCls('tag-close')}
             onClick={handleClose}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleClose(e as unknown as React.MouseEvent<HTMLSpanElement>);
+              }
+            }}
             role="button"
+            tabIndex={0}
             aria-label="关闭"
           >
             <Close size={12} />
@@ -164,7 +171,14 @@ export const TagCheckable = forwardRef<HTMLSpanElement, TagCheckableProps>(
         className={cls}
         style={style}
         onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
         role="checkbox"
+        tabIndex={0}
         aria-checked={isChecked}
       >
         <span className={prefixCls('tag-content')}>{children}</span>

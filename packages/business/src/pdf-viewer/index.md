@@ -18,6 +18,8 @@ toc: content
 import { PdfViewer } from '@aura-react-comp/business';
 ```
 
+> **按需安装依赖**：`pdfjs-dist` 为 `@aura-react-comp/business` 的**可选 peer 依赖**（未用到 `PdfViewer` 时不会引入任何体积）。使用本组件前请按需安装 `pnpm add pdfjs-dist`（或通过 `pdfjsSrc` 指定 CDN / 自托管地址）。
+
 ## 何时使用
 
 - 需要**受控预览**合同、报告、制度文件等 PDF 附件，不希望用户直接下载原文件
@@ -138,4 +140,4 @@ pdfjs-dist 6.x 使用了较新的平台 API（如 `URL.parse`），对浏览器�
 - 服务端需允许跨域读取（同源部署最佳），否则文档加载失败并展示错误提示
 - `assetBaseUrl` 默认按**运行时版本**（`pdfjs.version`）推导 jsdelivr CDN 地址，用于 cmaps（CJK 字体映射）、wasm（部分图像解码）、iccs、standard_fonts；内网环境可自托管这些目录后传入
 - 组件以「受控 / 非受控」双模式工作：传 `open` 即受控，交由调用方决定显隐；未传时内部自持状态
-- `pdfjs-dist` 为外部依赖，不会被打进组件产物；业务侧引用时按打包器常规按需加载
+- `pdfjs-dist` 为**可选 peerDependency**，组件内通过动态 `import('pdfjs-dist')` 按需加载；未安装时仅在打开 `PdfViewer` 预览时给出安装指引，不影响 `@aura-react-comp/business` 其他组件的使用与体积

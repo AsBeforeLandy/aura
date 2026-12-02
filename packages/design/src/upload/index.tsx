@@ -348,27 +348,27 @@ const UploadBase = forwardRef<HTMLDivElement, UploadProps>(
         prefixCls(`upload-file-${file.status}`),
       );
 
-      const nameNode = (
+      const nameNode = onPreview ? (
         <span
           className={classNames(
             prefixCls('upload-file-name'),
-            onPreview && prefixCls('upload-file-name-link'),
+            prefixCls('upload-file-name-link'),
           )}
           title={file.name}
-          onClick={onPreview ? () => onPreview(file) : undefined}
-          role={onPreview ? 'button' : undefined}
-          tabIndex={onPreview ? 0 : undefined}
-          onKeyDown={
-            onPreview
-              ? (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onPreview(file);
-                  }
-                }
-              : undefined
-          }
+          onClick={() => onPreview(file)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onPreview(file);
+            }
+          }}
         >
+          {file.name}
+        </span>
+      ) : (
+        <span className={prefixCls('upload-file-name')} title={file.name}>
           {file.name}
         </span>
       );

@@ -1,0 +1,66 @@
+name: 功能建议（Feature Request）
+description: 为 Aura 提出新组件、新 Props、无障碍或 DX 改进建议
+title: '[Feature]: '
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出功能建议！清晰的使用场景与期望 API 设计能帮助社区更快达成共识。
+
+  - type: dropdown
+    id: target_package
+    attributes:
+      label: 目标包
+      description: 该需求希望落在哪个包或模块中？
+      options:
+        - '@aura-react-comp/design'
+        - '@aura-react-comp/business'
+        - '@aura-react-comp/x'
+        - '@aura-react-comp/motion'
+        - '@aura-react-comp/charts'
+        - '@aura-react-comp/charts-3d'
+        - '@aura-react-comp/editor'
+        - '@aura-react-comp/icons'
+        - '@aura-react-comp/shared'
+        - '@aura-react-comp/request'
+        - '@aura-react-comp/cli'
+        - 文档站 / 主题体系 / 工程体验
+    validations:
+      required: true
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 需求背景与痛点
+      description: 这个需求要解决什么真实业务或开发体验问题？现有方案存在什么局限？
+      placeholder: 在使用 XXX 组件时，我们需要 ...，但目前无法 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_api
+    attributes:
+      label: 期望的 API 设计或交互方案
+      description: 请描述期望的组件 Props、Hook 签名或行为交互（欢迎附上伪代码）
+      placeholder: |
+        ```tsx
+        <ComponentName newProp="value" onChange={handleChange} />
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案与参考实现（可选）
+      description: 你是否考虑过其他实现思路？是否有业界组件库或设计规范可供参考？
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: 参与意愿（可选）
+      options:
+        - label: 如果方案评审通过，我愿意提交 PR 参与实现
+          required: false

@@ -46,14 +46,24 @@ const BreadcrumbItem = forwardRef<HTMLSpanElement, BreadcrumbItemProps>(
           >
             {children}
           </a>
-        ) : (
+        ) : onClick ? (
           <span
             className={itemCls}
             style={style}
             onClick={onClick}
-            role={onClick ? 'button' : undefined}
-            tabIndex={onClick ? 0 : undefined}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }}
+            role="button"
+            tabIndex={0}
           >
+            {children}
+          </span>
+        ) : (
+          <span className={itemCls} style={style}>
             {children}
           </span>
         )}

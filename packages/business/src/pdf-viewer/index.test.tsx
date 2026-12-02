@@ -266,9 +266,7 @@ describe('PdfViewer', () => {
   it('默认（未传 workerSrc）：挂载主线程 handler，走主线程渲染', async () => {
     openViewer();
     await waitFor(() => expect(getDocumentMock).toHaveBeenCalledTimes(1));
-    expect(
-      (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker,
-    ).toBeDefined();
+    expect((globalThis as { pdfjsWorker?: unknown }).pdfjsWorker).toBeDefined();
   });
 
   it('传入 workerSrc：启用独立线程，不挂载主线程 handler', async () => {
@@ -299,5 +297,17 @@ describe('PdfViewer', () => {
     await waitFor(() => expect(getDocumentMock).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByText('1 / 3')).toBeDefined());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('异常：自定义 pdfjsSrc 加载失败时优雅展示错误态而不崩溃', async () => {
+    render(
+      <PdfViewer
+        url="/a.pdf"
+        defaultOpen
+        pdfjsSrc="https://invalid.example.test/nonexistent-pdf.min.mjs"
+      />,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('文档加载失败');
   });
 });

@@ -3,6 +3,58 @@ import * as THREE from 'three';
 const SAFE_TEXTURE_BASE = 'https://aura.invalid/';
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'blob:', 'data:']);
 
+/** 真实卫星地球默认贴图文件名集合（等距圆柱投影） */
+export const GLOBE_TEXTURE_FILES = {
+  /** 地表自然色贴图 */
+  map: 'earth_atmos_2048.jpg',
+  /** 地形法线贴图 */
+  normalMap: 'earth_normal_2048.jpg',
+  /** 海洋高光贴图 */
+  specularMap: 'earth_specular_2048.jpg',
+  /** 透明大气云层贴图 */
+  cloudsMap: 'earth_clouds_1024.png',
+} as const;
+
+/** 单项贴图值：传 URL 覆写，传 false / null / '' 显式禁用该贴图 */
+export type GlobeTextureValue = string | false | null | undefined;
+
+/**
+ * 地球外部贴图覆写配置。
+ * 支持标准槽位名（map / normalMap / bumpMap / specularMap / cloudsMap），
+ * 同时兼容 Globe3DProps 平铺命名（textureUrl / normalMapUrl / bumpMapUrl / specularMapUrl / cloudsUrl）。
+ */
+export interface Globe3DTextures {
+  /** 地表贴图 URL；传 false / null / '' 显式禁用 */
+  map?: GlobeTextureValue;
+  /** 地形法线贴图 URL；传 false / null / '' 显式禁用 */
+  normalMap?: GlobeTextureValue;
+  /** 地形凹凸贴图 URL；传 false / null / '' 显式禁用 */
+  bumpMap?: GlobeTextureValue;
+  /** 海洋高光贴图 URL；传 false / null / '' 显式禁用 */
+  specularMap?: GlobeTextureValue;
+  /** 透明大气云层贴图 URL；传 false / null / '' 显式禁用 */
+  cloudsMap?: GlobeTextureValue;
+  /** 等价于 map（兼容 Globe3DProps.textureUrl 命名） */
+  textureUrl?: GlobeTextureValue;
+  /** 等价于 normalMap（兼容 Globe3DProps.normalMapUrl 命名） */
+  normalMapUrl?: GlobeTextureValue;
+  /** 等价于 bumpMap（兼容 Globe3DProps.bumpMapUrl 命名） */
+  bumpMapUrl?: GlobeTextureValue;
+  /** 等价于 specularMap（兼容 Globe3DProps.specularMapUrl 命名） */
+  specularMapUrl?: GlobeTextureValue;
+  /** 等价于 cloudsMap（兼容 Globe3DProps.cloudsUrl 命名） */
+  cloudsUrl?: GlobeTextureValue;
+}
+
+/** 贴图解析结果（各槽位为安全可用 URL，未配置或禁用项为 undefined） */
+export interface ResolvedGlobeTextures {
+  map?: string;
+  normalMap?: string;
+  bumpMap?: string;
+  specularMap?: string;
+  cloudsMap?: string;
+}
+
 /**
  * 校验地球贴图地址：允许相对路径与 http(s) / blob / data URL，拦截不安全协议与控制字符。
  */
@@ -16,6 +68,102 @@ export function isSafeTextureUrl(url: string | undefined): url is string {
   } catch {
     return false;
   }
+}
+
+function normalizeTextureBaseUrl(
+  baseUrl: string | undefined,
+): string | undefined {
+  if (!isSafeTextureUrl(baseUrl)) return undefined;
+  const trimmed = baseUrl.trim();
+  if (/^\/+$/.test(trimmed)) return '/';
+  const stripped = trimmed.replace(/\/+$/, '');
+  return isSafeTextureUrl(stripped) ? stripped : undefined;
+}
+
+function joinTextureUrl(baseUrl: string, fileName: string): string | undefined {
+  const joined = baseUrl === '/' ? `/${fileName}` : `${baseUrl}/${fileName}`;
+  return isSafeTextureUrl(joined) ? joined : undefined;
+}
+
+function resolveTextureSlot(
+  override: GlobeTextureValue,
+  fallbackBase: string | undefined,
+  defaultFileName?: string,
+): string | undefined {
+  // 显式禁用（false / null / 空串或纯空白）
+  if (
+    override === false ||
+    override === null ||
+    (typeof override === 'string' && override.trim() === '')
+  ) {
+    return undefined;
+  }
+  // 显式覆写 URL：仅当通过安全校验时生效，不安全协议直接拦截不静默回退
+  if (typeof override === 'string') {
+    const trimmed = override.trim();
+    return isSafeTextureUrl(trimmed) ? trimmed : undefined;
+  }
+  if (fallbackBase && defaultFileName) {
+    return joinTextureUrl(fallbackBase, defaultFileName);
+  }
+  return undefined;
+}
+
+/**
+ * 解析 Globe3D 外部贴图配置（纯函数）。
+ *
+ * - 传入 `textureBaseUrl`（支持同源相对路径或绝对 CDN URL，自动去尾斜杠）时，
+ *   自动拼接 `GLOBE_TEXTURE_FILES` 中的 4 张标准卫星贴图；
+ * - `textures` 单项覆写优先级高于 `textureBaseUrl`；
+ * - `textures` 传入 `false` / `null` 时显式禁用全部外部贴图，单项传入 `false` / `null` / `''` 可单独禁用；
+ * - 未配置或校验未通过的槽位返回 `undefined`，渲染层自动回退至内置程序化自然地球材质。
+ */
+export function resolveGlobeTextures(
+  textures?: Globe3DTextures | false | null,
+  textureBaseUrl?: string,
+): ResolvedGlobeTextures {
+  if (textures === false || textures === null) {
+    return {
+      map: undefined,
+      normalMap: undefined,
+      bumpMap: undefined,
+      specularMap: undefined,
+      cloudsMap: undefined,
+    };
+  }
+
+  const normalizedBase = normalizeTextureBaseUrl(textureBaseUrl);
+  const pick = (
+    primary: GlobeTextureValue,
+    alias: GlobeTextureValue,
+  ): GlobeTextureValue => (primary !== undefined ? primary : alias);
+
+  return {
+    map: resolveTextureSlot(
+      pick(textures?.map, textures?.textureUrl),
+      normalizedBase,
+      GLOBE_TEXTURE_FILES.map,
+    ),
+    normalMap: resolveTextureSlot(
+      pick(textures?.normalMap, textures?.normalMapUrl),
+      normalizedBase,
+      GLOBE_TEXTURE_FILES.normalMap,
+    ),
+    bumpMap: resolveTextureSlot(
+      pick(textures?.bumpMap, textures?.bumpMapUrl),
+      undefined,
+    ),
+    specularMap: resolveTextureSlot(
+      pick(textures?.specularMap, textures?.specularMapUrl),
+      normalizedBase,
+      GLOBE_TEXTURE_FILES.specularMap,
+    ),
+    cloudsMap: resolveTextureSlot(
+      pick(textures?.cloudsMap, textures?.cloudsUrl),
+      normalizedBase,
+      GLOBE_TEXTURE_FILES.cloudsMap,
+    ),
+  };
 }
 
 /**

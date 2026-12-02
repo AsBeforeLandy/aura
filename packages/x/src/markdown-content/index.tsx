@@ -25,8 +25,10 @@ function parseLang(className: unknown): string | undefined {
 
 /** 把 React 子树压成纯文本（代码块内容通常是字符串，这里兜住数组/数字等形态） */
 function toPlainText(value: React.ReactNode): string {
-  if (value === null || value === undefined || typeof value === 'boolean') return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (value === null || value === undefined || typeof value === 'boolean')
+    return '';
+  if (typeof value === 'string' || typeof value === 'number')
+    return String(value);
   if (Array.isArray(value)) return value.map(toPlainText).join('');
   return '';
 }
@@ -69,7 +71,11 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
 }) => {
   const components = useMemo<Components>(
     () => ({
-      a: ({ node, ...rest }) => <a {...rest} target="_blank" rel="noreferrer" />,
+      a: ({ node, children: linkChildren, ...rest }) => (
+        <a {...rest} target="_blank" rel="noreferrer">
+          {linkChildren}
+        </a>
+      ),
 
       // 行内代码走这里；围栏代码块交给下面的 pre 覆写统一处理
       code: ({ node, ...rest }) => <code {...rest} />,
@@ -86,10 +92,8 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
           return <pre {...rest}>{children}</pre>;
         }
 
-        const {
-          className: codeClassName,
-          children: codeChildren,
-        } = child.props as { className?: string; children?: React.ReactNode };
+        const { className: codeClassName, children: codeChildren } =
+          child.props as { className?: string; children?: React.ReactNode };
         const lang = parseLang(codeClassName) ?? 'text';
         // react-markdown 传来的代码内容带尾随换行；留着它会让代码块末尾多出一条
         // 空白行（单行代码渲染成 2 行）。展示与复制都不需要它，统一去掉一个。

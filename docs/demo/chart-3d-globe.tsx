@@ -5,12 +5,7 @@ import {
   type Globe3DPoint,
 } from '@aura-react-comp/charts-3d';
 
-const EARTH_TEXTURES = {
-  textureUrl: '/aura/textures/earth/earth_atmos_2048.jpg',
-  normalMapUrl: '/aura/textures/earth/earth_normal_2048.jpg',
-  specularMapUrl: '/aura/textures/earth/earth_specular_2048.jpg',
-  cloudsUrl: '/aura/textures/earth/earth_clouds_1024.png',
-};
+const EARTH_TEXTURE_BASE_URL = '/aura/textures/earth';
 
 const points: Globe3DPoint[] = [
   { id: 'beijing', name: '北京', latitude: 39.9, longitude: 116.4, value: 94 },
@@ -136,7 +131,7 @@ export default () => {
           autoRotateSpeed={0.35}
         >
           <Globe3D
-            {...EARTH_TEXTURES}
+            textureBaseUrl={EARTH_TEXTURE_BASE_URL}
             points={points}
             arcs={arcs}
             showClouds={showClouds}

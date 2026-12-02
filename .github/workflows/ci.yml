@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --ignore-scripts
 
+      - name: Check CI / verify sync
+        run: pnpm check:ci-sync
+
       - name: Lint
         run: pnpm lint
 

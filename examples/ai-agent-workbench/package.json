@@ -1,0 +1,30 @@
+{
+  "name": "aura-ai-agent-workbench-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aura 官方消费侧 Starter 样板：Vite + React 18 + TypeScript 串联双轴主题、国际化、AI Agent 审批工作台与 3D 氛围背景",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aura-react-comp/charts-3d": "^0.3.1",
+    "@aura-react-comp/design": "^0.3.0",
+    "@aura-react-comp/x": "^0.3.0",
+    "antd": "^6.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.171.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.171.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.0"
+  }
+}

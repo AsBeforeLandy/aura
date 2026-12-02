@@ -2,48 +2,55 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import type { Camera, Vector3 } from 'three';
+import { Vector3, type Camera } from 'three';
 import {
-  darkTheme,
   useElementSize,
   readAuraTheme,
+  type TooltipPayload,
 } from '@aura-react-comp/charts';
-import { Tooltip } from '@aura-react-comp/charts';
-import type { TooltipPayload } from '@aura-react-comp/charts';
 import { projectToScreen, type ScreenPoint } from './projection';
+import { Tooltip3D } from './Tooltip3D';
 import { useThemeVersion } from './useThemeVersion';
-
-/** 提示框主题：暗色底，覆盖 darkTheme 的 tooltip 分支 */
-const tooltipTheme = {
-  ...darkTheme,
-  tooltip: {
-    ...darkTheme.tooltip,
-    background: 'rgba(15, 23, 42, 0.92)',
-    border: 'rgba(148, 163, 184, 0.4)',
-  },
-};
 
 /**
  * Scene3D：3D 图表的画布容器。
  *
  * 职责（全部收敛在这一层，图表组件只关心几何与颜色）：
  *   · 容器自适应 + SSR 安全（未测量到尺寸前不创建 WebGL 上下文）
- *   · 相机 / 光照预设
- *   · OrbitControls 视角拖转
+ *   · 相机 / 光照预设与交互式视角预设切换
+ *   · OrbitControls 视角拖转与平滑相机过渡
  *   · tooltip 通道：3D 子组件通过 SceneContext 上报命中与世界坐标，
- *     这里投影成屏幕坐标并渲染与 2D 图表同款的 DOM 提示框
+ *     这里投影成屏幕坐标并渲染统一的 2D 毛玻璃 Tooltip3D 提示框
  */
 
 export type ScenePreset = 'default' | 'inspection' | 'top' | 'front';
 
+/** 三维坐标元组 [x, y, z] */
+export type Vector3Tuple = [number, number, number];
+
+/** 相机视角预设配置项 */
+export interface CameraPresetOption {
+  /** 唯一标识（内置：'reset' | 'isometric' | 'front' | 'top'，支持自定义） */
+  key: string;
+  /** 控件按钮文案 */
+  label: string;
+  /** 目标相机位置 [x, y, z] */
+  position: Vector3Tuple;
+  /** 目标观察中心 [x, y, z]，默认原点 [0, 0, 0] */
+  target?: Vector3Tuple;
+  /** 可选无障碍标签，缺省按 label 生成 */
+  ariaLabel?: string;
+}
+
 interface ScenePresetConfig {
-  camera: [number, number, number];
+  camera: Vector3Tuple;
   autoRotate: boolean;
   autoRotateSpeed: number;
   maxPolarAngle: number;
@@ -87,30 +94,123 @@ const SCENE_PRESETS: Record<ScenePreset, ScenePresetConfig> = {
   },
 };
 
+/** 默认内置的 4 组经典相机视角预设（复位 / 等轴测 / 正视 / 俯视） */
+export const DEFAULT_CAMERA_PRESETS: readonly CameraPresetOption[] = [
+  {
+    key: 'reset',
+    label: '复位',
+    position: [320, 260, 380],
+    target: [0, 0, 0],
+    ariaLabel: '复位至默认视角',
+  },
+  {
+    key: 'isometric',
+    label: '等轴测',
+    position: [360, 320, 360],
+    target: [0, 0, 0],
+    ariaLabel: '切换至等轴测视角',
+  },
+  {
+    key: 'front',
+    label: '正视',
+    position: [0, 150, 520],
+    target: [0, 0, 0],
+    ariaLabel: '切换至正视视角',
+  },
+  {
+    key: 'top',
+    label: '俯视',
+    position: [0.1, 540, 0.1],
+    target: [0, 0, 0],
+    ariaLabel: '切换至俯视视角',
+  },
+];
+
+function isValidVector3Tuple(
+  tuple: Vector3Tuple | undefined,
+): tuple is Vector3Tuple {
+  return (
+    Array.isArray(tuple) &&
+    tuple.length === 3 &&
+    tuple.every((n) => typeof n === 'number' && Number.isFinite(n))
+  );
+}
+
 /** 读取视角预设配置（未知值回退 default） */
 export function getScenePresetConfig(preset: ScenePreset): ScenePresetConfig {
   return SCENE_PRESETS[preset] ?? SCENE_PRESETS.default;
 }
 
+/**
+ * 解析目标相机视角预设（纯函数）。
+ *
+ * 按 key 在预设列表中匹配；未命中或 key 为空时回退至列表首项，
+ * 并确保 position / target 均为合法有限三维向量元组。
+ */
+export function resolveCameraPreset(
+  key: string | null | undefined,
+  presets: readonly CameraPresetOption[] = DEFAULT_CAMERA_PRESETS,
+  fallbackPosition: Vector3Tuple = SCENE_PRESETS.default.camera,
+): CameraPresetOption {
+  const list = presets.length > 0 ? presets : DEFAULT_CAMERA_PRESETS;
+  const matched =
+    key !== null && key !== undefined
+      ? list.find((item) => item.key === key)
+      : undefined;
+  const selected = matched ?? list[0];
+  const safeFallback: Vector3Tuple = isValidVector3Tuple(fallbackPosition)
+    ? [fallbackPosition[0], fallbackPosition[1], fallbackPosition[2]]
+    : [
+        SCENE_PRESETS.default.camera[0],
+        SCENE_PRESETS.default.camera[1],
+        SCENE_PRESETS.default.camera[2],
+      ];
+
+  const position: Vector3Tuple = isValidVector3Tuple(selected.position)
+    ? [selected.position[0], selected.position[1], selected.position[2]]
+    : safeFallback;
+  const target: Vector3Tuple = isValidVector3Tuple(selected.target)
+    ? [selected.target[0], selected.target[1], selected.target[2]]
+    : [0, 0, 0];
+
+  return {
+    ...selected,
+    position,
+    target,
+  };
+}
+
 export interface Scene3DProps {
+  /** 画布高度（像素）。@default 360 */
   height?: number;
-  /** 视角预设（场景模板）；显式 cameraPosition / autoRotate 会覆盖预设 */
+  /** 视角预设（场景模板）；显式 cameraPosition / autoRotate 会覆盖预设。@default 'default' */
   preset?: ScenePreset;
   /** 相机位置，默认取视角预设的相机位 */
-  cameraPosition?: [number, number, number];
-  /** 是否允许拖转 / 缩放视角 */
+  cameraPosition?: Vector3Tuple;
+  /** 是否允许拖转 / 缩放视角。@default true */
   enableRotate?: boolean;
   /** 自动旋转（展示模式）；默认取视角预设的配置 */
   autoRotate?: boolean;
   /** 自动旋转速度（覆盖预设） */
   autoRotateSpeed?: number;
-  /** 命中提示框内容；null 关闭 */
+  /** 是否在画布右下角显示轻量毛玻璃视角预设与复位控件。@default false */
+  showCameraControls?: boolean;
+  /** 自定义相机视角预设列表；缺省使用内置 4 组经典预设（复位/等轴测/正视/俯视） */
+  cameraPresets?: CameraPresetOption[];
+  /** 点击切换视角预设时的回调 */
+  onCameraPresetChange?: (preset: CameraPresetOption) => void;
+  /** 3D 场景子元素 */
   children: React.ReactNode;
 }
 
 interface TooltipState {
   payload: TooltipPayload;
   screen: ScreenPoint;
+}
+
+interface CameraTransitionRequest {
+  preset: CameraPresetOption;
+  nonce: number;
 }
 
 interface SceneContextValue {
@@ -144,6 +244,7 @@ const SceneContext = createContext<SceneContextValue | null>(null);
 
 interface ErrorBoundaryProps {
   fallback: React.ReactNode;
+  onError?: () => void;
   children: React.ReactNode;
 }
 
@@ -171,6 +272,7 @@ class SceneErrorBoundary extends React.Component<
   componentDidCatch(error: Error) {
     // 上下文创建失败是预期分支，只在 console 留痕便于排查
     console.warn('[charts-3d] WebGL 场景创建失败，已降级：', error.message);
+    this.props.onError?.();
   }
 
   render() {
@@ -179,18 +281,19 @@ class SceneErrorBoundary extends React.Component<
   }
 }
 
-/** 默认的降级占位 */
+/** 默认的降级占位（全 Aura 设计令牌，零硬编码颜色） */
 function SceneFallback({ height }: { height: number }) {
   return (
     <div
+      role="status"
       style={{
         height,
         display: 'grid',
         placeItems: 'center',
-        border: '1px dashed rgba(148, 163, 184, 0.4)',
-        borderRadius: 10,
-        color: 'rgba(148, 163, 184, 0.9)',
-        fontSize: 12,
+        border: '1px dashed var(--aura-border)',
+        borderRadius: 'var(--aura-radius-md)',
+        color: 'var(--aura-text-secondary)',
+        fontSize: 'var(--aura-font-size-xs)',
       }}
     >
       当前环境不支持 WebGL，3D 场景已降级
@@ -208,16 +311,18 @@ function SceneControls({
   autoRotate,
   maxPolarAngle,
   autoRotateSpeed,
+  onControlsChange,
 }: {
   enableRotate: boolean;
   autoRotate: boolean;
   maxPolarAngle: number;
   autoRotateSpeed: number;
+  onControlsChange?: (controls: OrbitControlsImpl | null) => void;
 }) {
   const { camera, gl } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const controls = new OrbitControlsImpl(camera, gl.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -227,17 +332,167 @@ function SceneControls({
     controls.autoRotate = autoRotate;
     controls.autoRotateSpeed = autoRotateSpeed;
     controlsRef.current = controls;
+    onControlsChange?.(controls);
     return () => {
+      onControlsChange?.(null);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl, enableRotate, autoRotate, maxPolarAngle, autoRotateSpeed]);
+  }, [
+    camera,
+    gl,
+    enableRotate,
+    autoRotate,
+    maxPolarAngle,
+    autoRotateSpeed,
+    onControlsChange,
+  ]);
 
   useFrame(() => {
     controlsRef.current?.update();
   });
 
   return null;
+}
+
+const CAMERA_CONVERGE_EPSILON = 0.5;
+const CAMERA_DAMPING_SPEED = 7;
+
+function prefersReducedMotion(): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * 相机视角预设平滑控制器：
+ * - 监听激活预设变化，在 useFrame 中以帧率无关指数阻尼插值过渡 camera.position 与 controls.target；
+ * - 一旦用户在 OrbitControls 上开始手动拖拽或缩放（触发 'start' 事件），立即中止过渡交出控制权，绝不抢视角。
+ */
+function CameraPresetController({
+  controls,
+  transitionRequest,
+  onUserInteract,
+}: {
+  controls: OrbitControlsImpl | null;
+  transitionRequest: CameraTransitionRequest | null;
+  onUserInteract?: () => void;
+}) {
+  const { camera } = useThree();
+  const transitioningRef = useRef(false);
+  const goalPositionRef = useRef(new Vector3());
+  const goalTargetRef = useRef(new Vector3());
+
+  useEffect(() => {
+    if (!transitionRequest) return;
+    const { position, target = [0, 0, 0] } = transitionRequest.preset;
+    goalPositionRef.current.set(position[0], position[1], position[2]);
+    goalTargetRef.current.set(target[0], target[1], target[2]);
+    transitioningRef.current = true;
+  }, [transitionRequest]);
+
+  useEffect(() => {
+    if (!controls) return undefined;
+    const handleStart = () => {
+      if (transitioningRef.current) {
+        transitioningRef.current = false;
+      }
+      onUserInteract?.();
+    };
+    controls.addEventListener('start', handleStart);
+    return () => {
+      controls.removeEventListener('start', handleStart);
+    };
+  }, [controls, onUserInteract]);
+
+  useFrame((_, delta) => {
+    if (!transitioningRef.current) return;
+
+    const goalPos = goalPositionRef.current;
+    const goalTarget = goalTargetRef.current;
+
+    if (prefersReducedMotion()) {
+      camera.position.copy(goalPos);
+      if (controls) {
+        controls.target.copy(goalTarget);
+        controls.update();
+      } else {
+        camera.lookAt(goalTarget);
+      }
+      transitioningRef.current = false;
+      return;
+    }
+
+    const clampedDelta = Math.min(Math.max(delta, 0), 0.1);
+    const factor = 1 - Math.exp(-clampedDelta * CAMERA_DAMPING_SPEED);
+    camera.position.lerp(goalPos, factor);
+
+    if (controls) {
+      controls.target.lerp(goalTarget, factor);
+    } else {
+      camera.lookAt(goalTarget);
+    }
+
+    const posDistance = camera.position.distanceTo(goalPos);
+    const targetDistance = controls
+      ? controls.target.distanceTo(goalTarget)
+      : 0;
+
+    if (
+      posDistance < CAMERA_CONVERGE_EPSILON &&
+      targetDistance < CAMERA_CONVERGE_EPSILON
+    ) {
+      camera.position.copy(goalPos);
+      if (controls) {
+        controls.target.copy(goalTarget);
+      } else {
+        camera.lookAt(goalTarget);
+      }
+      transitioningRef.current = false;
+    }
+
+    controls?.update();
+  });
+
+  return null;
+}
+
+const CAMERA_CONTROLS_BAR_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  right: 14,
+  bottom: 12,
+  zIndex: 10,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--aura-spacing-1)',
+  padding: 'var(--aura-spacing-1)',
+  background: 'var(--aura-x-bubble-ai-bg, var(--aura-bg))',
+  backdropFilter: 'var(--aura-x-glass-blur, blur(12px))',
+  WebkitBackdropFilter: 'var(--aura-x-glass-blur, blur(12px))',
+  border: '1px solid var(--aura-border)',
+  borderRadius: 'var(--aura-radius-md)',
+  boxShadow: 'var(--aura-shadow-md)',
+};
+
+function getPresetButtonStyle(active: boolean): React.CSSProperties {
+  return {
+    padding: 'var(--aura-spacing-1) var(--aura-spacing-2)',
+    border: 'none',
+    borderRadius: 'var(--aura-radius-sm)',
+    background: active ? 'var(--aura-primary-600)' : 'transparent',
+    color: active ? 'var(--aura-text-inverse)' : 'var(--aura-text)',
+    fontSize: 'var(--aura-font-size-xs)',
+    fontWeight: active ? 600 : 400,
+    lineHeight: 1.4,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    transition:
+      'background var(--aura-duration-fast) var(--aura-easing), color var(--aura-duration-fast) var(--aura-easing)',
+  };
 }
 
 export function Scene3D({
@@ -247,11 +502,15 @@ export function Scene3D({
   autoRotateSpeed: autoRotateSpeedProp,
   preset = 'default',
   enableRotate = true,
+  showCameraControls = false,
+  cameraPresets,
+  onCameraPresetChange,
   children,
 }: Scene3DProps) {
   // preset 提供视角基线，显式 props 覆盖（调用方只想微调一项时不用抄整套）
   const presetConfig = useMemo(() => getScenePresetConfig(preset), [preset]);
   const cameraPosition = cameraPositionProp ?? presetConfig.camera;
+  const [camX, camY, camZ] = cameraPosition;
   const autoRotate = autoRotateProp ?? presetConfig.autoRotate;
   const autoRotateSpeed =
     autoRotateSpeedProp !== undefined && Number.isFinite(autoRotateSpeedProp)
@@ -259,7 +518,53 @@ export function Scene3D({
       : presetConfig.autoRotateSpeed;
   const { ref: containerRef, size } = useElementSize<HTMLDivElement>();
   const [camera, setCamera] = useState<Camera | null>(null);
+  const [controls, setControls] = useState<OrbitControlsImpl | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+
+  // 未显式传入 cameraPresets 时，使用内置 4 组预设并将「复位」同步为当前场景初始机位
+  const resolvedCameraPresets = useMemo<readonly CameraPresetOption[]>(() => {
+    if (cameraPresets && cameraPresets.length > 0) {
+      return cameraPresets;
+    }
+    const initialPosition: Vector3Tuple = [camX, camY, camZ];
+    return DEFAULT_CAMERA_PRESETS.map((item) =>
+      item.key === 'reset' ? { ...item, position: initialPosition } : item,
+    );
+  }, [cameraPresets, camX, camY, camZ]);
+
+  const [activePresetKey, setActivePresetKey] = useState<string | null>(
+    () => resolvedCameraPresets[0]?.key ?? null,
+  );
+  const [transitionRequest, setTransitionRequest] =
+    useState<CameraTransitionRequest | null>(null);
+  const transitionNonceRef = useRef(0);
+
+  const handleSelectCameraPreset = useCallback(
+    (option: CameraPresetOption) => {
+      const resolved = resolveCameraPreset(option.key, resolvedCameraPresets, [
+        camX,
+        camY,
+        camZ,
+      ]);
+      transitionNonceRef.current += 1;
+      setActivePresetKey(resolved.key);
+      setTransitionRequest({
+        preset: resolved,
+        nonce: transitionNonceRef.current,
+      });
+      onCameraPresetChange?.(resolved);
+    },
+    [camX, camY, camZ, onCameraPresetChange, resolvedCameraPresets],
+  );
+
+  const handleUserInteract = useCallback(() => {
+    setActivePresetKey(null);
+  }, []);
+
+  const handleWebglError = useCallback(() => {
+    setWebglFailed(true);
+  }, []);
 
   const project = useCallback(
     (worldPosition: Vector3): ScreenPoint => {
@@ -312,6 +617,16 @@ export function Scene3D({
     [showTooltip, project, readToken, themeVersion, seriesColors],
   );
 
+  const tooltipItems = useMemo(
+    () =>
+      tooltip?.payload.series.map((item) => ({
+        label: item.name,
+        value: item.formatted,
+        color: item.color,
+      })),
+    [tooltip],
+  );
+
   return (
     <div
       ref={containerRef}
@@ -319,7 +634,10 @@ export function Scene3D({
       onPointerLeave={() => setTooltip(null)}
     >
       {size.width > 0 && size.height > 0 ? (
-        <SceneErrorBoundary fallback={<SceneFallback height={height} />}>
+        <SceneErrorBoundary
+          fallback={<SceneFallback height={height} />}
+          onError={handleWebglError}
+        >
           <Canvas
             dpr={[1, 2]}
             camera={{ position: cameraPosition, fov: 40, near: 1, far: 3000 }}
@@ -334,6 +652,12 @@ export function Scene3D({
               autoRotate={autoRotate}
               maxPolarAngle={presetConfig.maxPolarAngle}
               autoRotateSpeed={autoRotateSpeed}
+              onControlsChange={setControls}
+            />
+            <CameraPresetController
+              controls={controls}
+              transitionRequest={transitionRequest}
+              onUserInteract={handleUserInteract}
             />
             <SceneContext.Provider value={context}>
               {children}
@@ -344,17 +668,40 @@ export function Scene3D({
 
       {overlay}
 
+      {showCameraControls && !webglFailed ? (
+        <div
+          role="group"
+          aria-label="3D 视角预设"
+          className="aura-scene3d-camera-controls"
+          style={CAMERA_CONTROLS_BAR_STYLE}
+        >
+          {resolvedCameraPresets.map((item) => {
+            const active = activePresetKey === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-label={item.ariaLabel ?? `切换至${item.label}视角`}
+                aria-pressed={active}
+                style={getPresetButtonStyle(active)}
+                onClick={() => handleSelectCameraPreset(item)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {tooltip ? (
-        // overlay 只做定位容器，边界收敛（clamp / 到顶翻转）全部交给
-        // Tooltip 自身 —— 与 2D 图表的提示框行为保持一致
         <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-          <Tooltip
-            payload={tooltip.payload}
+          <Tooltip3D
+            visible
             x={tooltip.screen.x}
             y={tooltip.screen.y}
-            containerWidth={size.width}
-            containerHeight={size.height}
-            theme={tooltipTheme}
+            title={tooltip.payload.label}
+            items={tooltipItems}
+            bounds={{ width: size.width, height: size.height }}
           />
         </div>
       ) : null}

@@ -148,7 +148,14 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
           <span
             className={prefixCls('input-clear')}
             onClick={handleClear}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleClear();
+              }
+            }}
             role="button"
+            tabIndex={0}
             aria-label="清除"
           >
             &times;
@@ -207,7 +214,14 @@ const Password = forwardRef<HTMLInputElement, PasswordProps>(
           visible && prefixCls('input-eye-visible'),
         )}
         onClick={() => setVisible((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setVisible((v) => !v);
+          }
+        }}
         role="button"
+        tabIndex={0}
         aria-label={visible ? '隐藏密码' : '显示密码'}
       >
         {visible ? <EyeOpen size={16} /> : <EyeClosed size={16} />}

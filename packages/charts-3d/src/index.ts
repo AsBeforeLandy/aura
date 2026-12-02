@@ -1,5 +1,25 @@
-export { Scene3D, useScene, getScenePresetConfig } from './core/Scene3D';
-export type { Scene3DProps, ScenePreset } from './core/Scene3D';
+export {
+  Scene3D,
+  useScene,
+  getScenePresetConfig,
+  DEFAULT_CAMERA_PRESETS,
+  resolveCameraPreset,
+} from './core/Scene3D';
+export type {
+  Scene3DProps,
+  ScenePreset,
+  CameraPresetOption,
+  Vector3Tuple,
+} from './core/Scene3D';
+export { Tooltip3D, computeTooltip3DPosition } from './core/Tooltip3D';
+export type {
+  Tooltip3DProps,
+  Tooltip3DItem,
+  Tooltip3DBounds,
+  Tooltip3DOffset,
+  Tooltip3DPositionOptions,
+  Tooltip3DPositionResult,
+} from './core/Tooltip3D';
 export { useThemeVersion, readTokenColor } from './core/useThemeVersion';
 export { ColorBandLegend, CategoryLegend } from './core/SceneLegend';
 export { Bar3D } from './charts/Bar3D';
@@ -78,11 +98,13 @@ export type {
 } from './charts/Radar3D';
 export {
   Globe3D,
+  GLOBE_TEXTURE_FILES,
   buildArcTubes,
   buildGlobeModel,
   buildSphereDots,
   isSafeTextureUrl,
   latLngToVector3,
+  resolveGlobeTextures,
   sampleArcPosition,
 } from './charts/Globe3D';
 export type {
@@ -93,6 +115,9 @@ export type {
   Globe3DModel,
   Globe3DModelPoint,
   Globe3DModelArc,
+  Globe3DTextures,
+  GlobeTextureValue,
+  ResolvedGlobeTextures,
 } from './charts/Globe3D';
 export { Network3D, buildNetworkModel } from './charts/Network3D';
 export type {

@@ -1,6 +1,7 @@
-/* Sender — 对话输入框（玻璃容器 + 聚焦光晕 + 渐变按钮） */
+/* Sender — 对话输入框（玻璃容器 + 聚焦光晕 + 渐变按钮 + 命令/引用面板） */
 
 .aura-x-sender {
+  position: relative;
   display: flex;
   gap: var(--aura-spacing-2);
   align-items: flex-end;
@@ -44,9 +45,9 @@
 
   .aura-btn {
     border: none;
-    color: #fff;
+    color: var(--aura-x-bubble-user-text);
     background: var(--aura-x-accent-gradient);
-    box-shadow: 0 1px 4px -1px rgba(124, 58, 237, 0.3);
+    box-shadow: var(--aura-shadow-sm);
     transition:
       transform var(--aura-duration-fast) var(--aura-easing),
       box-shadow var(--aura-duration-fast) var(--aura-easing),
@@ -55,7 +56,7 @@
 
   .aura-btn:not(:disabled):hover {
     transform: translateY(-1px);
-    box-shadow: 0 3px 10px -4px rgba(124, 58, 237, 0.35);
+    box-shadow: var(--aura-shadow-md);
   }
 
   .aura-btn:not(:disabled):active {
@@ -71,8 +72,210 @@
   color: var(--aura-text-tertiary);
 }
 
+/* ===== 已选 @ 上下文引用胶囊 ===== */
+
+.aura-x-sender-mentions {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-1);
+  align-items: center;
+}
+
+.aura-x-sender-mention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-1);
+  max-width: 100%;
+  padding: 2px var(--aura-spacing-2);
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.5;
+}
+
+.aura-x-sender-mention-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.aura-x-sender-mention-chip-type {
+  padding: 0 var(--aura-spacing-1);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.3;
+}
+
+.aura-x-sender-mention-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.aura-x-sender-mention-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: var(--aura-radius-full);
+  background: transparent;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    background: var(--aura-bg-tertiary);
+    color: var(--aura-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--aura-x-focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* ===== `/` 斜杠命令 & `@` 上下文引用浮层面板 ===== */
+
+.aura-x-sender-popup {
+  position: absolute;
+  bottom: calc(100% + var(--aura-spacing-2));
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 240px;
+  padding: var(--aura-spacing-1);
+  overflow-y: auto;
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  box-shadow: var(--aura-shadow-lg);
+}
+
+.aura-x-sender-popup-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-left: 2px solid transparent;
+  border-radius: var(--aura-radius-sm);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-sm);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(.aura-x-sender-popup-item--disabled) {
+    background: var(--aura-x-accent-soft);
+  }
+}
+
+.aura-x-sender-popup-item--active {
+  background: var(--aura-x-accent-soft);
+  border-left-color: var(--aura-x-accent);
+}
+
+.aura-x-sender-popup-item--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aura-x-sender-popup-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--aura-text-secondary);
+}
+
+.aura-x-sender-popup-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aura-x-sender-popup-title {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+  min-width: 0;
+}
+
+.aura-x-sender-popup-command {
+  flex-shrink: 0;
+  color: var(--aura-x-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 600;
+}
+
+.aura-x-sender-popup-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--aura-text);
+  font-weight: 500;
+}
+
+.aura-x-sender-popup-badge {
+  flex-shrink: 0;
+  padding: 1px var(--aura-spacing-1);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.3;
+}
+
+.aura-x-sender-popup-selected {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--aura-x-accent);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+}
+
+.aura-x-sender-popup-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+}
+
 .aura-x-sender--disabled {
   opacity: 0.6;
+}
+
+[data-theme='dark'] {
+  .aura-x-sender-popup {
+    background: var(--aura-bg-secondary);
+    border-color: var(--aura-x-bubble-border);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

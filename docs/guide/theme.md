@@ -152,6 +152,12 @@ const MyComponent = () => {
 旧代码里的 `theme` prop / `theme` 字段继续有效（与 `mode` 同轴，同时
 传入时 `mode` 优先）。
 
+## 在线主题定制器（Theme Studio）
+
+直接在线调试**明暗模式 × 预设色板**、自定义主色锚点、圆角基线与间距密度，实时预览真实 Aura 组件效果，并一键复制可直接落地的 `:root` CSS Tokens 覆写代码（所有调试仅作用于局部预览沙箱，不影响外层文档站）。
+
+<code src="../demo/theme-studio.tsx" description="支持明暗模式 × 预设色板实时切换、自定义主色自动衍生色阶、圆角滑块与紧凑/舒适间距调节，并一键复制导出 CSS Tokens。">交互式主题定制器</code>
+
 ## 自定义令牌
 
 覆盖 CSS Variables 即可自定义主题：

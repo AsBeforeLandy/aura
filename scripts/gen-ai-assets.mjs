@@ -244,6 +244,7 @@ function collectChartsPackage() {
 function collectCharts3dPackage() {
   const specs = [
     { name: 'Scene3D', doc: 'docs/charts-3d-scene.md', src: 'packages/charts-3d/src/core/Scene3D.tsx', demo: 'docs/demo/chart-3d-inspection.tsx', aliases: ['scene', 'scene3d'] },
+    { name: 'Tooltip3D', doc: 'docs/charts-3d-scene.md', src: 'packages/charts-3d/src/core/Tooltip3D.tsx', demo: 'docs/demo/chart-3d-scene-controls.tsx', aliases: ['tooltip3d', 'tooltip-3d'] },
     { name: 'Bar3D', doc: 'docs/charts-3d-bar3d.md', src: 'packages/charts-3d/src/charts/Bar3D.tsx', demo: 'docs/demo/chart-3d.tsx', aliases: ['bar3d'] },
     { name: 'Pie3D', doc: 'docs/charts-3d-pie3d.md', src: 'packages/charts-3d/src/charts/Pie3D.tsx', demo: 'docs/demo/chart-3d-pie3d.tsx', aliases: ['pie3d'] },
     { name: 'Ribbon3D', doc: 'docs/charts-3d-ribbon3d.md', src: 'packages/charts-3d/src/charts/Ribbon3D.tsx', demo: 'docs/demo/chart-3d-ribbon3d.tsx', aliases: ['ribbon3d'] },

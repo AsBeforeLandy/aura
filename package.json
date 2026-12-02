@@ -21,13 +21,14 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npx --yes @playwright/test@latest test -c e2e/playwright.config.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "check:ci-sync": "node scripts/check-ci-sync.mjs",
     "size": "size-limit",
     "commitlint": "commitlint",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "pnpm build:lib && changeset publish",
-    "verify": "pnpm lint && pnpm format:check:assets && pnpm typecheck && pnpm test:coverage && pnpm build:lib && pnpm size && pnpm smoke",
-    "verify:fast": "pnpm lint && pnpm typecheck && pnpm test && pnpm build:lib && pnpm size && pnpm smoke",
+    "verify": "pnpm check:ci-sync && pnpm lint && pnpm format:check:assets && pnpm typecheck && pnpm test:coverage && pnpm build:lib && pnpm size && pnpm smoke",
+    "verify:fast": "pnpm check:ci-sync && pnpm lint && pnpm typecheck && pnpm test && pnpm build:lib && pnpm size && pnpm smoke",
     "prepare": "husky && dumi setup",
     "clean": "rm -rf packages/*/lib packages/*/esm packages/*/dist .dumi",
     "format:check:assets": "prettier --check \"{packages,tests,docs}/**/*.{json,less,md,css,yml,yaml}\""
@@ -68,9 +69,9 @@
       "limit": "36 kB"
     },
     {
-      "name": "x (全量 esm，22 项)",
+      "name": "x (全量 esm，23 项含主流 AI SDK 适配器)",
       "path": "packages/x/esm/**/*.js",
-      "limit": "40 kB"
+      "limit": "46 kB"
     },
     {
       "name": "motion (全量 esm)",
@@ -88,9 +89,9 @@
       "limit": "12 kB"
     },
     {
-      "name": "charts-3d (全量 esm，不含 three，12 组件)",
+      "name": "charts-3d (全量 esm，不含 three，13 项含 Tooltip3D 与视角控件)",
       "path": "packages/charts-3d/esm/**/*.js",
-      "limit": "75 kB"
+      "limit": "84 kB"
     }
   ],
   "keywords": [
@@ -119,6 +120,7 @@
     "dumi": "^2.4.26",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "father": "^4.6.19",
     "husky": "^9.1.7",
