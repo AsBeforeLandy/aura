@@ -1,6 +1,6 @@
 # Aura UI — AI 友好的 React 组件库
 
-> 基于 React 18 + TypeScript + CSS Variables，支持亮/暗双模式主题
+> 基于 React 18 + TypeScript + CSS Variables，支持双轴主题（明暗 mode × 3 套色板 palette）与内置中英 i18n
 
 ## 快速开始
 npm install @aura-react-comp/design
@@ -44,6 +44,7 @@ npm install @aura-react-comp/design
 - Popover: 气泡卡片 (click/hover/focus, 4 placements, arrow, controlled/uncontrolled)
 - Skeleton: 骨架屏 (active shimmer, avatar/title/paragraph + Button/Avatar/Input/Image 子组件)
 - Progress: 进度条 (line/circle/dashboard, normal/active/success/exception, format)
+- ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，兼容 data-theme="dark"）
 - LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写)
 - Layout: 布局 (Header/Body/Sider/Footer)
 - Flex: 弹性布局

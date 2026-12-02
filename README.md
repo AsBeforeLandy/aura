@@ -25,7 +25,7 @@
 - **🔒 TypeScript 优先** — 完整类型定义，所有 Props 均有详细 JSDoc 注释
 - **⚡ React 18** — `forwardRef`、Compound Component 等 React 最新特性
 - **♿ 无障碍** — 支持 `aria-*` 属性、键盘导航
-- **🤖 AI 友好** — 内置离线可用 MCP Server（覆盖全 10 包 135+ 组件）与 `llms.txt` 资产，AI 助手可直接查询组件 API 与示例
+- **🤖 AI Agent 原生** — 内置离线 MCP Server（9 工具 + 5 Resources + 2 Prompts，覆盖全 10 包 140+ 组件）、9 命令 CLI 与标准 `SKILL.md`，一键适配 Claude Code / Codex / Antigravity / WorkBuddy / ZCode / Qoder / Trae / Cursor / Windsurf
 - **🧱 业务组件** — `@aura-react-comp/business` 基于 antd 二次封装，覆盖中后台列表页、查询区、弹窗表单、PDF 预览等高频场景
 - **💬 AI 对话组件** — `@aura-react-comp/x` 提供 22 个对话式 AI / Agentic UI 原子组件与 `useXChat` / `useXStream` 数据流 Hooks
 - **✨ 动效组件** — `@aura-react-comp/motion` 提供 30 个令牌驱动的场景化动画组件

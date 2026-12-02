@@ -35,7 +35,7 @@ Props:
 继承 HTMLAttributes<HTMLSpanElement>
 Usage:
 <Typography.Text variant="secondary">次要文字</Typography.Text>
-<Typography.Text strong bold>加粗文字</Typography.Text>
+<Typography.Text strong>加粗文字</Typography.Text>
 ### Paragraph
 Props:
 - ellipsis: boolean
@@ -737,3 +737,134 @@ import { Scrollbar } from '@aura-react-comp/design';
 <Scrollbar maxHeight={300}>
   <div>长内容...</div>
 </Scrollbar>
+
+## Modal
+Props:
+- open: boolean （默认 false）
+- title: ReactNode
+- footer: ReactNode （传 null 隐藏底部按钮栏，默认渲染取消/确认按钮）
+- onOk: (e: MouseEvent<HTMLButtonElement>) => void
+- onCancel: (e?: MouseEvent | KeyboardEvent) => void
+- okText: ReactNode （缺省取当前 LocaleProvider 语言包）
+- cancelText: ReactNode （缺省取当前 LocaleProvider 语言包）
+- confirmLoading: boolean （默认 false）
+- width: number | string （默认 520）
+- centered: boolean （默认 false）
+- closable: boolean （默认 true）
+- maskClosable: boolean （默认 true）
+- keyboard: boolean （默认 true，支持 ESC 关闭）
+- destroyOnClose: boolean （默认 false）
+- getContainer: HTMLElement | (() => HTMLElement | null) | false
+- className: string
+- style: CSSProperties
+- children: ReactNode
+Usage:
+import { Modal } from '@aura-react-comp/design';
+<Modal open={open} title="确认操作" onOk={handleOk} onCancel={() => setOpen(false)}>
+  对话框主体内容
+</Modal>
+
+## Drawer
+Props:
+- open: boolean （默认 false）
+- title: ReactNode
+- placement: 'left' | 'right' | 'top' | 'bottom' （默认 'right'）
+- size: number | string （默认 378，左右为宽度、上下为高度）
+- extra: ReactNode
+- footer: ReactNode
+- closable: boolean （默认 true）
+- maskClosable: boolean （默认 true）
+- keyboard: boolean （默认 true）
+- destroyOnClose: boolean （默认 false）
+- onClose: (e?: MouseEvent | KeyboardEvent) => void
+- getContainer: HTMLElement | (() => HTMLElement | null) | false
+- className: string
+- style: CSSProperties
+- children: ReactNode
+Usage:
+import { Drawer } from '@aura-react-comp/design';
+<Drawer open={open} title="详情设置" placement="right" onClose={() => setOpen(false)}>
+  抽屉内容
+</Drawer>
+
+## Popover
+Props:
+- title: ReactNode
+- content: ReactNode
+- trigger: 'click' | 'hover' | 'focus' （默认 'click'）
+- placement: 'top' | 'bottom' | 'left' | 'right' （默认 'top'）
+- open: boolean （受控）
+- defaultOpen: boolean （默认 false）
+- onOpenChange: (open: boolean) => void
+- disabled: boolean （默认 false）
+- arrow: boolean （默认 true）
+- className: string
+- style: CSSProperties
+- children: ReactElement
+Usage:
+import { Popover, Button } from '@aura-react-comp/design';
+<Popover title="提示" content="气泡卡片内容" trigger="hover">
+  <Button>悬停打开</Button>
+</Popover>
+
+## Skeleton
+Props:
+- loading: boolean （默认 true；为 false 时直接渲染 children）
+- active: boolean （默认 true，遵循 prefers-reduced-motion）
+- avatar: boolean | SkeletonAvatarProps （默认 false）
+- title: boolean | SkeletonTitleProps （默认 true）
+- paragraph: boolean | SkeletonParagraphProps （默认 true，默认 3 行）
+- round: boolean （默认 false）
+- className: string
+- style: CSSProperties
+- children: ReactNode
+子组件: Skeleton.Avatar, Skeleton.Button, Skeleton.Input, Skeleton.Image
+Usage:
+import { Skeleton } from '@aura-react-comp/design';
+<Skeleton loading={loading} active avatar paragraph={{ rows: 3 }}>
+  <div>加载完成后的真实内容</div>
+</Skeleton>
+
+## Progress
+Props:
+- percent: number （默认 0，自动夹紧在 0~100）
+- type: 'line' | 'circle' | 'dashboard' （默认 'line'）
+- status: 'normal' | 'active' | 'success' | 'exception'
+- size: 'sm' | 'md' | number （默认 'md'）
+- strokeWidth: number
+- strokeColor: string
+- trailColor: string
+- showInfo: boolean （默认 true）
+- format: (percent: number) => ReactNode
+- 'aria-label': string
+- className: string
+- style: CSSProperties
+Usage:
+import { Progress } from '@aura-react-comp/design';
+<Progress percent={68} status="active" />
+<Progress type="circle" percent={100} />
+
+## ThemeProvider
+Props:
+- mode: 'light' | 'dark' （受控明暗轴）
+- palette: 'violet' | 'ocean' | 'sunset' （受控色板轴）
+- defaultTheme: 'light' | 'dark' （默认 'light'）
+- defaultPalette: 'violet' | 'ocean' | 'sunset' （默认 'violet'）
+- children: ReactNode
+Hook: useTheme() => { mode, palette, setMode, setPalette, toggleMode }
+Usage:
+import { ThemeProvider, useTheme } from '@aura-react-comp/design';
+<ThemeProvider defaultTheme="light" defaultPalette="violet">
+  <App />
+</ThemeProvider>
+
+## LocaleProvider
+Props:
+- locale: DeepPartialLocale （内置导出 zhCN / enUS，支持嵌套局部覆写）
+- children: ReactNode
+Hook: useLocale() => AuraLocale
+Usage:
+import { LocaleProvider, enUS } from '@aura-react-comp/design';
+<LocaleProvider locale={enUS}>
+  <App />
+</LocaleProvider>

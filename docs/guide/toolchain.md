@@ -14,23 +14,23 @@ toc: content
 
 ## 一、分层总览
 
-| 层           | 工具                                        | 版本                                                          | 守护什么                                                                  |
-| ------------ | ------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 工作区       | pnpm workspace                              | **10.34.9**（`packageManager` 锁定，CI 自动读取）             | 12 个包的单仓管理与跨包解析（`workspace:*`）                              |
-| 运行时       | Node.js                                     | `.nvmrc` = **24**；`engines` = `^20.19 \|\| ^22.13 \|\| >=24` | 构建与 CI 的运行时基线                                                    |
-| 类型         | TypeScript                                  | **^6.0.3**，`strict: true`                                    | 类型正确性、跨包 `paths` 解析、导出协议                                   |
-| 检查         | ESLint                                      | **^10**（flat config，`--max-warnings=0`）                    | 未使用变量、Hooks 规则、禁止 `any`、零警告基线                            |
-| 格式         | Prettier                                    | **^3.9.6**（printWidth 80）                                   | 资产文件已入门禁；`ts/tsx` 增量收敛（见「五」）                           |
-| 测试         | Vitest + jsdom + Testing Library            | **^1.6** / `@testing-library/react` ^16                       | 行为正确性、覆盖率阈值                                                    |
-| 无障碍       | jest-axe                                    | **^11**                                                       | 语义层 a11y（role / aria / label / 标题层级）                             |
-| 构建         | father（bundless）                          | **^4.6.19**                                                   | 产出 `esm/` 与 `.d.ts`；目标 `chrome 80`                                  |
-| 产物体积     | size-limit                                  | **^13**（brotli）                                             | 防止产物膨胀（见 `package.json#size-limit`，**10 个发布包已全部设预算**） |
-| 产物交付校验 | 自研 `scripts/smoke.mjs`                    | -                                                             | 入口字段 / exports / 相对路径 / 裸包名依赖声明 / 令牌随包发布             |
-| 声明后处理   | 自研 `scripts/postbuild-dts.mjs`            | -                                                             | 剥离 `.d.ts` 中的样式副作用导入（否则消费方报 TS2882）                    |
-| 提交规范     | husky + lint-staged + commitlint            | **^9 / ^17 / ^21**                                            | 暂存代码自动修复、提交信息符合 Conventional Commits                       |
-| CI/CD        | GitHub Actions + Dependabot                 | -                                                             | 门禁复跑 + 文档站部署 + Playwright 浏览器/WebGL 冒烟 + 依赖周更           |
-| 文档         | dumi                                        | **^2.4.26**                                                   | 文档站与组件示例；侧栏由 frontmatter 自动生成                             |
-| AI 资产      | `public/llms*.txt` + `@aura-react-comp/cli` | -                                                             | 面向 AI 编码助手的文档索引、MCP 服务与 Skill                              |
+| 层           | 工具                                        | 版本                                                          | 守护什么                                                                                                                                         |
+| ------------ | ------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 工作区       | pnpm workspace                              | **10.34.9**（`packageManager` 锁定，CI 自动读取）             | 12 个包的单仓管理与跨包解析（`workspace:*`）                                                                                                     |
+| 运行时       | Node.js                                     | `.nvmrc` = **24**；`engines` = `^20.19 \|\| ^22.13 \|\| >=24` | 构建与 CI 的运行时基线                                                                                                                           |
+| 类型         | TypeScript                                  | **^6.0.3**，`strict: true`                                    | 类型正确性、跨包 `paths` 解析、导出协议                                                                                                          |
+| 检查         | ESLint                                      | **^10**（flat config，`--max-warnings=0`）                    | 未使用变量、Hooks 规则、禁止 `any`、零警告基线                                                                                                   |
+| 格式         | Prettier                                    | **^3.9.6**（printWidth 80）                                   | 资产文件已入门禁；`ts/tsx` 增量收敛（见「五」）                                                                                                  |
+| 测试         | Vitest + jsdom + Testing Library            | **^1.6** / `@testing-library/react` ^16                       | 行为正确性、覆盖率阈值                                                                                                                           |
+| 无障碍       | jest-axe                                    | **^11**                                                       | 语义层 a11y（role / aria / label / 标题层级）                                                                                                    |
+| 构建         | father（bundless）                          | **^4.6.19**                                                   | 产出 `esm/` 与 `.d.ts`；目标 `chrome 80`                                                                                                         |
+| 产物体积     | size-limit                                  | **^13**（brotli）                                             | 防止产物膨胀（见 `package.json#size-limit`，**10 个发布包已全部设预算**）                                                                        |
+| 产物交付校验 | 自研 `scripts/smoke.mjs`                    | -                                                             | 入口字段 / exports / 相对路径 / 裸包名依赖声明 / 令牌随包发布                                                                                    |
+| 声明后处理   | 自研 `scripts/postbuild-dts.mjs`            | -                                                             | 剥离 `.d.ts` 中的样式副作用导入（否则消费方报 TS2882）                                                                                           |
+| 提交规范     | husky + lint-staged + commitlint            | **^9 / ^17 / ^21**                                            | 暂存代码自动修复、提交信息符合 Conventional Commits                                                                                              |
+| CI/CD        | GitHub Actions + Dependabot                 | -                                                             | 门禁复跑 + 文档站部署 + Playwright 浏览器/WebGL 冒烟 + 依赖周更                                                                                  |
+| 文档         | dumi                                        | **^2.4.26**                                                   | 文档站与组件示例；侧栏由 frontmatter 自动生成                                                                                                    |
+| AI 资产      | `public/llms*.txt` + `@aura-react-comp/cli` | -                                                             | 全 10 包离线 CLI（9 命令，含 `init`/`doctor`/`search`）、MCP Server（9 工具 + 5 Resources + 2 Prompt）与 10 大 AI Agent 工具标准 `SKILL.md` 适配 |
 
 ### 包形态（12 个）
 

@@ -1,27 +1,42 @@
 # @aura-react-comp/skill
 
-Aura UI 的 AI Skill 提示词资产。
+Aura UI 的 AI Agent Skill 提示词资产（覆盖全部 10 个发布包、双轴主题与 i18n 规范）。
 
-> **这不是代码包。** 本目录不产出构建产物，仅包含交付给 AI IDE 的 Markdown 提示词文件，因此标记 `private: true`，不参与发布。
+> **这不是代码包。** 本目录不产出构建产物，仅包含交付给 AI Agent 的 Markdown 提示词源文件，因此标记 `private: true`，不参与单独发布；构建 `@aura-react-comp/cli` 时会自动打包进 `packages/cli/dist/assets/skills/`，由 `aura skill` / `aura init` 按 **Agent Skills 开放标准（`<skill-name>/SKILL.md`）** 一键分发。
 
-## 内容
+## 源文件与安装形态
 
 ```
+# 仓库源文件
 skills/
-├── best-practices.md      # Aura 组件库使用最佳实践
-├── component-guide.md     # 组件选型与 API 速查
-├── page-generator.md      # 基于 Aura 生成中后台页面的提示词
-└── theme-customize.md     # 主题定制（CSS Variables）指引
+├── best-practices.md      → 安装为 aura-best-practices/SKILL.md
+├── component-guide.md     → 安装为 aura-component-guide/SKILL.md
+├── page-generator.md      → 安装为 aura-page-generator/SKILL.md
+└── theme-customize.md     → 安装为 aura-theme-customize/SKILL.md
 ```
 
-## 使用
+## 安装到主流 AI Agent 工具
 
-将 `skills/` 下的 Markdown 文件作为上下文提供给 AI 编码助手（或由 `@aura-react-comp/cli` 的 `skill` 命令安装），即可让助手按 Aura 的组件规范与设计约定生成代码。
+支持 **Claude Code、Codex、Antigravity、WorkBuddy、ZCode、Qoder、Trae（别名 `trea`）、Cursor、Windsurf** 与通用 **`.agents/skills`** 标准：
+
+```bash
+# 查看内置 Skills 与全部 10 大工具路径映射
+npx -y @aura-react-comp/cli skill --list
+
+# 安装到通用项目标准目录 (./.agents/skills/<name>/SKILL.md)
+npx -y @aura-react-comp/cli skill
+
+# 一次安装到多个工具的项目目录（加 -g 安装到全局目录）
+npx -y @aura-react-comp/cli skill --tool claude,codex,antigravity,workbuddy,zcode,qoder,trae
+
+# 一键初始化 Skills + MCP 配置 + AGENTS.md
+npx -y @aura-react-comp/cli init --tool claude,codex,antigravity,workbuddy,zcode,qoder,trae
+```
 
 ## 维护约定
 
-- 文件名使用 kebab-case，内容以「可直接被 AI 消费」为目标：明确的组件名、属性名与代码片段。
-- 组件 API 变更时需同步更新 `component-guide.md`，否则助手会生成过时代码。
+- 文件名使用 kebab-case，顶部 frontmatter 必须声明唯一的 `name`（用作 `<name>/SKILL.md` 子目录名）与 `description`。
+- 组件 API 或主题令牌变更时需同步更新 `skills/` 并重新执行 `pnpm -C packages/cli build` 刷新离线资产。
 
 ## 许可证
 

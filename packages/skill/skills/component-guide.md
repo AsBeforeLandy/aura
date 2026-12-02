@@ -1,117 +1,139 @@
 ---
 name: aura-component-guide
-description: Use when building UI with Aura component library - provides component selection guidance, API reference, and code examples
+description: Use when building UI with Aura component library across all 10 packages - provides component selection guidance, verified API reference, and code examples
 ---
 
-# Aura 组件使用指南
+# Aura 组件使用指南（全 10 包）
 
-## 快速选择
+## 全包选型矩阵（140+ 组件与模块）
 
-根据场景选择组件：
+根据业务场景先选对包，再用 MCP 工具（`aura_list` / `aura_info` / `aura_doc`）核对精确 Props：
 
-- **通用**: Button, Typography, Space, Divider
-- **表单**: Input, Textarea, Select, Checkbox, Radio, Switch, Slider, Rate, Upload, Form
-- **数据展示**: Tag, Badge, Avatar, Tooltip, Card, Collapse, Tabs, Empty
-- **反馈**: Alert, Spin, Message, Notification, Result, Popconfirm
-- **导航**: Menu, Breadcrumb, Pagination, Steps, Dropdown
-- **布局**: Layout, Flex, Scrollbar
+### 1. 基础组件 `@aura-react-comp/design`（41 组件 + 双轴主题 + i18n，零 antd 依赖）
 
-## 核心模式
+- **通用**: `Button`, `Typography` (`Title`/`Text`/`Paragraph`), `Space`, `Divider`
+- **表单**: `Input` (`Password`/`Search`/`Group`), `Textarea`, `Select`, `Checkbox` (`CheckboxGroup`), `Radio` (`RadioGroup`), `Switch`, `Slider`, `Rate`, `Upload` (`Dragger`), `Form` (`Form.Item`, `Form.List`)
+- **数据展示**: `Tag` (`TagCheckable`/`TagGroup`), `Badge`, `Avatar` (`AvatarGroup`), `Tooltip`, `Popover`, `Card` (`Header`/`Title`/`Body`/`Actions`/`Footer`/`Cover`), `Collapse` (`Item`), `Tabs` (`Tab`), `Empty`, `Skeleton` (`Button`/`Avatar`/`Input`/`Image`)
+- **反馈**: `Alert`, `Spin`, `Progress`, `Modal`, `Drawer`, `Popconfirm`, `Result`, `message`, `notification`
+- **导航**: `Menu` (`Item`/`SubMenu`/`Group`), `Breadcrumb` (`Item`), `Pagination`, `Steps` (`Step`), `Dropdown`
+- **布局**: `Layout` (`Header`/`Body`/`Sider`/`Footer`), `Flex`, `Scrollbar`
+- **上下文**: `ThemeProvider` / `useTheme`（明暗 × 色板双轴）, `LocaleProvider` / `useLocale`（`zhCN` / `enUS`）
 
-### 复合组件
+### 2. 扩展生态包（9 个）
 
-Aura 使用复合组件模式：
+- **`@aura-react-comp/business`**（9 项，基于 antd v6）：`BusinessProvider`, `PageContainer`, `SearchForm`, `ProTable`, `ModalForm`, `CascaderPanel`, `WeekTimeRange`, `YearCalendar`, `PdfViewer`
+- **`@aura-react-comp/x`**（22 项，AI / Agentic UI，需 `import '@aura-react-comp/x/style.css'`）：`XProvider`, `Bubble` (`Bubble.List`), `Sender`, `Attachments`, `FileCard`, `MarkdownContent`, `Welcome`, `Prompts`, `Suggestion`, `Think`, `ThoughtChain`, `ToolCallCard`, `ArtifactPanel`, `Actions`, `Conversations`, `Folder`, `Sources`, `CodeHighlighter`, `Mermaid`, `XNotification`/`useNotification`, `useXChat`, `useXStream`
+- **`@aura-react-comp/motion`**（30 项，需 `import '@aura-react-comp/motion/tokens.css'`）：`Slide`/`Fade`/`Zoom`/`Collapse`, `Reveal`, `NumberTicker`, `SplitText`, `Typewriter`, `TextShimmer`, `TypingDots`, `Aurora`, `TiltCard`, `FlipList`, `Draggable`, `Reorder`, `Confetti` 等
+- **`@aura-react-comp/charts`**（18 图表 + `<Chart option>`，需 `import '@aura-react-comp/charts/style.css'`）：`LineChart`, `BarChart`, `AreaChart`, `PieChart`, `ComboChart`, `ScatterChart`, `RadarChart`, `HeatmapChart`, `CandlestickChart`, `FunnelChart`, `WaterfallChart`, `TreemapChart`, `TreeChart`, `SankeyChart`, `GraphChart`, `GaugeChart`, `RingProgress`, `Sparkline`, `Chart`
+- **`@aura-react-comp/charts-3d`**（`Scene3D` + 12 3D 组件，React peer `^18.0.0`）：`Scene3D`, `Bar3D`, `Pie3D`, `Ribbon3D`, `Funnel3D`, `Radar3D`, `Scatter3D`, `Surface3D`, `Voxel3D`, `Network3D`, `Globe3D`, `ParticleField`, `DandelionField`
+- **`@aura-react-comp/editor`**（Tiptap v3，需 `import '@aura-react-comp/editor/style.css'`）：`Editor`, `Toolbar`
+- **`@aura-react-comp/icons`**（75+ 紫罗兰图标）、**`@aura-react-comp/request`**（轻量 Fetch 客户端）、**`@aura-react-comp/shared`**（`classNames` / `prefixCls` / 令牌工具）
 
-```tsx
-import { Menu } from '@aura-react-comp/design';
+## 核心模式与避坑约束
 
-<Menu>
-  <Menu.Item itemKey="a" title="首页">
-    内容
-  </Menu.Item>
-  <Menu.SubMenu subKey="sub" title="子菜单">
-    <Menu.Item itemKey="b" title="选项">
-      内容
-    </Menu.Item>
-  </Menu.SubMenu>
-</Menu>;
-```
+### 1. 复合组件（禁止拆散或臆造扁平属性）
 
-其他复合组件：Tabs.Tab, Collapse.Item, Form.Item, Layout.Header/Body/Sider/Footer, Upload.Dragger
+- `Card` 必须使用 `Card.Header` / `Card.Title` / `Card.Body` / `Card.Footer`，**没有** `title` prop；`variant` 仅支持 `default | elevated | outlined | glass`（**没有** `bordered`）；`Card.Title` **没有** `level` prop。
+- `Flex` 的 `justify` 仅支持 `start | center | end | between | around | evenly`（**不是** `space-between`）；`gap` 支持 `sm | md | lg | number`。
+- `Tag` 使用 `variant="default | primary | success | warning | error | info"`（**不是** `color`）。
+- `Badge` 使用 `variant="default | success | warning | error | info"`（**没有** `primary`）或状态点 `status`。
+- `Typography.Text` 加粗使用 `strong`（**没有** `bold`）。
 
-### 受控/非受控
+### 2. 受控 / 非受控
 
-所有表单组件支持受控和非受控模式：
+表单与浮层组件均遵循统一约定：
 
-- 受控：`value` + `onChange`
-- 非受控：`defaultValue`（内部管理状态）
+- 表单受控：`value` + `onChange`；非受控：`defaultValue`
+- 浮层受控：`open` + `onOpenChange` / `onCancel` / `onClose`；非受控：`defaultOpen`（如 `Popover`）
 
-### 主题切换
-
-使用 ThemeProvider：
+### 3. 双轴主题与国际化
 
 ```tsx
-import { ThemeProvider } from '@aura-react-comp/design';
+import { ThemeProvider, LocaleProvider, zhCN } from '@aura-react-comp/design';
 
-<ThemeProvider defaultTheme="light">
-  <App />
-</ThemeProvider>;
+export function AppRoot({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemeProvider defaultTheme="light" defaultPalette="violet">
+      <LocaleProvider locale={zhCN}>{children}</LocaleProvider>
+    </ThemeProvider>
+  );
+}
 ```
 
-## 组件速查
+## 高频组件速查
 
 ### Button
 
-variant: default | primary | dashed | text | link
-size: sm | md | lg
+`variant`: `default | primary | dashed | text | link`，`size`: `sm | md | lg`
 
 ```tsx
 <Button variant="primary" size="md">
-  点击
+  提交
 </Button>
 ```
 
-### Input
-
-支持复合组件：Input.Password, Input.Search, Input.Group
-
-```tsx
-<Input placeholder="请输入" />
-<Input.Password placeholder="密码" />
-<Input.Search placeholder="搜索" onSearch={handleSearch} />
-```
-
-### Select
-
-```tsx
-<Select options={[{ value: 'a', label: '选项A' }]} onChange={handleChange} />
-```
-
-### Form
+### Input / Form
 
 ```tsx
 <Form layout="vertical" onFinish={handleSubmit}>
   <Form.Item
     name="username"
     label="用户名"
-    rules={[{ required: true, message: '请输入' }]}
+    rules={[{ required: true, message: '请输入用户名' }]}
   >
-    <Input />
+    <Input placeholder="请输入" />
+  </Form.Item>
+  <Form.Item name="keyword">
+    <Input.Search placeholder="搜索" onSearch={handleSearch} />
   </Form.Item>
 </Form>
 ```
 
-### Message（静态方法）
+### Modal / Drawer / Popover（轻量零 antd 依赖）
 
 ```tsx
-import { message } from '@aura-react-comp/design';
-message.success('操作成功');
-message.error('操作失败');
+import { Modal, Drawer, Popover, Button } from '@aura-react-comp/design';
+
+<Modal
+  open={open}
+  title="确认发布"
+  confirmLoading={submitting}
+  onOk={handleOk}
+  onCancel={() => setOpen(false)}
+>
+  发布后将立即生效。
+</Modal>
+
+<Drawer open={drawerOpen} title="详情配置" placement="right" onClose={() => setDrawerOpen(false)}>
+  抽屉内容
+</Drawer>
+
+<Popover title="说明" content="支持 click / hover / focus 三种触发方式" trigger="hover">
+  <Button>悬停查看</Button>
+</Popover>
 ```
 
-### Notification（静态方法）
+### Skeleton / Progress
 
 ```tsx
-import { notification } from '@aura-react-comp/design';
-notification.success({ title: '成功', content: '操作完成' });
+import { Skeleton, Progress } from '@aura-react-comp/design';
+
+<Skeleton loading={loading} active avatar paragraph={{ rows: 3 }}>
+  <div>真实业务内容</div>
+</Skeleton>
+
+<Progress percent={68} status="active" />
+<Progress type="circle" percent={100} />
+```
+
+### Message / Notification（静态方法）
+
+```tsx
+import { message, notification } from '@aura-react-comp/design';
+
+message.success('操作成功');
+notification.success({
+  title: '任务完成',
+  content: '产物构建已通过全部校验。',
+});
 ```

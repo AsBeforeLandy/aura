@@ -16,6 +16,7 @@
  */
 
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -40,14 +41,21 @@ function readTextIfExists(filePath) {
   return existsSync(filePath) ? readFileSync(filePath, 'utf-8') : '';
 }
 
-/** 去除 frontmatter 并提取首段中文/英文概述 */
+/** 优先提取 frontmatter 的 description，回退首段中文/英文正文概述 */
 function extractSummary(markdown, fallback) {
   if (!markdown) return fallback;
+  const fmMatch = markdown.match(/^---\s*\n([\s\S]*?)\n---/);
+  if (fmMatch) {
+    const descMatch = fmMatch[1].match(/^description:\s*['"]?(.+?)['"]?\s*$/m);
+    if (descMatch && descMatch[1].trim()) {
+      return descMatch[1].trim().slice(0, 140);
+    }
+  }
   const body = markdown.replace(/^---[\s\S]*?---\s*/, '').trim();
   const lines = body.split('\n');
   for (const raw of lines) {
     const line = raw.trim();
-    if (!line || line.startsWith('#') || line.startsWith('<') || line.startsWith('```') || line.startsWith('|') || line.startsWith('>')) {
+    if (!line || line.startsWith('#') || line.startsWith('<') || line.startsWith('```') || line.startsWith('|') || line.startsWith('>') || line.startsWith('- ')) {
       continue;
     }
     return line.replace(/`([^`]+)`/g, '$1').slice(0, 140);
@@ -272,6 +280,65 @@ function collectCharts3dPackage() {
     });
 }
 
+/** 采集 @aura-react-comp/design 内的上下文提供器（ThemeProvider / LocaleProvider） */
+function collectDesignProviders() {
+  const entries = [];
+
+  const themeSrc = readTextIfExists(
+    join(ROOT, 'packages/design/src/theme/ThemeProvider.tsx'),
+  );
+  const themeDoc = readTextIfExists(join(ROOT, 'docs/guide/theme.md')).trim();
+  if (themeSrc) {
+    entries.push({
+      name: 'ThemeProvider',
+      slug: 'theme-provider',
+      aliases: buildAliases('ThemeProvider', 'theme-provider', [
+        'theme',
+        'useTheme',
+        'ThemeMode',
+        'ThemePalette',
+      ]),
+      package: '@aura-react-comp/design',
+      category: 'design',
+      summary:
+        '双轴主题提供器（mode: light|dark × palette: violet|ocean|sunset），搭配 useTheme 实现运行时无缝换肤。',
+      doc:
+        themeDoc ||
+        '# ThemeProvider\n\n提供双轴主题上下文（`mode: light | dark` × `palette: violet | ocean | sunset`），自动同步 `data-mode`、`data-palette` 与兼容的 `data-theme` 属性。',
+      demo: "import { ThemeProvider, useTheme, Button } from '@aura-react-comp/design';\n\nfunction ThemeToggle() {\n  const { mode, palette, toggleMode, setPalette } = useTheme();\n  return (\n    <Button variant=\"primary\" onClick={toggleMode}>\n      当前：{mode} / {palette}\n    </Button>\n  );\n}\n\nexport default () => (\n  <ThemeProvider defaultTheme=\"light\" defaultPalette=\"violet\">\n    <ThemeToggle />\n  </ThemeProvider>\n);",
+      interfaces: extractInterfaces(themeSrc),
+      classes: [],
+    });
+  }
+
+  const localeSrc = readTextIfExists(
+    join(ROOT, 'packages/design/src/locale/index.ts'),
+  );
+  if (localeSrc) {
+    entries.push({
+      name: 'LocaleProvider',
+      slug: 'locale-provider',
+      aliases: buildAliases('LocaleProvider', 'locale-provider', [
+        'locale',
+        'useLocale',
+        'zhCN',
+        'enUS',
+        'i18n',
+      ]),
+      package: '@aura-react-comp/design',
+      category: 'design',
+      summary:
+        '轻量国际化上下文提供器（内置 zhCN / enUS 语言包与嵌套局部覆写），搭配 useLocale 为 Modal / Drawer / Empty / Popconfirm / Pagination 提供多语言文案。',
+      doc: '# LocaleProvider\n\n轻量国际化上下文提供器，导出 `LocaleProvider`、`useLocale`、`zhCN`、`enUS`，支持完整语言包切换与嵌套局部文案覆写。',
+      demo: "import { LocaleProvider, enUS, Modal } from '@aura-react-comp/design';\n\nexport default () => (\n  <LocaleProvider locale={enUS}>\n    <Modal open title=\"Confirm\">Switch built-in UI copy to English.</Modal>\n  </LocaleProvider>\n);",
+      interfaces: extractInterfaces(localeSrc),
+      classes: [],
+    });
+  }
+
+  return entries;
+}
+
 /** 采集基础工具包（icons / request / shared）的包级条目 */
 function collectUtilityPackages() {
   const entries = [];
@@ -359,8 +426,9 @@ function main() {
     ...collectDirectoryPackage(
       'design',
       'packages/design/src',
-      new Set(['theme', 'demo', 'styles', '_utils']),
+      new Set(['theme', 'locale', 'demo', 'styles', '_utils']),
     ),
+    ...collectDesignProviders(),
     ...collectDirectoryPackage('business', 'packages/business/src', new Set(['hooks'])),
     ...collectDirectoryPackage('x', 'packages/x/src', new Set(['utils', 'styles'])),
     ...collectMotionPackage(),
@@ -402,10 +470,24 @@ function main() {
     }
   }
 
-  // 3. 拷贝 Design Tokens
+  // 3. 拷贝 Design Tokens（design 中性基座 + 色板 + --aura-x-*）与 Motion Tokens（--aura-motion-*）
   const tokensSrc = join(ROOT, 'packages/design/src/theme/tokens.css');
   if (existsSync(tokensSrc)) {
     copyFileSync(tokensSrc, join(ASSETS_DIR, 'tokens.css'));
+  }
+  const motionTokensSrc = join(ROOT, 'packages/motion/src/tokens.css');
+  if (existsSync(motionTokensSrc)) {
+    copyFileSync(motionTokensSrc, join(ASSETS_DIR, 'motion-tokens.css'));
+  }
+
+  // 4. 确保 CLI 入口具备可执行权限（仅在默认 dist/assets 目标路径时处理）
+  const cliEntry = join(ROOT, 'packages/cli/dist/index.js');
+  if (!process.argv[2] && existsSync(cliEntry)) {
+    try {
+      chmodSync(cliEntry, 0o755);
+    } catch {
+      // Windows 等不支持 POSIX 权限位的平台静默忽略
+    }
   }
 
   // 4. 拷贝 Skills Markdown 文件

@@ -1,13 +1,17 @@
 {
   "name": "@aura-react-comp/cli",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Aura UI CLI - MCP Server, Skill installation, and documentation tools",
+  "version": "0.1.0",
+  "description": "Aura UI CLI — AI Agent-native toolkit (MCP Server, Agent Skills, Docs, Tokens & Doctor)",
   "keywords": [
     "aura",
     "cli",
     "mcp",
     "ai",
+    "ai-agent",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor",
     "documentation"
   ],
   "homepage": "https://asbeforelandy.github.io/aura/",
@@ -22,14 +26,19 @@
   "author": "Aura Team",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "bin": {
     "aura": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc && node ../../scripts/gen-ai-assets.mjs",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc && node ../../scripts/gen-ai-assets.mjs",
     "dev": "tsc --watch"
   },
   "dependencies": {

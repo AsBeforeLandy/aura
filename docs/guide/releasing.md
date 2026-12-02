@@ -19,7 +19,7 @@ Trusted Publisher 免长寿命凭证发布均已跑通。
 
 ## 一、发布拓扑
 
-当前共 **10 个发布包**，pnpm 的递归发布会按工作区依赖图**拓扑排序**，叶子包在前：
+当前共 **11 个发布包**（10 个前端库包 + `@aura-react-comp/cli`），pnpm 的递归发布会按工作区依赖图**拓扑排序**，叶子包在前：
 
 ```
 @aura-react-comp/shared  ─┐
@@ -35,7 +35,7 @@ Trusted Publisher 免长寿命凭证发布均已跑通。
   └─ @aura-react-comp/editor          ← 依赖 shared
 ```
 
-`@aura-react-comp/cli` 与 `@aura-react-comp/skill` 是 `private`，不参与发布。
+`@aura-react-comp/cli` 独立零内部工作区依赖，随构建期打包离线 AI 资产一并发布；`@aura-react-comp/skill` 为纯 Markdown 提示词源文件目录，保持 `private`，不单独发布（内容已随 `@aura-react-comp/cli` 分发）。
 
 `workspace:*` 协议会在发布时被自动替换为真实版本号，**不要手改**各包的
 `dependencies`。
@@ -220,12 +220,11 @@ pnpm -r publish --dry-run # 只看打包结果
 
 ## 八、二期包
 
-`@aura-react-comp/cli` 与 `@aura-react-comp/skill` 目前是 `private`。纳入发布时需要：
+`@aura-react-comp/cli` 已完成离线资产化与首次公开发布，纳入正常 changesets + OIDC 发布链路；`@aura-react-comp/skill` 作为纯提示词源文件目录继续保持 `private`（由 `@aura-react-comp/cli` 构建期打包分发）。若未来有新增发布包：
 
 1. 移除 `packages/<name>/package.json` 的 `private`；
-2. 改写 README 中「内部工具，尚未发布」的口径；
-3. `cli` 需先验证其 MCP server 在干净环境中可用；
-4. 走一次「三、本地直接发布」的首次流程。
+2. 补齐 README 与 `publishConfig.access: public`；
+3. 走一次「三、本地直接发布」的首次流程并在 npm 绑定 Trusted Publisher。
 
 `scripts/sync-license.mjs` 按 `private` 字段**自动派生**待发布包清单，
 所以移除 `private` 后它们会被自动纳入，不需要维护第二份清单。

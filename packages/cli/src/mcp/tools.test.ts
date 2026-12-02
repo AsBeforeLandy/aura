@@ -26,14 +26,21 @@ import {
   getCliPackageRoot,
 } from '../utils/paths.js';
 import { buildComponentDocText } from '../commands/doc.js';
-import { installSkill } from '../commands/skill.js';
+import { buildComponentListOutput } from '../commands/list.js';
+import {
+  formatSkillsListText,
+  installSkill,
+  listAvailableSkills,
+  resolveSkillTargetDir,
+} from '../commands/skill.js';
+import { buildTokenOutput } from '../commands/token.js';
 import { createServer } from './server.js';
 import { getComponentList } from './tools/list.js';
 import { getComponentInfo } from './tools/info.js';
 import { getComponentDoc } from './tools/doc.js';
 import { getComponentDemo } from './tools/demo.js';
 import { getComponentSemantic } from './tools/semantic.js';
-import { getDesignTokens } from './tools/token.js';
+import { getDesignTokens, parseDesignTokens } from './tools/token.js';
 import { getLlmsDoc } from './tools/llms.js';
 import { getRecentChangelog } from './tools/changelog.js';
 
@@ -84,11 +91,18 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
     expect(Object.keys(manifest!.packages).length).toBeGreaterThanOrEqual(10);
     expect(manifest!.count).toBeGreaterThanOrEqual(100);
 
-    // 分别抽检 design / business / x / motion / charts / charts-3d / editor
+    // 分别抽检 design（含新增组件与双轴 Provider）/ business / x / motion / charts / charts-3d / editor
     const samples: [string, string][] = [
       ['button', '@aura-react-comp/design'],
       ['Modal', '@aura-react-comp/design'],
       ['Drawer', '@aura-react-comp/design'],
+      ['Popover', '@aura-react-comp/design'],
+      ['Skeleton', '@aura-react-comp/design'],
+      ['Progress', '@aura-react-comp/design'],
+      ['ThemeProvider', '@aura-react-comp/design'],
+      ['useTheme', '@aura-react-comp/design'],
+      ['LocaleProvider', '@aura-react-comp/design'],
+      ['i18n', '@aura-react-comp/design'],
       ['ProTable', '@aura-react-comp/business'],
       ['bubble', '@aura-react-comp/x'],
       ['ToolCallCard', '@aura-react-comp/x'],
@@ -166,15 +180,176 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
 
     const tokens = getDesignTokens(assetsDir);
     expect(tokens).toContain('--aura-primary');
+    expect(tokens).toContain('--aura-mask-bg');
+    expect(tokens).toContain('--aura-x-bubble-ai-bg');
+    expect(tokens).toContain('--aura-motion-duration-normal');
 
     const compact = getLlmsDoc('compact', assetsDir);
     expect(compact).toContain('@aura-react-comp/charts-3d');
     expect(compact).toContain('@aura-react-comp/editor');
-    expect(getLlmsDoc('full', assetsDir)).toContain('## Button');
-    expect(getLlmsDoc('semantic', assetsDir)).toContain('aura-btn');
+    expect(compact).toContain('ThemeProvider');
+
+    const full = getLlmsDoc('full', assetsDir);
+    expect(full).toContain('## Button');
+    expect(full).toContain('## Modal');
+    expect(full).toContain('## Drawer');
+    expect(full).toContain('## Popover');
+    expect(full).toContain('## Skeleton');
+    expect(full).toContain('## Progress');
+    expect(full).toContain('## ThemeProvider');
+    expect(full).toContain('## LocaleProvider');
+    expect(full).not.toContain('strong bold');
+
+    const semantic = getLlmsDoc('semantic', assetsDir);
+    expect(semantic).toContain('aura-btn');
+    expect(semantic).toContain('aura-modal-body');
+    expect(semantic).toContain('aura-drawer-header');
+    expect(semantic).toContain('aura-popover-arrow');
+    expect(semantic).toContain('aura-skeleton-active');
+    expect(semantic).toContain('aura-progress-track');
 
     const changelog = getRecentChangelog(assetsDir);
     expect(changelog).toContain('@aura-react-comp/charts-3d');
+  });
+
+  it('aura_token：支持 design / x / motion 分域与关键字过滤且忽略 reduced-motion 覆写块', () => {
+    const xTokens = parseDesignTokens({ scope: 'x', assetsDir });
+    expect(xTokens).not.toBeNull();
+    expect(xTokens!.length).toBeGreaterThan(0);
+    expect(xTokens!.every((t) => t.name.startsWith('--aura-x-'))).toBe(true);
+
+    const motionTokens = parseDesignTokens({ scope: 'motion', assetsDir });
+    expect(motionTokens).not.toBeNull();
+    expect(motionTokens!.length).toBeGreaterThan(0);
+    expect(
+      motionTokens!.every((t) => t.name.startsWith('--aura-motion-')),
+    ).toBe(true);
+    // 确认未将 @media (prefers-reduced-motion: reduce) 的 0ms 覆写混入默认令牌
+    const normalDuration = motionTokens!.find(
+      (t) => t.name === '--aura-motion-duration-normal',
+    );
+    expect(normalDuration?.value).toBe('280ms');
+
+    const masked = getDesignTokens({ filter: 'mask', assetsDir });
+    expect(masked).toContain('--aura-mask-bg');
+
+    const empty = getDesignTokens({ filter: 'no-such-token-xyz', assetsDir });
+    expect(empty).toContain('未匹配到符合条件的 Design Token');
+  });
+
+  it('CLI 命令（list / doc / token / skill）支持过滤、JSON 与多 IDE 预设', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    // list 命令：过滤与 JSON
+    const listJson = buildComponentListOutput({
+      packageFilter: 'charts-3d',
+      json: true,
+      assetsDir,
+    });
+    expect(listJson.ok).toBe(true);
+    const parsedList = JSON.parse(listJson.text) as {
+      count: number;
+      components: { name: string }[];
+    };
+    expect(parsedList.count).toBeGreaterThanOrEqual(12);
+    expect(parsedList.components.some((c) => c.name === 'DandelionField')).toBe(
+      true,
+    );
+    expect(
+      buildComponentListOutput({ packageFilter: 'invalid-pkg', assetsDir }).ok,
+    ).toBe(false);
+
+    // doc 命令：--demo / --types / --json
+    const docDemo = buildComponentDocText('Button', {
+      assetsDir,
+      demoOnly: true,
+    });
+    expect(docDemo.found).toBe(true);
+    expect(docDemo.text).toContain('Button');
+
+    const docTypes = buildComponentDocText('ThemeProvider', {
+      assetsDir,
+      typesOnly: true,
+    });
+    expect(docTypes.found).toBe(true);
+    expect(docTypes.text).toContain('ThemeProviderProps');
+
+    const docJson = buildComponentDocText('Modal', { assetsDir, json: true });
+    expect(docJson.found).toBe(true);
+    expect((JSON.parse(docJson.text) as { package: string }).package).toBe(
+      '@aura-react-comp/design',
+    );
+
+    // token 命令：分域、JSON 与非法 scope 校验
+    const tokenJson = buildTokenOutput({
+      scope: 'motion',
+      filter: 'duration',
+      json: true,
+      assetsDir,
+    });
+    expect(tokenJson.ok).toBe(true);
+    const parsedTokens = JSON.parse(tokenJson.text) as {
+      count: number;
+      tokens: { name: string }[];
+    };
+    expect(parsedTokens.count).toBeGreaterThanOrEqual(5);
+    expect(buildTokenOutput({ scope: 'bad-scope', assetsDir }).ok).toBe(false);
+
+    // skill 命令：--list 与多 AI 工具标准目录解析
+    const skills = listAvailableSkills(assetsDir);
+    expect(skills.length).toBeGreaterThanOrEqual(4);
+    expect(formatSkillsListText(assetsDir)).toContain('antigravity');
+    expect(formatSkillsListText(assetsDir)).toContain('workbuddy');
+    expect(formatSkillsListText(assetsDir)).toContain('trae');
+
+    expect(resolveSkillTargetDir({ ide: 'cursor', cwd: tempDir })).toBe(
+      path.join(tempDir, '.cursor', 'skills'),
+    );
+    expect(resolveSkillTargetDir({ ide: 'windsurf', cwd: tempDir })).toBe(
+      path.join(tempDir, '.windsurf', 'skills'),
+    );
+    expect(resolveSkillTargetDir({ ide: 'project', cwd: tempDir })).toBe(
+      path.join(tempDir, '.claude', 'skills'),
+    );
+    expect(() =>
+      resolveSkillTargetDir({
+        ide: 'unknown-ide',
+        cwd: tempDir,
+      }),
+    ).toThrow(/不支持的 AI Agent 工具/);
+
+    const cursorInstall = await installSkill({
+      ide: 'cursor',
+      cwd: tempDir,
+      assetsDir,
+    });
+    expect(cursorInstall.targetDir).toBe(
+      path.join(tempDir, '.cursor', 'skills'),
+    );
+    expect(cursorInstall.installed.length).toBeGreaterThanOrEqual(4);
+    expect(cursorInstall.installed[0]).toMatch(/\/SKILL\.md$/);
+    expect(logSpy).toHaveBeenCalled();
+  });
+
+  it('防漂移哨兵：Prompts 与离线 Skills 不含历史假 Props', () => {
+    const skillsDir = resolveSkillsDir(assetsDir)!;
+    const skillTexts = fs
+      .readdirSync(skillsDir)
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => fs.readFileSync(path.join(skillsDir, f), 'utf-8'))
+      .join('\n');
+
+    expect(skillTexts).not.toContain('variant="bordered"');
+    expect(skillTexts).not.toContain('<Card.Title level=');
+    expect(skillTexts).not.toContain('Badge count={128} variant="primary"');
+
+    const generatorSrc = fs.readFileSync(
+      path.join(getCliPackageRoot(), 'src', 'mcp', 'prompts', 'generator.ts'),
+      'utf-8',
+    );
+    expect(generatorSrc).not.toContain('justify="space-between"');
+    expect(generatorSrc).not.toContain('<Card title=');
+    expect(generatorSrc).not.toContain('<Tag color=');
   });
 
   it('边界：空资产目录优雅返回可读错误而非崩溃', () => {
@@ -200,8 +375,8 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
     const result = await installSkill({ targetDir: dest, assetsDir });
 
     expect(result.installed.length).toBeGreaterThanOrEqual(4);
-    for (const file of result.installed) {
-      expect(fs.existsSync(path.join(dest, file))).toBe(true);
+    for (const relPath of result.installed) {
+      expect(fs.existsSync(path.join(dest, relPath))).toBe(true);
     }
     expect(logSpy).toHaveBeenCalled();
   });
