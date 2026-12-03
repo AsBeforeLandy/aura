@@ -92,6 +92,6 @@ jobs:
       - name: Build core packages under React 19
         run: pnpm --filter '!@aura-react-comp/charts-3d' --filter './packages/*' build
 
-      # 运行除 charts-3d 之外全部核心包的 Vitest 单元测试
+      # 运行除 charts-3d 之外全部核心包的 Vitest 单元测试（显式 --exclude 避免 packages/charts 子串匹配到 packages/charts-3d）
       - name: Run unit tests under React 19
-        run: pnpm exec vitest run packages/shared packages/request packages/icons packages/design packages/motion packages/charts packages/x packages/editor packages/business packages/cli
+        run: pnpm exec vitest run --exclude 'packages/charts-3d/**' packages/shared packages/request packages/icons packages/design packages/motion packages/charts/ packages/x packages/editor packages/business packages/cli

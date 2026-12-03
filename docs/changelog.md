@@ -4,25 +4,25 @@
 
 ## 当前已发布包版本总览
 
-| 包名                         |        npm 最新版本        | 定位摘要                                                                        |
-| ---------------------------- | :------------------------: | ------------------------------------------------------------------------------- |
-| `@aura-react-comp/design`    | `0.4.0`（P4 待发 `0.5.0`） | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，零外部 UI 依赖）        |
-| `@aura-react-comp/x`         | `0.5.0`（P4 待发 `0.6.0`） | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
-| `@aura-react-comp/charts`    |          `0.4.0`           | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
-| `@aura-react-comp/charts-3d` | `0.4.1`（P4 待发 `0.5.0`） | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
-| `@aura-react-comp/business`  | `0.4.1`（P4 待发 `0.4.2`） | 9 个中后台业务组件（基于 antd v6，`pdfjs-dist` 为可选 peerDependency）          |
-| `@aura-react-comp/motion`    |          `0.3.2`           | 30 个令牌驱动场景化动效组件                                                     |
-| `@aura-react-comp/editor`    |          `0.3.1`           | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
-| `@aura-react-comp/cli`       | `0.1.2`（P4 待发 `0.1.3`） | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
-| `@aura-react-comp/icons`     |          `0.2.1`           | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
-| `@aura-react-comp/request`   |          `0.2.0`           | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
-| `@aura-react-comp/shared`    |          `0.1.1`           | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
+| 包名                         | npm 最新版本 | 定位摘要                                                                        |
+| ---------------------------- | :----------: | ------------------------------------------------------------------------------- |
+| `@aura-react-comp/design`    |   `0.5.1`    | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，内置预编译 CSS）        |
+| `@aura-react-comp/x`         |   `0.6.1`    | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
+| `@aura-react-comp/charts`    |   `0.4.1`    | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
+| `@aura-react-comp/charts-3d` |   `0.5.1`    | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
+| `@aura-react-comp/business`  |   `0.4.3`    | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                        |
+| `@aura-react-comp/motion`    |   `0.3.2`    | 30 个令牌驱动场景化动效组件                                                     |
+| `@aura-react-comp/editor`    |   `0.3.1`    | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
+| `@aura-react-comp/cli`       |   `0.1.3`    | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
+| `@aura-react-comp/icons`     |   `0.2.1`    | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
+| `@aura-react-comp/request`   |   `0.2.0`    | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
+| `@aura-react-comp/shared`    |   `0.1.1`    | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
 
 ---
 
-## 2026-12-03 · P4 1.0 准入前夜（待发布）
+## 2026-12-03 · P4 1.0 准入前夜
 
-> 本批变更已合并至 `master` 并通过全量 9 步门禁与 12 条真浏览器 E2E，推送后将由 OIDC 自动发布：`@aura-react-comp/x@0.6.0`、`@aura-react-comp/design@0.5.0`、`@aura-react-comp/charts-3d@0.5.0`、`@aura-react-comp/cli@0.1.3`、`@aura-react-comp/business@0.4.2`。
+> 已通过 OIDC 发布并签发 SLSA Provenance：`@aura-react-comp/design@0.5.1`、`@aura-react-comp/x@0.6.1`、`@aura-react-comp/charts-3d@0.5.1`、`@aura-react-comp/charts@0.4.1`、`@aura-react-comp/business@0.4.3`、`@aura-react-comp/cli@0.1.3`。
 
 ### 新增
 
