@@ -9,6 +9,7 @@ import {
   parseOpenAIStreamEvent,
   parseVercelDataStreamLine,
   parseVercelSSEEvent,
+  type AgentStreamEvent,
   type XChatAdapterChunk,
 } from './index';
 
@@ -380,6 +381,98 @@ describe('纯解析函数单测', () => {
       parseVercelSSEEvent({ event: 'message', data: '纯文本增量' }),
     ).toEqual([{ type: 'text', text: '纯文本增量', raw: '纯文本增量' }]);
   });
+
+  it('AgentStreamEvent 字符串重载：解析 OpenAI / Anthropic tool_calls 增量事件', () => {
+    const oaiChat: AgentStreamEvent[] = parseOpenAIStreamEvent(
+      JSON.stringify({
+        choices: [
+          {
+            delta: {
+              reasoning_content: '思考',
+              content: '答复',
+              tool_calls: [
+                {
+                  index: 0,
+                  id: 'call_oai_1',
+                  function: { name: 'search', arguments: '{"q":"aura"}' },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    expect(oaiChat).toEqual([
+      { type: 'reasoning', delta: '思考' },
+      { type: 'text', delta: '答复' },
+      {
+        type: 'tool-call',
+        index: 0,
+        id: 'call_oai_1',
+        name: 'search',
+        argsDelta: '{"q":"aura"}',
+        arguments: { q: 'aura' },
+      },
+    ]);
+
+    const oaiResponses = parseOpenAIStreamEvent(
+      JSON.stringify({
+        type: 'response.function_call_arguments.delta',
+        item_id: 'fc_2',
+        delta: '{"city":',
+      }),
+    );
+    expect(oaiResponses).toEqual([
+      {
+        type: 'tool-call',
+        id: 'fc_2',
+        name: '',
+        argsDelta: '{"city":',
+      },
+    ]);
+
+    const anthropicStart = parseAnthropicStreamEvent(
+      'content_block_start',
+      JSON.stringify({
+        type: 'content_block_start',
+        index: 1,
+        content_block: {
+          type: 'tool_use',
+          id: 'toolu_9',
+          name: 'read_file',
+          input: { path: 'README.md' },
+        },
+      }),
+    );
+    expect(anthropicStart).toEqual([
+      {
+        type: 'tool-call',
+        index: 1,
+        id: 'toolu_9',
+        name: 'read_file',
+        arguments: { path: 'README.md' },
+      },
+    ]);
+
+    const anthropicDelta = parseAnthropicStreamEvent(
+      'content_block_delta',
+      JSON.stringify({
+        type: 'content_block_delta',
+        index: 1,
+        delta: { type: 'input_json_delta', partial_json: '{"a":1}' },
+      }),
+    );
+    expect(anthropicDelta).toEqual([
+      {
+        type: 'tool-call',
+        index: 1,
+        id: '1',
+        name: '',
+        argsDelta: '{"a":1}',
+        arguments: { a: 1 },
+      },
+    ]);
+  });
 });
 
 describe('createOpenAIAdapter', () => {
@@ -634,6 +727,60 @@ describe('createAnthropicAdapter', () => {
     await expect(onRequest(createMockContext())).rejects.toThrow(
       'Quota exceeded',
     );
+  });
+
+  it('正常：OpenAI 与 Anthropic 适配器按分片归并 tool_calls 参数并触发 onToolCall', async () => {
+    const oaiEvents: Array<{ id: string; name: string; arguments: string }> =
+      [];
+    const oaiFetch = vi.fn(async () => {
+      return new Response(
+        byteStream(
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"lookup","arguments":"{\\"q\\":"}}]}}]}\n\n',
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"aura\\"}"}}]}}]}\n\n',
+          'data: [DONE]\n\n',
+        ),
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    });
+    const oaiHandler = createOpenAIAdapter({
+      url: '/api/openai',
+      fetch: oaiFetch as unknown as typeof fetch,
+      onToolCall: (ev: { id: string; name: string; arguments: string }) => {
+        oaiEvents.push({ id: ev.id, name: ev.name, arguments: ev.arguments });
+      },
+    });
+    await oaiHandler(createMockContext());
+    expect(oaiEvents).toEqual([
+      { id: 'call_1', name: 'lookup', arguments: '{"q":' },
+      { id: 'call_1', name: 'lookup', arguments: '{"q":"aura"}' },
+    ]);
+
+    const antEvents: Array<{ id: string; name: string; arguments: string }> =
+      [];
+    const antFetch = vi.fn(async () => {
+      return new Response(
+        byteStream(
+          'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"write_file"}}\n\n',
+          'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\\"file\\":"}}\n\n',
+          'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"\\"a.css\\"}"}}\n\n',
+          'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+        ),
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    });
+    const antHandler = createAnthropicAdapter({
+      url: '/api/anthropic',
+      fetch: antFetch as unknown as typeof fetch,
+      onToolCall: (ev: { id: string; name: string; arguments: string }) => {
+        antEvents.push({ id: ev.id, name: ev.name, arguments: ev.arguments });
+      },
+    });
+    await antHandler(createMockContext());
+    expect(antEvents.at(-1)).toEqual({
+      id: 'toolu_1',
+      name: 'write_file',
+      arguments: '{"file":"a.css"}',
+    });
   });
 });
 

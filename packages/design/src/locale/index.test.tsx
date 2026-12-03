@@ -14,6 +14,8 @@ import { InputNumber } from '../input-number';
 import { Alert } from '../alert';
 import { Tag } from '../tag';
 import { Spin } from '../spin';
+import { Table } from '../table';
+import { DatePicker } from '../date-picker';
 
 function LocaleProbe() {
   const locale = useLocale();
@@ -337,5 +339,42 @@ describe('LocaleProvider full component i18n integration (enUS)', () => {
       expect(getByText('Must be at least 4 characters')).toBeDefined();
       expect(getByText('Invalid format')).toBeDefined();
     });
+  });
+
+  it('should localize Table and DatePicker texts and aria-labels in enUS', () => {
+    const { getByRole, getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Table
+          columns={[
+            { key: 'name', title: 'Name', dataIndex: 'name', sorter: true },
+          ]}
+          dataSource={[{ key: '1', name: 'Alice' }]}
+          rowSelection={{}}
+        />
+        <Table
+          columns={[{ key: 'name', title: 'Name', dataIndex: 'name' }]}
+          dataSource={[]}
+        />
+        <DatePicker aria-label="Birth date" defaultValue="2026-05-10" />
+      </LocaleProvider>,
+    );
+
+    expect(getByRole('button', { name: 'Name Sort ascending' })).toBeDefined();
+    expect(getByRole('checkbox', { name: 'Select all rows' })).toBeDefined();
+    expect(getByRole('checkbox', { name: 'Select row 1' })).toBeDefined();
+    expect(getByText('No Data')).toBeDefined();
+
+    const dateInput = getByRole('textbox', {
+      name: 'Birth date',
+    }) as HTMLInputElement;
+    expect(dateInput.placeholder).toBe('Select date');
+    fireEvent.click(dateInput);
+    expect(getByRole('dialog', { name: 'Select date' })).toBeDefined();
+    expect(getByRole('button', { name: 'Previous year' })).toBeDefined();
+    expect(getByRole('button', { name: 'Next year' })).toBeDefined();
+    expect(getByRole('button', { name: 'Previous month' })).toBeDefined();
+    expect(getByRole('button', { name: 'Next month' })).toBeDefined();
+    expect(getByRole('button', { name: 'Today' })).toBeDefined();
+    expect(getByRole('button', { name: 'Clear date' })).toBeDefined();
   });
 });

@@ -1,0 +1,97 @@
+name: React 19 Compatibility
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/*/package.json'
+      - '.github/workflows/compat-react19.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'packages/*/package.json'
+      - '.github/workflows/compat-react19.yml'
+  # 每周一 03:00 UTC 定时回归，及时发现上游 React 19 演进引入的兼容问题
+  schedule:
+    - cron: '0 3 * * 1'
+  # 允许在 Actions 页面按需手动触发
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一分支的重复触发只保留最新一次校验
+concurrency:
+  group: compat-react19-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  react19:
+    name: Build & Test on React 19 (excluding charts-3d)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # 版本由根 package.json#packageManager 统一锁定
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      # 仅在 CI 临时 workspace 内通过根 package.json 覆写 React 19 依赖（绝不提交）：
+      # - 强制将 react / react-dom / @types/react / @types/react-dom 提升至 ^19.0.0；
+      # - 本工作流显式排除 @aura-react-comp/charts-3d：其依赖的 @react-three/fiber v8
+      #   显式声明 peerDependencies react: ^18.0.0，React 19 支持待 R3F v9 升级窗口。
+      - name: Override React to v19 in temporary CI workspace
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkgPath = "package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            const react19Map = {
+              react: "^19.0.0",
+              "react-dom": "^19.0.0",
+              "@types/react": "^19.0.0",
+              "@types/react-dom": "^19.0.0",
+            };
+            pkg.devDependencies = {
+              ...(pkg.devDependencies || {}),
+              ...react19Map,
+            };
+            pkg.pnpm = {
+              ...(pkg.pnpm || {}),
+              overrides: {
+                ...(pkg.pnpm?.overrides || {}),
+                ...react19Map,
+              },
+            };
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      # 由于临时覆写了 React 19 版本，需使用 --no-frozen-lockfile 重新解析依赖，
+      # 同时保留 --ignore-scripts 跳过 root 的 `prepare: dumi setup`。
+      - name: Install dependencies with React 19
+        run: |
+          pnpm install --no-frozen-lockfile --ignore-scripts
+          node -e '
+            const reactVer = require("./node_modules/react/package.json").version;
+            const reactDomVer = require("./node_modules/react-dom/package.json").version;
+            console.log(`Resolved react@${reactVer}, react-dom@${reactDomVer}`);
+            if (!reactVer.startsWith("19.") || !reactDomVer.startsWith("19.")) {
+              throw new Error(`Expected React 19, got react@${reactVer} / react-dom@${reactDomVer}`);
+            }
+          '
+
+      # 构建除 @aura-react-comp/charts-3d 之外的全部核心包（R3F v8 锁定 React 18，待 v9 升级窗口）
+      - name: Build core packages under React 19
+        run: pnpm --filter '!@aura-react-comp/charts-3d' --filter './packages/*' build
+
+      # 运行除 charts-3d 之外全部核心包的 Vitest 单元测试
+      - name: Run unit tests under React 19
+        run: pnpm exec vitest run packages/shared packages/request packages/icons packages/design packages/motion packages/charts packages/x packages/editor packages/business packages/cli

@@ -9,11 +9,11 @@ description: Use when building UI with Aura component library across all 10 pack
 
 根据业务场景先选对包，再用 MCP 工具（`aura_list` / `aura_info` / `aura_doc`）核对精确 Props：
 
-### 1. 基础组件 `@aura-react-comp/design`（44 组件 + 双轴主题 + 全量 i18n，零 antd 依赖）
+### 1. 基础组件 `@aura-react-comp/design`（46 组件 + 双轴主题 + 全量 i18n，零 antd 依赖）
 
 - **通用**: `Button`, `Typography` (`Title`/`Text`/`Paragraph`), `Space`, `Divider`, `ConfigProvider` (`useConfig`)
-- **表单**: `Input` (`Password`/`Search`/`Group`), `InputNumber`, `Textarea`, `Select`, `Checkbox` (`CheckboxGroup`), `Radio` (`RadioGroup`), `Segmented`, `Switch`, `Slider`, `Rate`, `Upload` (`Dragger`), `Form` (`Form.Item`, `Form.List`)
-- **数据展示**: `Tag` (`TagCheckable`/`TagGroup`), `Badge`, `Avatar` (`AvatarGroup`), `Tooltip`, `Popover`, `Card` (`Header`/`Title`/`Body`/`Actions`/`Footer`/`Cover`), `Collapse` (`Item`), `Tabs` (`Tab`), `Empty`, `Skeleton` (`Button`/`Avatar`/`Input`/`Image`)
+- **表单**: `Input` (`Password`/`Search`/`Group`), `InputNumber`, `DatePicker`, `Textarea`, `Select`, `Checkbox` (`CheckboxGroup`), `Radio` (`RadioGroup`), `Segmented`, `Switch`, `Slider`, `Rate`, `Upload` (`Dragger`), `Form` (`Form.Item`, `Form.List`)
+- **数据展示**: `Table`, `Tag` (`TagCheckable`/`TagGroup`), `Badge`, `Avatar` (`AvatarGroup`), `Tooltip`, `Popover`, `Card` (`Header`/`Title`/`Body`/`Actions`/`Footer`/`Cover`), `Collapse` (`Item`), `Tabs` (`Tab`), `Empty`, `Skeleton` (`Button`/`Avatar`/`Input`/`Image`)
 - **反馈**: `Alert`, `Spin`, `Progress`, `Modal`, `Drawer`, `Popconfirm`, `Result`, `message`, `notification`
 - **导航**: `Menu` (`Item`/`SubMenu`/`Group`), `Breadcrumb` (`Item`), `Pagination`, `Steps` (`Step`), `Dropdown`
 - **布局**: `Layout` (`Header`/`Body`/`Sider`/`Footer`), `Flex`, `Scrollbar`
@@ -22,10 +22,10 @@ description: Use when building UI with Aura component library across all 10 pack
 ### 2. 扩展生态包（9 个）
 
 - **`@aura-react-comp/business`**（9 项，基于 antd v6）：`BusinessProvider`, `PageContainer`, `SearchForm`, `ProTable`, `ModalForm`, `CascaderPanel`, `WeekTimeRange`, `YearCalendar`, `PdfViewer`
-- **`@aura-react-comp/x`**（23 项，零 antd 依赖独立 AI / Agentic UI，需 `import '@aura-react-comp/x/style.css'`）：`XProvider`/`useXContext`, `Bubble` (`Bubble.List`), `Sender`, `Attachments`, `FileCard`, `MarkdownContent`, `Welcome`, `Prompts`, `Suggestion`, `Think`, `ThoughtChain`, `ToolCallCard`, `ArtifactPanel`, `Actions`, `Conversations`, `Folder`, `Sources`, `CodeHighlighter`, `Mermaid`, `XNotification`/`useNotification`, `useXChat`, `useXStream`, `adapters` (`createOpenAIAdapter`/`createAnthropicAdapter`/`createVercelAIAdapter`)
+- **`@aura-react-comp/x`**（24 项，零 antd 依赖独立 AI / Agentic UI，需 `import '@aura-react-comp/x/style.css'`）：`XProvider`/`useXContext`, `Bubble` (`Bubble.List`), `Sender`, `Attachments`, `FileCard`, `MarkdownContent`, `Welcome`, `Prompts`, `Suggestion`, `Think`, `ThoughtChain`, `ToolCallCard`, `ArtifactPanel`, `Actions`, `Conversations`, `Folder`, `Sources`, `CodeHighlighter`, `Mermaid`, `XNotification`/`useNotification`, `useXChat`, `useXStream`, `useAgent`, `adapters` (`createOpenAIAdapter`/`createAnthropicAdapter`/`createVercelAIAdapter`)
 - **`@aura-react-comp/motion`**（30 项，需 `import '@aura-react-comp/motion/tokens.css'`）：`Slide`/`Fade`/`Zoom`/`Collapse`, `Reveal`, `NumberTicker`, `SplitText`, `Typewriter`, `TextShimmer`, `TypingDots`, `Aurora`, `TiltCard`, `FlipList`, `Draggable`, `Reorder`, `Confetti` 等
 - **`@aura-react-comp/charts`**（18 图表 + `<Chart option>` + 导出/联动/图例筛选，需 `import '@aura-react-comp/charts/style.css'`）：`LineChart`, `BarChart`, `AreaChart`, `PieChart`, `ComboChart`, `ScatterChart`, `RadarChart`, `HeatmapChart`, `CandlestickChart`, `FunnelChart`, `WaterfallChart`, `TreemapChart`, `TreeChart`, `SankeyChart`, `GraphChart`, `GaugeChart`, `RingProgress`, `Sparkline`, `Chart`, `ChartSyncProvider`/`useChartSync`, `exportChartSvg`/`exportChartDataUrl`/`downloadChart`/`useChartExport`
-- **`@aura-react-comp/charts-3d`**（`Scene3D` + `Tooltip3D` + 12 3D 组件，React peer `^18.0.0`）：`Scene3D`, `Tooltip3D`, `Bar3D`, `Pie3D`, `Ribbon3D`, `Funnel3D`, `Radar3D`, `Scatter3D`, `Surface3D`, `Voxel3D`, `Network3D`, `Globe3D`, `ParticleField`, `DandelionField`
+- **`@aura-react-comp/charts-3d`**（`Scene3D` + `Tooltip3D` + 13 3D 组件，React peer `^18.0.0`）：`Scene3D`, `Tooltip3D`, `Bar3D`, `Pie3D`, `Ribbon3D`, `Funnel3D`, `Radar3D`, `Scatter3D`, `Surface3D`, `Voxel3D`, `Network3D`, `Globe3D`, `ParticleField`, `DandelionField`, `AuroraWave3D`
 - **`@aura-react-comp/editor`**（Tiptap v3，需 `import '@aura-react-comp/editor/style.css'`）：`Editor`, `Toolbar`
 - **`@aura-react-comp/icons`**（75+ 紫罗兰图标）、**`@aura-react-comp/request`**（零依赖 Fetch 客户端，含 `createRequest`/拦截器/重试/AbortSignal）、**`@aura-react-comp/shared`**（`classNames` / `prefixCls` / 令牌工具）
 

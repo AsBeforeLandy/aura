@@ -20,6 +20,11 @@ const mockState = {
   throwCanvasError: false,
   frameCallbacks: [] as FrameCallback[],
   camera: mockCamera,
+  lastCanvasProps: null as null | {
+    dpr?: unknown;
+    gl?: unknown;
+    frameloop?: unknown;
+  },
   controlsInstances: [] as Array<{
     target: Vector3;
     enableDamping: boolean;
@@ -53,20 +58,30 @@ vi.mock('@react-three/fiber', () => ({
   Canvas: ({
     children,
     onCreated,
+    dpr,
+    gl,
+    frameloop,
   }: {
     children?: React.ReactNode;
     onCreated?: (state: { camera: unknown }) => void;
+    dpr?: unknown;
+    gl?: unknown;
+    frameloop?: unknown;
   }) => {
     if (mockState.throwCanvasError) {
       throw new Error('Mock WebGL context unavailable');
     }
+    mockState.lastCanvasProps = { dpr, gl, frameloop };
     const onCreatedRef = React.useRef(onCreated);
     onCreatedRef.current = onCreated;
     React.useEffect(() => {
       onCreatedRef.current?.({ camera: mockState.camera });
     }, []);
     return (
-      <div data-testid="mock-r3f-canvas">
+      <div
+        data-testid="mock-r3f-canvas"
+        data-frameloop={String(frameloop ?? '')}
+      >
         {React.Children.map(children, (child) =>
           React.isValidElement(child) && typeof child.type === 'string'
             ? null
@@ -144,6 +159,7 @@ describe('Scene3D 视角预设控件与降级渲染', () => {
     mockState.camera.lookAt(0, 0, 0);
     mockState.camera.updateMatrixWorld();
     mockState.controlsInstances = [];
+    mockState.lastCanvasProps = null;
   });
 
   afterEach(() => {
@@ -375,5 +391,105 @@ describe('Scene3D 视角预设控件与降级渲染', () => {
 
     fireEvent.pointerLeave(container.firstElementChild as HTMLElement);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('根据 performance 档位向 Canvas 传递正确的 dpr 与 gl.antialias 配置', () => {
+    const { rerender } = render(
+      <Scene3D height={360} performance="low">
+        {null}
+      </Scene3D>,
+    );
+    expect(mockState.lastCanvasProps?.dpr).toEqual([1, 1]);
+    expect(mockState.lastCanvasProps?.gl).toEqual({ antialias: false });
+
+    rerender(
+      <Scene3D height={360} performance="high">
+        {null}
+      </Scene3D>,
+    );
+    expect(mockState.lastCanvasProps?.dpr).toEqual([1, 2]);
+    expect(mockState.lastCanvasProps?.gl).toEqual({ antialias: true });
+  });
+
+  it('pauseWhenHidden 默认开启：离开视口或切后台暂停为 frameloop="never"，回到视口立刻恢复', () => {
+    const originalIO = window.IntersectionObserver;
+    let observerCallback: IntersectionObserverCallback | null = null;
+    const disconnectSpy = vi.fn();
+
+    class ControllableIO {
+      root = null;
+      rootMargin = '';
+      thresholds: number[] = [];
+      constructor(cb: IntersectionObserverCallback) {
+        observerCallback = cb;
+      }
+      observe() {
+        /* 由测试手动触发 */
+      }
+      unobserve() {
+        /* noop */
+      }
+      disconnect = disconnectSpy;
+      takeRecords() {
+        return [];
+      }
+    }
+
+    window.IntersectionObserver =
+      ControllableIO as unknown as typeof IntersectionObserver;
+    globalThis.IntersectionObserver =
+      ControllableIO as unknown as typeof IntersectionObserver;
+
+    const visibilityGetter = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('visible');
+
+    try {
+      const { rerender, unmount } = render(
+        <Scene3D height={360}>{null}</Scene3D>,
+      );
+      const canvas = screen.getByTestId('mock-r3f-canvas');
+      expect(canvas.getAttribute('data-frameloop')).toBe('always');
+
+      // 滚出视口 → 暂停渲染
+      act(() => {
+        observerCallback?.(
+          [{ isIntersecting: false } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(canvas.getAttribute('data-frameloop')).toBe('never');
+
+      // 回到视口 → 立即恢复
+      act(() => {
+        observerCallback?.(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(canvas.getAttribute('data-frameloop')).toBe('always');
+
+      // 切换后台标签页 → 暂停渲染
+      visibilityGetter.mockReturnValue('hidden');
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(canvas.getAttribute('data-frameloop')).toBe('never');
+
+      // 关闭 pauseWhenHidden → 即使后台也保持 always
+      rerender(
+        <Scene3D height={360} pauseWhenHidden={false}>
+          {null}
+        </Scene3D>,
+      );
+      expect(canvas.getAttribute('data-frameloop')).toBe('always');
+
+      unmount();
+      expect(disconnectSpy).toHaveBeenCalled();
+    } finally {
+      visibilityGetter.mockRestore();
+      window.IntersectionObserver = originalIO;
+      globalThis.IntersectionObserver = originalIO;
+    }
   });
 });

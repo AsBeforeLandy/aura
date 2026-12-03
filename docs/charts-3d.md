@@ -20,21 +20,22 @@ pnpm add @aura-react-comp/charts-3d three
 
 ## 组件索引
 
-| 组件                                   | 用途            | 关键能力                                    |
-| -------------------------------------- | --------------- | ------------------------------------------- |
-| [Scene3D](/charts-3d-scene)            | 3D 画布容器     | 自适应、视角预设控件、Tooltip3D、WebGL 降级 |
-| [Bar3D](/charts-3d-bar3d)              | 三维柱状矩阵    | 错峰生长动画、InstancedMesh、色带映射       |
-| [Pie3D](/charts-3d-pie3d)              | 三维立体饼/环图 | 倒角挤压切片、高度阶梯、悬停径向弹出        |
-| [Ribbon3D](/charts-3d-ribbon3d)        | 三维趋势丝带墙  | 多系列错落排布、样条平滑、单系列聚焦        |
-| [Funnel3D](/charts-3d-funnel3d)        | 三维漏斗/金字塔 | 圆台/棱台悬浮分层、环节与总转化率提示       |
-| [Radar3D](/charts-3d-radar3d)          | 三维分层雷达图  | 空间蛛网、多系列垂直透视、模型能力对比      |
-| [Scatter3D](/charts-3d-scatter3d)      | 三维散点        | 三维位置编码、类别 / 按值着色               |
-| [Surface3D](/charts-3d-surface3d)      | 三维曲面        | 顶点色渐变、多段色带、线框模式              |
-| [Voxel3D](/charts-3d-voxel)            | 三维体素热力图  | 三维分类交叉、InstancedMesh、拾取提示       |
-| [Network3D](/charts-3d-network)        | 三维关系网络    | 确定性布局、邻居高亮、分类图例              |
-| [Globe3D](/charts-3d-globe)            | 三维地球业务图  | 真实卫星地球、经纬度点位、立体飞线          |
-| [ParticleField](/charts-3d-particles)  | 粒子背景装饰    | 星野 / 连线网络、鼠标视差、确定性初始化     |
-| [DandelionField](/charts-3d-dandelion) | 蒲公英风散背景  | 3D 冠毛小伞、物理风场湍流、阵风交互         |
+| 组件                                   | 用途            | 关键能力                                         |
+| -------------------------------------- | --------------- | ------------------------------------------------ |
+| [Scene3D](/charts-3d-scene)            | 3D 画布容器     | 自适应、视角预设、性能分级与离屏暂停、WebGL 降级 |
+| [Bar3D](/charts-3d-bar3d)              | 三维柱状矩阵    | 错峰生长动画、InstancedMesh、色带映射            |
+| [Pie3D](/charts-3d-pie3d)              | 三维立体饼/环图 | 倒角挤压切片、高度阶梯、悬停径向弹出             |
+| [Ribbon3D](/charts-3d-ribbon3d)        | 三维趋势丝带墙  | 多系列错落排布、样条平滑、单系列聚焦             |
+| [Funnel3D](/charts-3d-funnel3d)        | 三维漏斗/金字塔 | 圆台/棱台悬浮分层、环节与总转化率提示            |
+| [Radar3D](/charts-3d-radar3d)          | 三维分层雷达图  | 空间蛛网、多系列垂直透视、模型能力对比           |
+| [Scatter3D](/charts-3d-scatter3d)      | 三维散点        | 三维位置编码、类别 / 按值着色                    |
+| [Surface3D](/charts-3d-surface3d)      | 三维曲面        | 顶点色渐变、多段色带、线框模式                   |
+| [Voxel3D](/charts-3d-voxel)            | 三维体素热力图  | 三维分类交叉、InstancedMesh、拾取提示            |
+| [Network3D](/charts-3d-network)        | 三维关系网络    | 确定性布局、邻居高亮、分类图例                   |
+| [Globe3D](/charts-3d-globe)            | 三维地球业务图  | 真实卫星地球、经纬度点位、立体飞线               |
+| [ParticleField](/charts-3d-particles)  | 粒子背景装饰    | 星野 / 连线网络、鼠标视差、确定性初始化          |
+| [DandelionField](/charts-3d-dandelion) | 蒲公英风散背景  | 3D 冠毛小伞、物理风场湍流、阵风交互              |
+| [AuroraWave3D](/charts-3d-aurora)      | 丝绸极光波浪场  | 令牌驱动 GLSL 极光、菲涅尔辉光、Hero 前景叠加    |
 
 ## 设计三原则
 

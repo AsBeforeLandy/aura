@@ -4,12 +4,16 @@ export {
   getScenePresetConfig,
   DEFAULT_CAMERA_PRESETS,
   resolveCameraPreset,
+  resolveScenePerformance,
 } from './core/Scene3D';
 export type {
   Scene3DProps,
   ScenePreset,
   CameraPresetOption,
   Vector3Tuple,
+  ScenePerformance,
+  ScenePerformanceOptions,
+  ResolvedScenePerformance,
 } from './core/Scene3D';
 export { Tooltip3D, computeTooltip3DPosition } from './core/Tooltip3D';
 export type {
@@ -34,6 +38,19 @@ export {
 export type { Surface3DProps, SurfaceGeometryData } from './charts/Surface3D';
 export { ParticleField } from './charts/ParticleField';
 export type { ParticleFieldProps } from './charts/ParticleField';
+export { AuroraWave3D } from './charts/AuroraWave3D';
+export type { AuroraWave3DProps } from './charts/AuroraWave3D';
+export {
+  resolveAuroraPalette,
+  resolveAuroraQuality,
+  computeAuroraWaveHeight,
+} from './core/aurora-wave';
+export type {
+  AuroraPalette,
+  AuroraQuality,
+  AuroraThemeMode,
+  AuroraPerformance,
+} from './core/aurora-wave';
 export {
   DandelionField,
   initDandelion,

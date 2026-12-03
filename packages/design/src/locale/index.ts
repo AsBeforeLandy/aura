@@ -132,6 +132,29 @@ export interface AuraLocale {
     statusAriaLabel: ResultLocaleMap;
     titles: ResultLocaleMap;
   };
+  /** Table 数据表格文案 */
+  Table: {
+    emptyText: string;
+    sortAscAriaLabel: string;
+    sortDescAriaLabel: string;
+    cancelSortAriaLabel: string;
+    selectAllAriaLabel: string;
+    selectRowAriaLabel: string;
+  };
+  /** DatePicker 日期选择器文案 */
+  DatePicker: {
+    placeholder: string;
+    today: string;
+    clear: string;
+    panelAriaLabel: string;
+    prevYearAriaLabel: string;
+    nextYearAriaLabel: string;
+    prevMonthAriaLabel: string;
+    nextMonthAriaLabel: string;
+    weekdays: string[];
+    months: string[];
+    yearFormat: string;
+  };
 }
 
 /** 支持局部覆写的语言包类型 */
@@ -168,6 +191,10 @@ export interface DeepPartialLocale {
     statusAriaLabel?: Partial<ResultLocaleMap>;
     titles?: Partial<ResultLocaleMap>;
   };
+  /** Table 文案局部覆盖 */
+  Table?: Partial<AuraLocale['Table']>;
+  /** DatePicker 文案局部覆盖 */
+  DatePicker?: Partial<AuraLocale['DatePicker']>;
 }
 
 /** LocaleProvider 组件属性 */
@@ -283,6 +310,40 @@ export const zhCN: AuraLocale = {
       '500': '抱歉，服务器出错了',
     },
   },
+  Table: {
+    emptyText: '暂无数据',
+    sortAscAriaLabel: '点击升序排序',
+    sortDescAriaLabel: '点击降序排序',
+    cancelSortAriaLabel: '点击取消排序',
+    selectAllAriaLabel: '全选所有行',
+    selectRowAriaLabel: '选择第 {index} 行',
+  },
+  DatePicker: {
+    placeholder: '请选择日期',
+    today: '今天',
+    clear: '清除日期',
+    panelAriaLabel: '选择日期',
+    prevYearAriaLabel: '上一年',
+    nextYearAriaLabel: '下一年',
+    prevMonthAriaLabel: '上一月',
+    nextMonthAriaLabel: '下一月',
+    weekdays: ['日', '一', '二', '三', '四', '五', '六'],
+    months: [
+      '1月',
+      '2月',
+      '3月',
+      '4月',
+      '5月',
+      '6月',
+      '7月',
+      '8月',
+      '9月',
+      '10月',
+      '11月',
+      '12月',
+    ],
+    yearFormat: '{year}年',
+  },
 };
 
 /** 英文语言包 */
@@ -390,6 +451,40 @@ export const enUS: AuraLocale = {
       '500': 'Sorry, something went wrong',
     },
   },
+  Table: {
+    emptyText: 'No Data',
+    sortAscAriaLabel: 'Sort ascending',
+    sortDescAriaLabel: 'Sort descending',
+    cancelSortAriaLabel: 'Cancel sorting',
+    selectAllAriaLabel: 'Select all rows',
+    selectRowAriaLabel: 'Select row {index}',
+  },
+  DatePicker: {
+    placeholder: 'Select date',
+    today: 'Today',
+    clear: 'Clear date',
+    panelAriaLabel: 'Select date',
+    prevYearAriaLabel: 'Previous year',
+    nextYearAriaLabel: 'Next year',
+    prevMonthAriaLabel: 'Previous month',
+    nextMonthAriaLabel: 'Next month',
+    weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+    months: [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
+    yearFormat: '{year}',
+  },
 };
 
 /** 替换语言包模板中的 `{key}` 占位符 */
@@ -460,6 +555,10 @@ function mergeLocale(
             : base.result.titles,
         }
       : base.result,
+    Table: override.Table ? { ...base.Table, ...override.Table } : base.Table,
+    DatePicker: override.DatePicker
+      ? { ...base.DatePicker, ...override.DatePicker }
+      : base.DatePicker,
   };
 }
 

@@ -7,7 +7,32 @@ export interface XAdapterToolCallDelta {
   id?: string;
   name?: string;
   argumentsDelta?: string;
+  /** 截至当前分片已累积的参数 JSON 字符串 */
+  arguments?: string;
 }
+
+/** 经流式适配器归并后的工具调用事件（保证 id / name / arguments 均为字符串） */
+export interface XAdapterResolvedToolCall extends XAdapterToolCallDelta {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+/** 面向 Agent 运行时的工具调用增量事件 */
+export interface AgentToolCallDelta {
+  type: 'tool-call';
+  index?: number;
+  id: string;
+  name: string;
+  argsDelta?: string;
+  arguments?: Record<string, unknown> | string;
+}
+
+/** 面向 Agent 运行时的标准化流式事件 */
+export type AgentStreamEvent =
+  | { type: 'text'; delta: string }
+  | { type: 'reasoning'; delta: string }
+  | AgentToolCallDelta;
 
 /** 适配器解析出的标准化增量块 */
 export interface XChatAdapterChunk {
@@ -47,8 +72,8 @@ export interface BaseAdapterOptions {
   onChunk?: (chunk: XChatAdapterChunk) => void;
   /** 推理增量回调（第二个参数为已累积全文） */
   onReasoning?: (delta: string, accumulated: string) => void;
-  /** 工具调用增量回调 */
-  onToolCall?: (toolCall: XAdapterToolCallDelta, raw?: unknown) => void;
+  /** 工具调用增量回调（已自动按分片归并 id / name / arguments） */
+  onToolCall?: (toolCall: XAdapterResolvedToolCall, raw?: unknown) => void;
 }
 
 /** OpenAI 流式适配器配置项 */
@@ -91,10 +116,46 @@ const parseJson = (raw: string): unknown => {
   }
 };
 
-/** 解析 OpenAI SSE 事件帧（同时兼容 Chat Completions 与 Responses API） */
-export function parseOpenAIStreamEvent(
-  chunk: XStreamChunk,
-): XChatAdapterChunk[] {
+const parseJsonObject = (raw: string): Record<string, unknown> | undefined => {
+  const parsed = parseJson(raw);
+  return isRec(parsed) ? parsed : undefined;
+};
+
+/** 将标准适配器增量块转换为 AgentStreamEvent 列表 */
+function toAgentStreamEvents(chunks: XChatAdapterChunk[]): AgentStreamEvent[] {
+  const events: AgentStreamEvent[] = [];
+  for (const chunk of chunks) {
+    if (chunk.type === 'text' && chunk.text) {
+      events.push({ type: 'text', delta: chunk.text });
+    } else if (chunk.type === 'reasoning' && chunk.text) {
+      events.push({ type: 'reasoning', delta: chunk.text });
+    } else if (chunk.type === 'tool_call' && chunk.toolCall) {
+      const tc = chunk.toolCall;
+      const item: AgentToolCallDelta = {
+        type: 'tool-call',
+        ...(tc.index !== undefined ? { index: tc.index } : {}),
+        id: tc.id ?? (tc.index !== undefined ? String(tc.index) : ''),
+        name: tc.name ?? '',
+      };
+      if (tc.argumentsDelta !== undefined) {
+        item.argsDelta = tc.argumentsDelta;
+        const parsedArgs = parseJsonObject(tc.argumentsDelta);
+        if (parsedArgs) item.arguments = parsedArgs;
+      } else if (
+        isRec(chunk.raw) &&
+        isRec(chunk.raw.content_block) &&
+        isRec(chunk.raw.content_block.input) &&
+        Object.keys(chunk.raw.content_block.input).length > 0
+      ) {
+        item.arguments = chunk.raw.content_block.input;
+      }
+      events.push(item);
+    }
+  }
+  return events;
+}
+
+function parseOpenAIChunk(chunk: XStreamChunk): XChatAdapterChunk[] {
   const data = chunk.data.trim();
   if (!data) return [];
   if (data === '[DONE]') return [{ type: 'done', raw: '[DONE]' }];
@@ -204,10 +265,23 @@ export function parseOpenAIStreamEvent(
   return out;
 }
 
-/** 解析 Anthropic Messages SSE 事件帧 */
-export function parseAnthropicStreamEvent(
+/** 解析 OpenAI SSE 事件帧（同时兼容 Chat Completions 与 Responses API，支持 XStreamChunk 或原始 data 字符串） */
+export function parseOpenAIStreamEvent(
   chunk: XStreamChunk,
-): XChatAdapterChunk[] {
+): XChatAdapterChunk[];
+export function parseOpenAIStreamEvent(data: string): AgentStreamEvent[];
+export function parseOpenAIStreamEvent(
+  chunkOrData: XStreamChunk | string,
+): XChatAdapterChunk[] | AgentStreamEvent[] {
+  if (typeof chunkOrData === 'string') {
+    return toAgentStreamEvents(
+      parseOpenAIChunk({ event: 'message', data: chunkOrData }),
+    );
+  }
+  return parseOpenAIChunk(chunkOrData);
+}
+
+function parseAnthropicChunk(chunk: XStreamChunk): XChatAdapterChunk[] {
   const data = chunk.data.trim();
   if (!data) return [];
   const p = parseJson(data);
@@ -266,6 +340,26 @@ export function parseAnthropicStreamEvent(
     }
   }
   return [];
+}
+
+/** 解析 Anthropic Messages SSE 事件帧（支持 XStreamChunk 或 (event, data) 双字符串参数） */
+export function parseAnthropicStreamEvent(
+  chunk: XStreamChunk,
+): XChatAdapterChunk[];
+export function parseAnthropicStreamEvent(
+  event: string,
+  data: string,
+): AgentStreamEvent[];
+export function parseAnthropicStreamEvent(
+  chunkOrEvent: XStreamChunk | string,
+  data?: string,
+): XChatAdapterChunk[] | AgentStreamEvent[] {
+  if (typeof chunkOrEvent === 'string') {
+    return toAgentStreamEvents(
+      parseAnthropicChunk({ event: chunkOrEvent, data: data ?? '' }),
+    );
+  }
+  return parseAnthropicChunk(chunkOrEvent);
 }
 
 /** 解析 Vercel AI SDK Data Stream 单行帧 */
@@ -494,6 +588,41 @@ function makeAdapter(
     let accText = '';
     let accReasoning = '';
     let doneSent = false;
+    const toolSlots = new Map<
+      string,
+      { id: string; name: string; arguments: string }
+    >();
+    const toolAlias = new Map<string, string>();
+
+    const mergeToolCall = (
+      tc: XAdapterToolCallDelta,
+      raw: unknown,
+    ): XAdapterResolvedToolCall => {
+      const rawKey =
+        tc.index !== undefined
+          ? `idx:${tc.index}`
+          : tc.id
+            ? (toolAlias.get(tc.id) ?? `id:${tc.id}`)
+            : 'default';
+      let slot = toolSlots.get(rawKey);
+      if (!slot) {
+        slot = { id: tc.id ?? '', name: tc.name ?? '', arguments: '' };
+        toolSlots.set(rawKey, slot);
+      }
+      if (tc.id) slot.id = tc.id;
+      if (tc.name) slot.name = tc.name;
+      if (tc.argumentsDelta) slot.arguments += tc.argumentsDelta;
+      if (isRec(raw) && isRec(raw.item)) {
+        const itemId = str(raw.item.id);
+        if (itemId) toolAlias.set(itemId, rawKey);
+      }
+      return {
+        ...tc,
+        id: slot.id,
+        name: slot.name,
+        arguments: slot.arguments,
+      };
+    };
 
     await consume(res, ctx.signal, (chunk) => {
       checkAbort(ctx.signal);
@@ -515,7 +644,8 @@ function makeAdapter(
         accReasoning += chunk.text;
         options.onReasoning?.(chunk.text, accReasoning);
       } else if (chunk.type === 'tool_call' && chunk.toolCall) {
-        options.onToolCall?.(chunk.toolCall, chunk.raw);
+        const resolved = mergeToolCall(chunk.toolCall, chunk.raw);
+        options.onToolCall?.(resolved, chunk.raw);
       }
       options.onChunk?.(chunk);
     });
@@ -561,8 +691,7 @@ export function createOpenAIAdapter(
         ...options.body,
       };
     },
-    (res, signal, emit) =>
-      consumeSSE(res, signal, parseOpenAIStreamEvent, emit),
+    (res, signal, emit) => consumeSSE(res, signal, parseOpenAIChunk, emit),
   );
 }
 
@@ -599,8 +728,7 @@ export function createAnthropicAdapter(
         ...options.body,
       };
     },
-    (res, signal, emit) =>
-      consumeSSE(res, signal, parseAnthropicStreamEvent, emit),
+    (res, signal, emit) => consumeSSE(res, signal, parseAnthropicChunk, emit),
   );
 }
 

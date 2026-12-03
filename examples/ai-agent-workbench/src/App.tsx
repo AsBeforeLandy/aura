@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
@@ -25,21 +19,18 @@ import {
   MarkdownContent,
   Sender,
   ToolCallCard,
+  useAgent,
   XProvider,
 } from '@aura-react-comp/x';
 import type {
+  AgentMessage,
+  AgentStatus,
+  AgentToolCallRecord,
+  AgentToolDefinition,
   ArtifactType,
   BubbleListItem,
-  ToolCallStatus,
 } from '@aura-react-comp/x';
 import { DandelionField } from '@aura-react-comp/charts-3d';
-
-interface ChatRecord {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  loading?: boolean;
-}
 
 interface ArtifactOption {
   key: 'css' | 'html';
@@ -59,15 +50,17 @@ const PALETTES: readonly { value: ThemePalette; label: string }[] = [
   { value: 'sunset', label: 'Sunset' },
 ];
 
-const INITIAL_MESSAGES: readonly ChatRecord[] = [
+const INITIAL_AGENT_MESSAGES: AgentMessage[] = [
   {
     id: 'msg-1',
     role: 'user',
+    status: 'done',
     content: '帮我检查当前双轴主题令牌，并生成一份可直接落地的主题覆盖方案。',
   },
   {
     id: 'msg-2',
     role: 'assistant',
+    status: 'streaming',
     content: `已完成当前工作区的 Aura 令牌扫描，建议按以下结构接入：
 
 1. 外层依次包裹 \`ThemeProvider\`、\`LocaleProvider\` 与 \`XProvider\`；
@@ -76,10 +69,42 @@ const INITIAL_MESSAGES: readonly ChatRecord[] = [
 
 \`\`\`tsx
 import { ThemeProvider, LocaleProvider, zhCN } from '@aura-react-comp/design';
-import { XProvider } from '@aura-react-comp/x';
+import { XProvider, useAgent } from '@aura-react-comp/x';
 \`\`\``,
+    toolCalls: [
+      {
+        id: 'init-write-tokens',
+        name: 'write_theme_tokens',
+        status: 'awaiting-approval',
+        arguments: {
+          mode: 'light',
+          palette: 'violet',
+          target: 'src/styles/aura-theme-light-violet.css',
+          tokens: ['--aura-primary-700', '--aura-radius-md', '--aura-x-accent'],
+        },
+      },
+    ],
   },
 ];
+
+function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) {
+    return Promise.reject(
+      signal.reason ?? new DOMException('Aborted', 'AbortError'),
+    );
+  }
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 function buildThemeCssArtifact(mode: ThemeMode, palette: ThemePalette): string {
   const accentMap: Record<ThemePalette, { light: string; dark: string }> = {
@@ -127,6 +152,14 @@ function buildHtmlPreviewArtifact(
 </html>`;
 }
 
+function formatAgentStatus(status: AgentStatus, isZh: boolean): string {
+  if (status === 'running') return isZh ? '推理执行中' : 'Running';
+  if (status === 'awaiting-approval')
+    return isZh ? '等待审批' : 'Awaiting Approval';
+  if (status === 'error') return isZh ? '运行异常' : 'Error';
+  return isZh ? '空闲就绪' : 'Idle';
+}
+
 interface WorkbenchInnerProps {
   mode: ThemeMode;
   palette: ThemePalette;
@@ -147,33 +180,157 @@ const WorkbenchInner: React.FC<WorkbenchInnerProps> = ({
   const auraLocale = useLocale();
   const isZh = auraLocale.locale === 'zh-CN';
 
-  const [messages, setMessages] = useState<ChatRecord[]>(() => [
-    ...INITIAL_MESSAGES,
-  ]);
   const [inputValue, setInputValue] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const [toolStatus, setToolStatus] =
-    useState<ToolCallStatus>('awaiting-approval');
-  const [toolResult, setToolResult] = useState<unknown>(undefined);
-  const [toolError, setToolError] = useState<string | undefined>(undefined);
-  const [toolDuration, setToolDuration] = useState<number | undefined>(
-    undefined,
-  );
-
   const [artifactKey, setArtifactKey] = useState<'css' | 'html'>('css');
   const [showAmbient, setShowAmbient] = useState(false);
   const [gustSignal, setGustSignal] = useState(0);
 
-  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toolTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tools = useMemo<AgentToolDefinition[]>(
+    () => [
+      {
+        name: 'scan_theme_tokens',
+        description: '只读扫描当前双轴主题令牌（自动执行）',
+        execute: async (args, { signal }) => {
+          await abortableDelay(360, signal);
+          return {
+            mode: String(args.mode ?? mode),
+            palette: String(args.palette ?? palette),
+            tokenCount: 42,
+            status: 'ready',
+          };
+        },
+      },
+      {
+        name: 'write_theme_tokens',
+        description: '写入自定义主题覆写令牌文件（需人工审批）',
+        requiresApproval: true,
+        execute: async (args, { signal }) => {
+          await abortableDelay(520, signal);
+          const targetMode = String(args.mode ?? mode);
+          const targetPalette = String(args.palette ?? palette);
+          return {
+            written: true,
+            file: String(
+              args.target ?? `aura-theme-${targetMode}-${targetPalette}.css`,
+            ),
+            mode: targetMode,
+            palette: targetPalette,
+            locale: auraLocale.locale,
+          };
+        },
+      },
+    ],
+    [auraLocale.locale, mode, palette],
+  );
 
-  useEffect(() => {
-    return () => {
-      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
-      if (toolTimerRef.current) clearTimeout(toolTimerRef.current);
-    };
-  }, []);
+  const {
+    messages,
+    status,
+    loading,
+    pendingApprovals,
+    send,
+    approveToolCall,
+    rejectToolCall,
+    stop,
+    reset,
+  } = useAgent({
+    tools,
+    maxSteps: 6,
+    initialMessages: INITIAL_AGENT_MESSAGES,
+    onModelStep: async ({
+      messages: history,
+      step,
+      signal,
+      emitReasoning,
+      emitText,
+      emitToolCall,
+    }) => {
+      const lastUser = [...history].reverse().find((m) => m.role === 'user');
+      const lastAssistant = history[history.length - 1];
+      const existingCalls = lastAssistant?.toolCalls ?? [];
+      const userPrompt = lastUser?.content ?? '';
+
+      // 场景 A：初始消息审批完成后的自动续跑（仅有 write_theme_tokens 记录）
+      if (
+        existingCalls.length === 1 &&
+        existingCalls[0]?.id === 'init-write-tokens'
+      ) {
+        const initCall = existingCalls[0];
+        await abortableDelay(240, signal);
+        if (initCall.status === 'success') {
+          emitText(
+            isZh
+              ? `\n\n> 已通过审批并写入 \`aura-theme-${mode}-${palette}.css\`，可在右侧 **ArtifactPanel** 查看与下载。`
+              : `\n\n> Approved and wrote \`aura-theme-${mode}-${palette}.css\`. Inspect or download it in **ArtifactPanel**.`,
+          );
+        } else {
+          emitText(
+            isZh
+              ? `\n\n> 已记录拒绝原因（${initCall.error ?? '未执行'}），保持本地主题文件不变。`
+              : `\n\n> Rejection recorded (${initCall.error ?? 'skipped'}). Local theme files were not modified.`,
+          );
+        }
+        return;
+      }
+
+      // 场景 B：用户发起的新对话，走完整多步工具闭环
+      if (step === 1) {
+        emitReasoning(
+          isZh
+            ? `分析请求“${userPrompt}”，先自动扫描 ${mode} × ${palette} 主题令牌。`
+            : `Analyzing "${userPrompt}" and scanning ${mode} × ${palette} tokens.`,
+        );
+        await abortableDelay(260, signal);
+        emitToolCall({
+          name: 'scan_theme_tokens',
+          arguments: { mode, palette, locale: auraLocale.locale },
+        });
+        return;
+      }
+
+      if (step === 2) {
+        await abortableDelay(280, signal);
+        const target = `src/styles/aura-theme-${mode}-${palette}.css`;
+        emitText(
+          isZh
+            ? `已收到你的请求：**“${userPrompt}”**，并完成 \`${mode} × ${palette}\` 令牌扫描。\n\n如需落地覆盖文件，请审批下方 \`write_theme_tokens\` 工具调用：`
+            : `Received **"${userPrompt}"** and scanned \`${mode} × ${palette}\` tokens.\n\nPlease approve the pending \`write_theme_tokens\` tool call below:`,
+        );
+        emitToolCall({
+          name: 'write_theme_tokens',
+          arguments: {
+            mode,
+            palette,
+            target,
+            tokens: [
+              '--aura-primary-700',
+              '--aura-radius-md',
+              '--aura-x-accent',
+            ],
+          },
+        });
+        return;
+      }
+
+      const writeCall = [...existingCalls]
+        .reverse()
+        .find((item) => item.name === 'write_theme_tokens');
+      await abortableDelay(220, signal);
+      if (writeCall?.status === 'success') {
+        emitText(
+          isZh
+            ? `\n\n✅ 审批通过，主题覆写文件已写入，右侧 **ArtifactPanel** 已同步当前 \`${mode} × ${palette}\` 预览。`
+            : `\n\n✅ Approved and written. Check **ArtifactPanel** for the \`${mode} × ${palette}\` output.`,
+        );
+      } else {
+        emitText(
+          isZh
+            ? `\n\nℹ️ 工具写入已取消（${writeCall?.error ?? '用户拒绝'}），仅保留只读预览。`
+            : `\n\nℹ️ Write cancelled (${writeCall?.error ?? 'rejected by user'}). Keeping read-only preview.`,
+        );
+      }
+    },
+  });
 
   const artifacts = useMemo<readonly ArtifactOption[]>(
     () => [
@@ -208,112 +365,33 @@ const WorkbenchInner: React.FC<WorkbenchInnerProps> = ({
 
   const handleSubmit = useCallback(
     (content: string) => {
-      const userId = `u-${Date.now()}`;
-      const assistantId = `a-${Date.now() + 1}`;
-
       setInputValue('');
-      setSending(true);
-      setMessages((prev) => [
-        ...prev,
-        { id: userId, role: 'user', content },
-        { id: assistantId, role: 'assistant', content: '', loading: true },
-      ]);
-
-      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
-      replyTimerRef.current = setTimeout(() => {
-        const replyMarkdown = isZh
-          ? `已收到你的请求：**“${content}”**。
-
-当前运行在 \`${mode} × ${palette}\` 主题与 \`${auraLocale.locale}\` 语言环境，你可以：
-
-- 点击下方 **ToolCallCard** 完成工具调用审批；
-- 在右侧 **ArtifactPanel** 切换查看 CSS 源码或 HTML 沙箱预览。`
-          : `Received your prompt: **"${content}"**.
-
-Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. You can approve the pending **ToolCallCard** below or inspect the generated code in **ArtifactPanel**.`;
-
-        setMessages((prev) =>
-          prev.map((item) =>
-            item.id === assistantId
-              ? { ...item, content: replyMarkdown, loading: false }
-              : item,
-          ),
-        );
-        setSending(false);
-        replyTimerRef.current = null;
-      }, 650);
+      send(content);
     },
-    [auraLocale.locale, isZh, mode, palette],
+    [send],
   );
 
-  const handleCancelSend = useCallback(() => {
-    if (replyTimerRef.current) {
-      clearTimeout(replyTimerRef.current);
-      replyTimerRef.current = null;
+  const allToolCalls = useMemo<AgentToolCallRecord[]>(() => {
+    const list: AgentToolCallRecord[] = [];
+    for (const msg of messages) {
+      if (msg.toolCalls) list.push(...msg.toolCalls);
     }
-    setSending(false);
-    setMessages((prev) =>
-      prev.map((item) =>
-        item.loading
-          ? {
-              ...item,
-              loading: false,
-              content: isZh
-                ? '_已手动中断本次生成。_'
-                : '_Generation stopped by user._',
-            }
-          : item,
-      ),
-    );
-  }, [isZh]);
-
-  const handleApproveTool = useCallback(() => {
-    setToolStatus('running');
-    setToolError(undefined);
-    if (toolTimerRef.current) clearTimeout(toolTimerRef.current);
-    toolTimerRef.current = setTimeout(() => {
-      setToolStatus('success');
-      setToolDuration(428);
-      setToolResult({
-        written: true,
-        file: `aura-theme-${mode}-${palette}.css`,
-        mode,
-        palette,
-        locale: auraLocale.locale,
-      });
-      toolTimerRef.current = null;
-    }, 600);
-  }, [auraLocale.locale, mode, palette]);
-
-  const handleRejectTool = useCallback(() => {
-    if (toolTimerRef.current) {
-      clearTimeout(toolTimerRef.current);
-      toolTimerRef.current = null;
-    }
-    setToolStatus('error');
-    setToolResult(undefined);
-    setToolDuration(undefined);
-    setToolError(
-      isZh
-        ? '操作已被审批人拒绝：未写入本地主题令牌文件。'
-        : 'Rejected by reviewer: theme token file was not written.',
-    );
-  }, [isZh]);
-
-  const handleResetTool = useCallback(() => {
-    setToolStatus('awaiting-approval');
-    setToolResult(undefined);
-    setToolError(undefined);
-    setToolDuration(undefined);
-  }, []);
+    return list;
+  }, [messages]);
 
   const bubbleItems = useMemo<BubbleListItem[]>(
     () =>
       messages.map((item) => ({
         key: item.id,
         role: item.role,
-        content: item.content,
-        loading: item.loading,
+        content:
+          item.content ||
+          (item.status === 'loading'
+            ? isZh
+              ? '正在分析并调用工具…'
+              : 'Analyzing and running tools…'
+            : ''),
+        loading: item.status === 'loading',
         header:
           item.role === 'user' ? (isZh ? '开发者' : 'Developer') : 'Aura Agent',
         contentRender:
@@ -363,13 +441,28 @@ Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. 
                     {mode} × {palette}
                   </Tag>
                   <Badge
-                    status="processing"
+                    status={
+                      status === 'running'
+                        ? 'processing'
+                        : status === 'awaiting-approval'
+                          ? 'warning'
+                          : status === 'error'
+                            ? 'error'
+                            : 'success'
+                    }
                     text={
                       isZh
-                        ? `语言：${auraLocale.locale}`
-                        : `Locale: ${auraLocale.locale}`
+                        ? `Agent：${formatAgentStatus(status, true)}`
+                        : `Agent: ${formatAgentStatus(status, false)}`
                     }
                   />
+                  {pendingApprovals.length > 0 ? (
+                    <Tag variant="warning" size="sm">
+                      {isZh
+                        ? `待审批 ${pendingApprovals.length}`
+                        : `Pending ${pendingApprovals.length}`}
+                    </Tag>
+                  ) : null}
                 </Flex>
 
                 <Flex align="center" gap="sm" wrap="wrap">
@@ -445,7 +538,7 @@ Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. 
             </Card.Body>
           </Card>
 
-          {/* 主工作区：左侧对话流 + MCP 工具审批，右侧 Artifact 预览 */}
+          {/* 主工作区：左侧 useAgent 对话流 + 工具审批，右侧 Artifact 预览 */}
           <div className="workbench-grid">
             <Flex direction="column" gap="md">
               <Card variant="outlined" size="md">
@@ -458,9 +551,14 @@ Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. 
                     <Card.Title>
                       {isZh ? '对话与工具调用审批' : 'Conversation & Tool Call'}
                     </Card.Title>
-                    <Tag variant="info" size="sm">
-                      @aura-react-comp/x
-                    </Tag>
+                    <Flex align="center" gap="sm">
+                      <Tag variant="info" size="sm">
+                        useAgent · @aura-react-comp/x
+                      </Tag>
+                      <Button size="sm" variant="link" onClick={reset}>
+                        {isZh ? '重置会话' : 'Reset'}
+                      </Button>
+                    </Flex>
                   </Flex>
                 </Card.Header>
                 <Card.Body>
@@ -468,57 +566,62 @@ Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. 
                     <Bubble.List
                       items={bubbleItems}
                       autoScroll
-                      style={{ maxHeight: '340px', overflowY: 'auto' }}
+                      style={{ maxHeight: '320px', overflowY: 'auto' }}
                     />
 
-                    <ToolCallCard
-                      name="write_theme_tokens"
-                      title={
-                        isZh
-                          ? '写入双轴主题覆写令牌'
-                          : 'Write Dual-Axis Theme Tokens'
-                      }
-                      status={toolStatus}
-                      defaultExpanded
-                      duration={toolDuration}
-                      args={{
-                        mode,
-                        palette,
-                        target: `src/styles/aura-theme-${mode}-${palette}.css`,
-                        tokens: [
-                          '--aura-primary-700',
-                          '--aura-radius-md',
-                          '--aura-x-accent',
-                        ],
-                      }}
-                      result={toolResult}
-                      error={toolError}
-                      approveText={isZh ? '允许执行' : auraLocale.common.okText}
-                      rejectText={isZh ? '拒绝' : auraLocale.common.cancelText}
-                      onApprove={handleApproveTool}
-                      onReject={handleRejectTool}
-                      extra={
-                        toolStatus !== 'awaiting-approval' ? (
-                          <Button
-                            size="sm"
-                            variant="link"
-                            onClick={handleResetTool}
-                          >
-                            {isZh ? '重置审批' : 'Reset'}
-                          </Button>
-                        ) : undefined
-                      }
-                    />
+                    {allToolCalls.map((call) => (
+                      <ToolCallCard
+                        key={call.id}
+                        name={call.name}
+                        title={
+                          call.name === 'write_theme_tokens'
+                            ? isZh
+                              ? '写入双轴主题覆写令牌'
+                              : 'Write Dual-Axis Theme Tokens'
+                            : isZh
+                              ? '扫描双轴主题令牌'
+                              : 'Scan Dual-Axis Theme Tokens'
+                        }
+                        status={call.status}
+                        defaultExpanded={call.status === 'awaiting-approval'}
+                        duration={call.duration}
+                        args={call.arguments}
+                        result={call.result}
+                        error={call.error}
+                        approveText={
+                          isZh ? '允许执行' : auraLocale.common.okText
+                        }
+                        rejectText={
+                          isZh ? '拒绝' : auraLocale.common.cancelText
+                        }
+                        onApprove={
+                          call.status === 'awaiting-approval'
+                            ? () => void approveToolCall(call.id)
+                            : undefined
+                        }
+                        onReject={
+                          call.status === 'awaiting-approval'
+                            ? () =>
+                                rejectToolCall(
+                                  call.id,
+                                  isZh
+                                    ? '操作已被审批人拒绝：未写入本地主题令牌文件。'
+                                    : 'Rejected by reviewer: theme token file was not written.',
+                                )
+                            : undefined
+                        }
+                      />
+                    ))}
 
                     <Sender
                       value={inputValue}
                       onChange={setInputValue}
                       onSubmit={handleSubmit}
-                      onCancel={handleCancelSend}
-                      loading={sending}
+                      onCancel={stop}
+                      loading={loading}
                       placeholder={
                         isZh
-                          ? '输入指令体验 Aura AI 工作台，Enter 发送，Shift + Enter 换行'
+                          ? '输入指令体验 useAgent 多步工具与审批闭环，Enter 发送'
                           : 'Ask Aura Agent anything. Press Enter to send.'
                       }
                       footer={
@@ -529,8 +632,8 @@ Active theme is \`${mode} × ${palette}\` with locale \`${auraLocale.locale}\`. 
                           }}
                         >
                           {isZh
-                            ? '全部组件均消费 var(--aura-*) 令牌 · skipLibCheck: false 严格校验'
-                            : 'Powered by var(--aura-*) tokens · verified with skipLibCheck: false'}
+                            ? '由 useAgent 真实驱动 · 消费 var(--aura-*) 令牌 · skipLibCheck: false 严格校验'
+                            : 'Driven by useAgent · var(--aura-*) tokens · verified with skipLibCheck: false'}
                         </span>
                       }
                     />

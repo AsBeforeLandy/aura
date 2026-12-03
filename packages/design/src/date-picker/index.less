@@ -1,0 +1,367 @@
+/* ===== DatePicker 日期选择器样式 ===== */
+
+.aura-date-picker {
+  position: relative;
+  display: inline-block;
+  width: 220px;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+
+  &-input-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    transition:
+      border-color var(--aura-duration-normal) var(--aura-easing),
+      box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+    &:hover {
+      border-color: var(--aura-primary-400);
+    }
+
+    &:focus-within {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-open {
+    .aura-date-picker-input-wrap {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+    padding: 0 var(--aura-spacing-2) 0 var(--aura-spacing-3);
+
+    &::placeholder {
+      color: var(--aura-text-tertiary);
+    }
+  }
+
+  &-suffix {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    padding-right: var(--aura-spacing-2);
+    flex-shrink: 0;
+    color: var(--aura-text-secondary);
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--aura-text-secondary);
+  }
+
+  &-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-full);
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    font-size: var(--aura-font-size-sm);
+
+    .aura-date-picker-input-wrap {
+      height: 28px;
+      border-radius: var(--aura-radius-sm);
+    }
+
+    .aura-date-picker-input {
+      padding: 0 var(--aura-spacing-2);
+    }
+  }
+
+  &-md {
+    font-size: var(--aura-font-size-md);
+
+    .aura-date-picker-input-wrap {
+      height: 36px;
+    }
+  }
+
+  &-lg {
+    font-size: var(--aura-font-size-lg);
+
+    .aura-date-picker-input-wrap {
+      height: 44px;
+      border-radius: var(--aura-radius-lg);
+    }
+
+    .aura-date-picker-input {
+      padding: 0 var(--aura-spacing-2) 0 var(--aura-spacing-4);
+    }
+  }
+
+  // ===== 校验状态 =====
+  &-error {
+    .aura-date-picker-input-wrap {
+      border-color: var(--aura-error);
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-error);
+        box-shadow: 0 0 0 2px var(--aura-error-light);
+      }
+    }
+  }
+
+  &-warning {
+    .aura-date-picker-input-wrap {
+      border-color: var(--aura-warning);
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-warning);
+        box-shadow: 0 0 0 2px var(--aura-warning-light);
+      }
+    }
+  }
+
+  // ===== 禁用 =====
+  &-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    .aura-date-picker-input-wrap {
+      background: var(--aura-bg-secondary);
+      cursor: not-allowed;
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-border);
+        box-shadow: none;
+      }
+    }
+
+    .aura-date-picker-input {
+      cursor: not-allowed;
+    }
+  }
+
+  // ===== 日历弹出面板 =====
+  &-panel {
+    position: absolute;
+    top: calc(100% + var(--aura-spacing-1));
+    left: 0;
+    z-index: 1050;
+    width: 280px;
+    box-sizing: border-box;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    box-shadow: var(--aura-shadow-lg);
+    color: var(--aura-text);
+    overflow: hidden;
+  }
+
+  &-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    border-bottom: 1px solid var(--aura-border);
+    background: var(--aura-bg-secondary);
+  }
+
+  &-header-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+  }
+
+  &-header-title {
+    font-size: var(--aura-font-size-md);
+    font-weight: 600;
+    color: var(--aura-text);
+    user-select: none;
+  }
+
+  &-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: var(--aura-text-secondary);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-primary-600);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+  }
+
+  &-body {
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  }
+
+  &-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: var(--aura-spacing-1);
+  }
+
+  &-weekday {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    font-size: var(--aura-font-size-xs);
+    font-weight: 500;
+    color: var(--aura-text-secondary);
+    user-select: none;
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  &-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: var(--aura-text);
+    font-family: inherit;
+    font-size: var(--aura-font-size-sm);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing),
+      border-color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      background: var(--aura-bg-tertiary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+
+    &-other-month {
+      color: var(--aura-text-tertiary);
+    }
+
+    &-today {
+      border-color: var(--aura-primary-500);
+      color: var(--aura-primary-600);
+      font-weight: 600;
+    }
+
+    &-selected,
+    &-selected:hover:not(:disabled) {
+      background: var(--aura-primary-600);
+      border-color: var(--aura-primary-600);
+      color: var(--aura-text-inverse);
+      font-weight: 600;
+    }
+
+    &-disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      background: var(--aura-bg-secondary);
+      color: var(--aura-text-tertiary);
+    }
+  }
+
+  &-footer {
+    display: flex;
+    justify-content: center;
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    border-top: 1px solid var(--aura-border);
+  }
+
+  &-today-btn {
+    padding: var(--aura-spacing-1) var(--aura-spacing-3);
+    border: none;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: var(--aura-primary-600);
+    font-family: inherit;
+    font-size: var(--aura-font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      background: var(--aura-primary-50);
+      color: var(--aura-primary-700);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      color: var(--aura-text-tertiary);
+    }
+  }
+}

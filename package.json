@@ -70,9 +70,9 @@
       "limit": "36 kB"
     },
     {
-      "name": "x (全量 esm，23 项含主流 AI SDK 适配器)",
+      "name": "x (全量 esm，24 项含 useAgent 与主流 AI SDK 适配器)",
       "path": "packages/x/esm/**/*.js",
-      "limit": "46 kB"
+      "limit": "50 kB"
     },
     {
       "name": "motion (全量 esm)",
@@ -90,9 +90,9 @@
       "limit": "12 kB"
     },
     {
-      "name": "charts-3d (全量 esm，不含 three，13 项含 Tooltip3D 与视角控件)",
+      "name": "charts-3d (全量 esm，不含 three，14 项含 AuroraWave3D 与离屏降帧)",
       "path": "packages/charts-3d/esm/**/*.js",
-      "limit": "84 kB"
+      "limit": "88 kB"
     }
   ],
   "keywords": [

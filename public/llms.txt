@@ -46,6 +46,8 @@ npm install @aura-react-comp/design
 - Progress: 进度条 (line/circle/dashboard, normal/active/success/exception, format)
 - Segmented: 分段控制器 (options, 受控/非受控, size/block/disabled, radiogroup 键盘导航)
 - InputNumber: 数字输入框 (min/max/step/precision 浮点安全, formatter/parser, controls/keyboard, spinbutton 无障碍)
+- Table: 轻量零 antd 数据表格 (columns/dataSource/sorter/rowSelection 全选半选/Pagination 集成/Empty 空态/Spin 加载/bordered/striped/sticky)
+- DatePicker: 轻量零第三方日期库选择器 (Date/string 受控与非受控, 42 格月历, minDate/maxDate/disabledDate, allowClear, 中英 i18n)
 - ConfigProvider / useConfig: 统一全局配置容器（整合 ThemeProvider + LocaleProvider + 全局 componentSize）
 - ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，兼容 data-theme="dark"）
 - LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量存量组件已接入)
@@ -110,7 +112,8 @@ npm install @aura-react-comp/design
   permission / requestPermission / open / close，受操作系统通知权限管控，非页面内消息条）
 - useXStream: 流式传输 Hook（SSE 与纯文本增量两种模式，abort 生命周期，
   解析器 parseSSEStream 可独立使用；`data: [DONE]` 哨兵由消费方过滤）
-- adapters: 零依赖主流 AI SDK 流式适配器（`createOpenAIAdapter` 兼容 Chat Completions / Responses API、`createAnthropicAdapter`、`createVercelAIAdapter`，直接作为 `useXChat` 的 `onRequest` 使用，含纯解析器导出）
+- adapters: 零依赖主流 AI SDK 流式适配器（`createOpenAIAdapter` 兼容 Chat Completions / Responses API、`createAnthropicAdapter`、`createVercelAIAdapter`，支持 `tool_calls` 跨分片增量解析与 `onToolCall` 归并回调，含纯解析器导出）
+- useAgent: Agentic UI 运行时编排 Hook（多步模型推理循环、自动执行免审工具与耗时统计、`requiresApproval` 人工审批暂停 → `approveToolCall` / `rejectToolCall` 自动续跑、`maxSteps` 防死循环、`stop`/`reset` 生命周期管理）
 - useXChat: 消息编排 Hook（user/assistant 成对追加、增量更新 assistant 占位、
   错误态、stop 保留部分内容、clear、setMessages 直接替换；传输经 onRequest 注入，
   signal 必须透传给 fetch）。多会话传 conversationKey：变化时按 defaultMessages
@@ -224,7 +227,7 @@ function Chat() {
 基于 Three.js + React Three Fiber 的三维数据可视化与氛围背景库（`three` 为 peerDependency），与 2D 图表共享 `--aura-*` 令牌与提示框风格。
 文档路由前缀 `/charts-3d*`。
 
-- Scene3D: 3D 画布容器（自适应、视角预设与悬浮复位控件 `showCameraControls`、自动旋转、WebGL 不可用优雅降级）
+- Scene3D: 3D 画布容器（自适应、视角预设与悬浮复位控件 `showCameraControls`、硬件性能自适应分级 `performance`、离屏自动暂停渲染 `pauseWhenHidden`、自动旋转、WebGL 不可用优雅降级）
 - Tooltip3D: 统一 2D 毛玻璃悬浮提示框原语（`--aura-*` 令牌、自动防边缘溢出定位 `computeTooltip3DPosition`）
 - Bar3D: 三维柱状矩阵（错峰生长动画、InstancedMesh、多段色带）
 - Pie3D: 三维立体饼图/环图（倒角挤压切片、高度阶梯、悬停径向弹出）
@@ -236,6 +239,7 @@ function Chat() {
 - Globe3D: 三维卫星地球（支持 `textureBaseUrl` 自托管/CDN 贴图交付 + 程序化兜底、云层、瑞利大气、经纬度标点与立体飞线）
 - ParticleField: 星野 / 连线网络 3D 粒子背景（自带画布，无需外包 Scene3D）
 - DandelionField: 蒲公英被风吹散 3D 动态背景（自带画布，悬臂柔弯花茎、逐根拂风微颤绒毛与阵风交互）
+- AuroraWave3D: 令牌驱动自定义 GLSL 丝绸极光波浪 3D 氛围背景（自带画布，随双轴明暗与色板联动、鼠标微视差、支持叠加前景 children 与 reduced-motion / CSS 降级）
 
 ## 富文本编辑器（@aura-react-comp/editor）
 

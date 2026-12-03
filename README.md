@@ -24,13 +24,14 @@
 - **🧩 41+ 基础组件 + i18n** — 覆盖通用、表单、数据展示、反馈、导航、布局六大分类，内置 `LocaleProvider`（中/英语言包）
 - **🔒 TypeScript 优先** — 完整类型定义，所有 Props 均有详细 JSDoc 注释
 - **⚡ React 18** — `forwardRef`、Compound Component 等 React 最新特性
-- **♿ 无障碍** — 支持 `aria-*` 属性、键盘导航
-- **🤖 AI Agent 原生** — 内置离线 MCP Server（9 工具 + 5 Resources + 2 Prompts，覆盖全 10 包 140+ 组件）、9 命令 CLI 与标准 `SKILL.md`，一键适配 Claude Code / Codex / Antigravity / WorkBuddy / ZCode / Qoder / Trae / Cursor / Windsurf
-- **🧱 业务组件** — `@aura-react-comp/business` 基于 antd 二次封装，覆盖中后台列表页、查询区、弹窗表单、PDF 预览等高频场景
-- **💬 AI 对话组件** — `@aura-react-comp/x` 提供 22 个对话式 AI / Agentic UI 原子组件与 `useXChat` / `useXStream` 数据流 Hooks
+- **♿ 无障碍** — 静态 25 条 `eslint-plugin-jsx-a11y` 硬门禁 + 运行期 `jest-axe` 双检，支持 `aria-*` 属性与键盘导航
+- **🤖 AI Agent 原生** — 内置离线 MCP Server（9 工具 + 5 Resources + 2 Prompts，覆盖全 10 库包 140+ 组件）、9 命令 CLI 与标准 `SKILL.md`，一键适配 Claude Code / Codex / Antigravity / WorkBuddy / ZCode / Qoder / Trae / Cursor / Windsurf
+- **🧱 业务组件** — `@aura-react-comp/business` 基于 `antd v6` 二次封装（`pdfjs-dist` 为可选 `peerDependency`，按需安装），覆盖中后台列表页、查询区、弹窗表单、PDF 预览等高频场景
+- **💬 AI 对话组件** — `@aura-react-comp/x` 彻底解耦 `antd` 强依赖（零 `antd` 即可独立使用），提供 23 项对话式 AI / Agentic UI 原子组件、主流 AI SDK 适配器与 `useXChat` / `useXStream` 数据流 Hooks
 - **✨ 动效组件** — `@aura-react-comp/motion` 提供 30 个令牌驱动的场景化动画组件
-- **📊 2D / 3D 图表库** — `@aura-react-comp/charts`（18 个自研 SVG/Canvas 图表）与 `@aura-react-comp/charts-3d`（12 个 Three.js / R3F 3D 图表与氛围组件）
+- **📊 2D / 3D 图表库** — `@aura-react-comp/charts`（18 个自研 SVG/Canvas 图表）与 `@aura-react-comp/charts-3d`（13 项：12 个 Three.js / R3F 3D 图表与氛围组件 + `Scene3D` 容器，含 `Tooltip3D` 与视角预设控件）
 - **✍️ 富文本编辑器** — `@aura-react-comp/editor` 基于 Tiptap / ProseMirror 封装，功能开关同时作用于扩展注册与工具栏
+- **🛡️ 生产级工程防线** — `pnpm 10` + Node 24、9 步 `pnpm verify` 门禁、156+ 测试文件 / 2,000+ 用例（语句覆盖率 85%+）、10 条 Playwright 浏览器与 WebGL 冒烟、消费侧 Starter `.tgz` 真实构建与 React 19 兼容矩阵 CI
 
 ## 兼容环境
 
@@ -86,44 +87,69 @@ const App = () => (
 
 ## 组件一览
 
-| 分类         | 组件                                                                                                                                                                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **通用**     | Button、Typography、Space、Divider                                                                                                                                                                                                                                    |
-| **表单**     | Input、Textarea、Select、Checkbox、Radio、Switch                                                                                                                                                                                                                      |
-| **数据展示** | Tag、Badge、Avatar、Tooltip、Popover、Card、Collapse、Tabs、Empty                                                                                                                                                                                                     |
-| **反馈**     | Alert、Spin、Message、Notification、Result、Popconfirm、Modal、Drawer、Skeleton、Progress                                                                                                                                                                             |
-| **导航**     | Menu、Breadcrumb、Pagination、Steps、Dropdown                                                                                                                                                                                                                         |
-| **表单高级** | Slider、Rate、Upload、Form                                                                                                                                                                                                                                            |
-| **布局**     | Layout、Flex、Scrollbar                                                                                                                                                                                                                                               |
-| **业务**     | PageContainer、SearchForm、ProTable、ModalForm、CascaderPanel、WeekTimeRange、YearCalendar、PdfViewer、BusinessProvider（基于 antd）                                                                                                                                  |
-| **AI 对话**  | XProvider、Bubble、Sender、Attachments、FileCard、MarkdownContent、Welcome、Prompts、Suggestion、Think、ThoughtChain、ToolCallCard、ArtifactPanel、Actions、Conversations、Folder、Sources、CodeHighlighter、Mermaid、XNotification、useXStream、useXChat（共 22 项） |
-| **动效**     | Slide、Fade、Zoom、Collapse、Reveal、NumberTicker、SplitText、Typewriter、TextShimmer、TypingDots、GradientBorder、Marquee、Aurora、Confetti、TiltCard、Parallax、FlipList 等（共 30 个）                                                                             |
-| **2D 图表**  | LineChart、BarChart、AreaChart、PieChart、FunnelChart、WaterfallChart、ComboChart、ScatterChart、RadarChart、HeatmapChart、CandlestickChart、TreemapChart、TreeChart、SankeyChart、GraphChart、GaugeChart、RingProgress、Sparkline、Chart（共 18 图表 + 配置式入口）  |
-| **3D 图表**  | Scene3D、Bar3D、Pie3D、Ribbon3D、Funnel3D、Radar3D、Scatter3D、Surface3D、Voxel3D、Network3D、Globe3D、ParticleField、DandelionField（共 12 组件 + Scene3D 容器）                                                                                                     |
-| **编辑器**   | Editor、Toolbar                                                                                                                                                                                                                                                       |
+| 分类         | 组件                                                                                                                                                                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **通用**     | Button、Typography、Space、Divider                                                                                                                                                                                                                                                                        |
+| **表单**     | Input、Textarea、Select、Checkbox、Radio、Switch                                                                                                                                                                                                                                                          |
+| **数据展示** | Tag、Badge、Avatar、Tooltip、Popover、Card、Collapse、Tabs、Empty                                                                                                                                                                                                                                         |
+| **反馈**     | Alert、Spin、Message、Notification、Result、Popconfirm、Modal、Drawer、Skeleton、Progress                                                                                                                                                                                                                 |
+| **导航**     | Menu、Breadcrumb、Pagination、Steps、Dropdown                                                                                                                                                                                                                                                             |
+| **表单高级** | Slider、Rate、Upload、Form                                                                                                                                                                                                                                                                                |
+| **布局**     | Layout、Flex、Scrollbar                                                                                                                                                                                                                                                                                   |
+| **业务**     | PageContainer、SearchForm、ProTable、ModalForm、CascaderPanel、WeekTimeRange、YearCalendar、PdfViewer、BusinessProvider（基于 `antd v6`，`pdfjs-dist` 为可选 peer）                                                                                                                                       |
+| **AI 对话**  | XProvider、Bubble、Sender、Attachments、FileCard、MarkdownContent、Welcome、Prompts、Suggestion、Think、ThoughtChain、ToolCallCard、ArtifactPanel、Actions、Conversations、Folder、Sources、CodeHighlighter、Mermaid、XNotification、useXStream、useXChat、主流 AI SDK 适配器（零 `antd` 依赖，共 23 项） |
+| **动效**     | Slide、Fade、Zoom、Collapse、Reveal、NumberTicker、SplitText、Typewriter、TextShimmer、TypingDots、GradientBorder、Marquee、Aurora、Confetti、TiltCard、Parallax、FlipList 等（共 30 个）                                                                                                                 |
+| **2D 图表**  | LineChart、BarChart、AreaChart、PieChart、FunnelChart、WaterfallChart、ComboChart、ScatterChart、RadarChart、HeatmapChart、CandlestickChart、TreemapChart、TreeChart、SankeyChart、GraphChart、GaugeChart、RingProgress、Sparkline、Chart（共 18 图表 + 配置式入口）                                      |
+| **3D 图表**  | Scene3D、Bar3D、Pie3D、Ribbon3D、Funnel3D、Radar3D、Scatter3D、Surface3D、Voxel3D、Network3D、Globe3D、ParticleField、DandelionField、Tooltip3D（含视角预设控件，共 13 项）                                                                                                                               |
+| **编辑器**   | Editor、Toolbar                                                                                                                                                                                                                                                                                           |
 
 ## 包结构
+
+仓库包含 **12 个 workspace 包**（**11 个公开 npm 包**：10 个库包 + 1 个 CLI 工具包，另含 1 个私有技能源资产包 `skill`）：
 
 ```
 aura/
 ├── packages/
-│   ├── design/    # @aura-react-comp/design — 基础 UI 组件库（41 组件 + 亮暗令牌 + i18n）
-│   ├── business/  # @aura-react-comp/business — 业务组件库（9 组件，基于 antd 封装）
-│   ├── x/         # @aura-react-comp/x — AI / Agentic UI 组件库（22 组件与 Hooks）
+│   ├── design/    # @aura-react-comp/design — 基础 UI 组件库（41+ 组件 + 双轴令牌 + i18n）
+│   ├── business/  # @aura-react-comp/business — 业务组件库（9 组件，基于 antd v6，pdfjs-dist 为可选 peer）
+│   ├── x/         # @aura-react-comp/x — 零 antd 依赖的 AI / Agentic UI 组件库（23 项含主流 AI SDK 适配器）
 │   ├── motion/    # @aura-react-comp/motion — 动效组件库（30 组件，令牌驱动）
 │   ├── charts/    # @aura-react-comp/charts — 2D 图表库（18 图表，自研 SVG/Canvas）
-│   ├── charts-3d/ # @aura-react-comp/charts-3d — 3D 图表与氛围组件（12 组件，Three.js / R3F）
+│   ├── charts-3d/ # @aura-react-comp/charts-3d — 3D 图表与氛围组件（13 项含 Tooltip3D 与视角控件，Three.js / R3F）
 │   ├── editor/    # @aura-react-comp/editor — 富文本编辑器（Tiptap v3 封装）
 │   ├── icons/     # @aura-react-comp/icons — 紫罗兰图标系统（75+ 图标）
 │   ├── shared/    # @aura-react-comp/shared — 跨包工具与令牌桥接
 │   ├── request/   # @aura-react-comp/request — 零依赖轻量 Fetch 请求封装
 │   ├── cli/       # @aura-react-comp/cli — 全包离线 MCP Server 与 CLI 工具
-│   └── skill/     # @aura-react-comp/skill — AI 编码技能文档资产
+│   └── skill/     # @aura-react-comp/skill — 私有 AI 编码技能源资产（private: true，构建期同步进 CLI）
+├── examples/
+│   ├── ai-agent-workbench/  # 官方 Starter：AI Agent 审批工作台（Vite + React 18 + TS，skipLibCheck: false）
+│   └── charts-3d-dashboard/ # 官方 Starter：3D + 2D 全球运营指挥大屏（Vite + React 18 + TS，skipLibCheck: false）
+├── e2e/           # Playwright 真浏览器与 WebGL 冒烟测试（10 条核心场景）
 ├── docs/          # 文档站内容
 └── public/        # 静态资源与 llms*.txt 资产
 ```
 
+## 官方消费侧样板（Starter）
+
+`examples/` 下提供两套独立的 Vite + React 18 + TypeScript 消费侧样板工程（均强制 `compilerOptions.skipLibCheck: false`，严格校验发布包 `.d.ts` 声明完整性）：
+
+- [`examples/ai-agent-workbench`](examples/ai-agent-workbench)：串联双轴主题、国际化、零 `antd` 的 `@aura-react-comp/x` Agent 审批流与 3D 氛围背景；
+- [`examples/charts-3d-dashboard`](examples/charts-3d-dashboard)：组合 `Scene3D`、`Globe3D`、`Bar3D`、`Radar3D`、`Tooltip3D` 与 2D 图表构建全球运营大屏。
+
+可在本地以真实 `.tgz` 压缩包复现外部消费者安装与构建流程（隔离在系统临时目录运行，不污染仓库）：
+
+```bash
+# 仅校验配置、依赖闭包与打包计划（离线秒级自检）
+node scripts/verify-examples-build.mjs --dry-run
+
+# 真实打包 .tgz + 隔离安装 + tsc --noEmit (skipLibCheck=false) + vite build
+node scripts/verify-examples-build.mjs
+```
+
 ## 开发
+
+环境要求：**Node 24**（`.nvmrc`）与 **pnpm 10**（`lockfileVersion: 9.0`，由 `packageManager` 字段锁定）。
 
 ```bash
 # 克隆仓库
@@ -137,29 +163,35 @@ pnpm install --ignore-scripts
 # 启动文档开发服务器
 pnpm dev
 
-# 运行测试
+# 运行全量单元测试（156+ 测试文件 / 2,000+ 用例）与覆盖率
 pnpm test
+pnpm test:coverage
 
 # 监听模式测试
 pnpm test:watch
 
-# 类型检查（全仓）
+# 运行 Playwright 浏览器与 WebGL 冒烟测试（10 条用例，需先 pnpm build）
+pnpm test:e2e
+
+# 类型检查（全仓，TypeScript 6）
 pnpm typecheck
 
-# 代码检查 / 格式化
+# 代码检查（含 25 条 jsx-a11y 规则）与全量格式检查
 pnpm lint
-pnpm format
+pnpm format:check
 
 # 构建文档站
 pnpm build
 
-# 构建组件库（pnpm -r，按依赖拓扑自动排序）
+# 构建组件库（pnpm -r 按依赖拓扑排序 + postbuild-dts + add-use-client + sync-license）
 pnpm build:lib
 
-# 产物冒烟测试（校验 esm/ 产物是否真的可交付）
+# 10 包产物体积预算检查与交付态冒烟测试
+pnpm size
 pnpm smoke
 
-# 一键跑完 lint → typecheck → test → build:lib → smoke
+# 一键跑完 9 步完整门禁（与 CI 严格同步）：
+# check:ci-sync → check:examples → lint → format:check → typecheck → test:coverage → build:lib → size → smoke
 pnpm verify
 ```
 
@@ -169,10 +201,10 @@ pnpm verify
 
 ### 代码风格
 
-仓库统一使用 **Prettier**（`.prettierrc.json`）与 **ESLint flat config**（`eslint.config.mjs`，已开启 `--max-warnings=0` 零警告门禁）。
-样式、文档与 JSON 资产已通过 `pnpm format:check:assets` 纳入 CI 门禁；`ts/tsx` 存量代码走 `lint-staged` 增量收敛，切勿在业务提交中执行全仓 `pnpm format`。
+仓库统一使用 **Prettier**（`.prettierrc.json`）与 **ESLint 10 flat config**（`eslint.config.mjs`，内置 25 条 `jsx-a11y` 静态无障碍规则并开启 `--max-warnings=0` 零警告门禁）。
+全量 `ts/tsx/js/jsx/json/css/less/md/yml/yaml` 已完成收敛并通过 `pnpm format:check` 正式纳入 `pnpm verify` 与 CI 门禁（历史一次性格式化提交已登记在 `.git-blame-ignore-revs` 中保护 `git blame`），提交时由 `lint-staged` 自动格式化暂存文件。
 
-## 部署
+## 部署与 CI
 
 文档站通过 **GitHub Actions** 自动部署到 GitHub Pages：
 
@@ -180,7 +212,12 @@ pnpm verify
 2. CI 执行 `pnpm build`（dumi 构建）生成静态站点到 `dist/`
 3. 通过 `upload-pages-artifact` + `deploy-pages` 上传并发布
 
-代码质量由 `.github/workflows/ci.yml` 把关：`lint → typecheck → test → build:lib → smoke`。
+工程质量由多条 GitHub Actions 工作流联合把关：
+
+- **`.github/workflows/ci.yml`**：与本地 `pnpm verify` 严格同步的 **9 步全链路门禁**（`check:ci-sync → check:examples → lint → format:check → typecheck → test:coverage → build:lib → size → smoke`）；
+- **`.github/workflows/e2e.yml`**：Playwright **10 条**真浏览器与 WebGL 冒烟测试；
+- **`.github/workflows/examples.yml`**：将本仓包打成 `.tgz` 后在隔离临时目录验证 `examples/ai-agent-workbench` 与 `examples/charts-3d-dashboard` 的 `skipLibCheck: false` 类型检查与 `vite build` 生产构建；
+- **`.github/workflows/compat-react19.yml`**：React 19 兼容性矩阵验证（每周定时 + 包依赖变动触发，覆盖除 `charts-3d` 外全部核心包，因 R3F v8 显式锁定 React 18）。
 
 > 无需手动部署。仓库 Settings → Pages 的 Source 需设为 **"GitHub Actions"**。
 

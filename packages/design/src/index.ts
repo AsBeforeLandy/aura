@@ -173,3 +173,15 @@ export type {
 } from './segmented';
 export { InputNumber } from './input-number';
 export type { InputNumberProps, InputNumberStepInfo } from './input-number';
+export { Table } from './table';
+export type {
+  TableProps,
+  TableColumn,
+  TableRowSelection,
+  TableScroll,
+  TablePaginationConfig,
+  TableSize,
+  TableSortOrder,
+} from './table';
+export { DatePicker } from './date-picker';
+export type { DatePickerProps, DatePickerValue } from './date-picker';

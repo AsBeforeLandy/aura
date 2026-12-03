@@ -4,7 +4,7 @@ toc: content
 
 # Scene3D
 
-画布容器，收敛了所有 3D 渲染的基础设施：容器自适应（ResizeObserver）、DPR 上限（≤2 防止高分屏过载）、相机与三点光照预设、视角控制、WebGL 降级。
+画布容器，收敛了所有 3D 渲染的基础设施：容器自适应（ResizeObserver）、硬件性能自适应分级与离屏自动暂停、相机与三点光照预设、视角控制、WebGL 降级。
 
 ## 代码演示
 
@@ -16,17 +16,19 @@ toc: content
 
 ### Scene3DProps
 
-| 属性                 | 说明                                                       | 类型                                            | 默认值                   |
-| -------------------- | ---------------------------------------------------------- | ----------------------------------------------- | ------------------------ |
-| height               | 画布高度                                                   | `number`                                        | `360`                    |
-| preset               | 视角预设（场景模板）                                       | `'default' \| 'inspection' \| 'top' \| 'front'` | `'default'`              |
-| cameraPosition       | 相机位置（覆盖预设）                                       | `[number, number, number]`                      | 取预设                   |
-| autoRotate           | 自动旋转（覆盖预设）                                       | `boolean`                                       | 取预设                   |
-| autoRotateSpeed      | 自动旋转速度（覆盖预设）                                   | `number`                                        | 取预设                   |
-| enableRotate         | 允许拖转 / 缩放视角                                        | `boolean`                                       | `true`                   |
-| showCameraControls   | 是否在画布右下角显示毛玻璃视角预设与复位按钮条             | `boolean`                                       | `false`                  |
-| cameraPresets        | 自定义视角预设按钮列表；缺省使用内置 4 组经典预设          | `CameraPresetOption[]`                          | `DEFAULT_CAMERA_PRESETS` |
-| onCameraPresetChange | 点击切换视角预设按钮时的回调（返回规范化后的目标预设配置） | `(preset: CameraPresetOption) => void`          | -                        |
+| 属性                 | 说明                                                             | 类型                                            | 默认值                   |
+| -------------------- | ---------------------------------------------------------------- | ----------------------------------------------- | ------------------------ |
+| height               | 画布高度                                                         | `number`                                        | `360`                    |
+| preset               | 视角预设（场景模板）                                             | `'default' \| 'inspection' \| 'top' \| 'front'` | `'default'`              |
+| cameraPosition       | 相机位置（覆盖预设）                                             | `[number, number, number]`                      | 取预设                   |
+| autoRotate           | 自动旋转（覆盖预设）                                             | `boolean`                                       | 取预设                   |
+| autoRotateSpeed      | 自动旋转速度（覆盖预设）                                         | `number`                                        | 取预设                   |
+| enableRotate         | 允许拖转 / 缩放视角                                              | `boolean`                                       | `true`                   |
+| showCameraControls   | 是否在画布右下角显示毛玻璃视角预设与复位按钮条                   | `boolean`                                       | `false`                  |
+| cameraPresets        | 自定义视角预设按钮列表；缺省使用内置 4 组经典预设                | `CameraPresetOption[]`                          | `DEFAULT_CAMERA_PRESETS` |
+| onCameraPresetChange | 点击切换视角预设按钮时的回调（返回规范化后的目标预设配置）       | `(preset: CameraPresetOption) => void`          | -                        |
+| performance          | 硬件性能自适应分级（低配温和降级，`low` 锁定 1x DPR 并关抗锯齿） | `'auto' \| 'high' \| 'low'`                     | `'auto'`                 |
+| pauseWhenHidden      | 容器离开视口或标签页不可见时自动暂停 WebGL 渲染循环              | `boolean`                                       | `true`                   |
 
 ### CameraPresetOption
 
@@ -109,7 +111,15 @@ import { Tooltip3D } from '@aura-react-comp/charts-3d';
 | `getScenePresetConfig`     | 读取场景预设（`default` / `inspection` / `top` / `front`）    |
 | `DEFAULT_CAMERA_PRESETS`   | 默认内置的 4 组经典相机预设列表                               |
 | `resolveCameraPreset`      | 按 `key` 解析并校验相机预设配置，未知项或异常坐标自动安全回退 |
+| `resolveScenePerformance`  | 按性能档位与硬件核数/内存计算 `dpr`、`antialias` 与像素比上限 |
 | `computeTooltip3DPosition` | 计算 2D 提示框定位坐标与边缘防溢出翻转方向（SSR 安全纯函数）  |
+
+## 硬件性能自适应与离屏暂停
+
+多 3D 图表同屏或长页面滚动场景下，持续满帧渲染会带来显著 GPU 与电量消耗。`Scene3D` 默认开启两项底层优化：
+
+1. **硬件性能自适应分级（`performance`）**：默认 `'auto'` 通过 `resolveScenePerformance` 读取设备逻辑核数与内存——在低配设备（`hardwareConcurrency <= 4` 或 `deviceMemory <= 4`）自动温和降级至 `dpr: [1, 1.5]`；高配设备保持 `[1, 2]`；显式传 `'low'` 则降为 `[1, 1]` 并关闭 MSAA 抗锯齿。
+2. **离屏自动暂停（`pauseWhenHidden`）**：默认 `true`，同时监听 `IntersectionObserver` 与 `document.visibilityState`。当容器滚出视口或浏览器标签页切至后台时，将底层 R3F `Canvas` 的 `frameloop` 动态切为 `'never'` 暂停渲染循环，回到视口立刻恢复 `'always'`。
 
 ## WebGL 降级
 

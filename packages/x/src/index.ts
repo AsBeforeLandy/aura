@@ -20,6 +20,19 @@ export type {
   XMessage,
   XChatRequestContext,
 } from './use-x-chat';
+export { useAgent } from './use-agent';
+export type {
+  AgentToolExecutionContext,
+  AgentToolDefinition,
+  AgentToolCallStatus,
+  AgentToolCallRecord,
+  AgentMessageStatus,
+  AgentMessage,
+  AgentModelStepContext,
+  AgentStatus,
+  UseAgentOptions,
+  UseAgentResult,
+} from './use-agent';
 export { Bubble } from './bubble';
 export type { BubbleProps, BubbleListItem, BubbleListProps } from './bubble';
 export { MarkdownContent } from './markdown-content';
@@ -46,6 +59,9 @@ export type {
   VercelAIAdapterOptions,
   XChatAdapterChunk,
   XAdapterToolCallDelta,
+  XAdapterResolvedToolCall,
+  AgentToolCallDelta,
+  AgentStreamEvent,
   XChatRequestHandler,
 } from './adapters';
 export { Attachments } from './attachments';

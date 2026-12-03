@@ -41,3 +41,43 @@ export function readTokenColor(token: string, fallback: string): string {
     .trim();
   return value || fallback;
 }
+
+/** 监听容器视口与页面可见性；pauseWhenHidden=true 且不可见时返回 false 以暂停 WebGL 渲染 */
+export function useRenderActive(
+  element: Element | null,
+  pauseWhenHidden: boolean,
+): boolean {
+  const [inView, setInView] = useState(true);
+  const [visible, setVisible] = useState(
+    () =>
+      typeof document === 'undefined' || document.visibilityState !== 'hidden',
+  );
+
+  useEffect(() => {
+    if (!pauseWhenHidden) {
+      setInView(true);
+      setVisible(true);
+      return undefined;
+    }
+    const sync = () =>
+      typeof document !== 'undefined' &&
+      setVisible(document.visibilityState !== 'hidden');
+    sync();
+    document?.addEventListener('visibilitychange', sync);
+
+    let io: IntersectionObserver | null = null;
+    if (element && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver((entries) => {
+        const last = entries[entries.length - 1];
+        if (last) setInView(last.isIntersecting);
+      });
+      io.observe(element);
+    }
+    return () => {
+      document?.removeEventListener('visibilitychange', sync);
+      io?.disconnect();
+    };
+  }, [element, pauseWhenHidden]);
+
+  return !pauseWhenHidden || (inView && visible);
+}

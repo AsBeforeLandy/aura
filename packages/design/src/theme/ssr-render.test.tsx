@@ -27,6 +27,8 @@ import {
   Popover,
   Skeleton,
   Progress,
+  Table,
+  DatePicker,
 } from '../index';
 
 /**
@@ -106,6 +108,17 @@ describe('design 包 SSR 渲染', () => {
         <Progress type="dashboard" percent={45} />
         <Segmented aria-label="SSR 分段" options={['日', '周', '月']} />
         <InputNumber aria-label="SSR 数字" defaultValue={12} min={0} max={99} />
+        <Table
+          caption="SSR 表格"
+          columns={[
+            { key: 'name', title: '姓名', dataIndex: 'name', sorter: true },
+            { key: 'age', title: '年龄', dataIndex: 'age' },
+          ]}
+          dataSource={[{ key: '1', name: '林深', age: 29 }]}
+          rowSelection={{ defaultSelectedRowKeys: ['1'] }}
+          pagination={{ pageSize: 10 }}
+        />
+        <DatePicker aria-label="SSR 日期" defaultValue="2026-05-10" open />
       </ThemeProvider>,
     );
 
@@ -116,6 +129,9 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('role="spinbutton"');
+    expect(html).toContain('SSR 表格');
+    expect(html).toContain('2026-05-10');
+    expect(html).toContain('role="dialog"');
   });
 
   it('ConfigProvider + useConfig + Segmented + InputNumber 可服务端渲染', () => {
@@ -124,6 +140,13 @@ describe('design 包 SSR 渲染', () => {
         <ConfigProbe />
         <Segmented aria-label="SSR Segmented" options={['Day', 'Week']} />
         <InputNumber aria-label="SSR InputNumber" defaultValue={5} />
+        <Table
+          columns={[
+            { key: 'name', title: 'Name', dataIndex: 'name', sorter: true },
+          ]}
+          dataSource={[]}
+        />
+        <DatePicker aria-label="SSR DatePicker" open />
         <Empty />
       </ConfigProvider>,
     );
@@ -131,6 +154,10 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('dark-ocean-en-US-lg');
     expect(html).toContain('aura-segmented-lg');
     expect(html).toContain('aura-input-number-lg');
+    expect(html).toContain('aura-table-lg');
+    expect(html).toContain('aura-date-picker-lg');
+    expect(html).toContain('Select date');
+    expect(html).toContain('Today');
     expect(html).toContain('Increase value');
     expect(html).toContain('No Data');
   });

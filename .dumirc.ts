@@ -199,6 +199,7 @@ const charts3dGroup = [
       { title: 'Globe3D', link: '/charts-3d-globe' },
       { title: 'ParticleField', link: '/charts-3d-particles' },
       { title: 'DandelionField', link: '/charts-3d-dandelion' },
+      { title: 'AuroraWave3D', link: '/charts-3d-aurora' },
     ],
   },
 ];
@@ -434,6 +435,7 @@ export default defineConfig({
       '/charts-3d-globe': chartsSidebar,
       '/charts-3d-particles': chartsSidebar,
       '/charts-3d-dandelion': chartsSidebar,
+      '/charts-3d-aurora': chartsSidebar,
       '/editor': editorSidebar,
       '/editor-advanced': editorSidebar,
       '/editor-components': editorSidebar,

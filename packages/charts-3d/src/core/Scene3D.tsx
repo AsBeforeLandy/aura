@@ -17,7 +17,20 @@ import {
 } from '@aura-react-comp/charts';
 import { projectToScreen, type ScreenPoint } from './projection';
 import { Tooltip3D } from './Tooltip3D';
-import { useThemeVersion } from './useThemeVersion';
+import { useRenderActive, useThemeVersion } from './useThemeVersion';
+import {
+  resolveScenePerformance,
+  type ResolvedScenePerformance,
+  type ScenePerformance,
+  type ScenePerformanceOptions,
+} from './performance';
+
+export { resolveScenePerformance };
+export type {
+  ScenePerformance,
+  ScenePerformanceOptions,
+  ResolvedScenePerformance,
+};
 
 /**
  * Scene3D：3D 图表的画布容器。
@@ -199,6 +212,10 @@ export interface Scene3DProps {
   cameraPresets?: CameraPresetOption[];
   /** 点击切换视角预设时的回调 */
   onCameraPresetChange?: (preset: CameraPresetOption) => void;
+  /** 硬件性能自适应分级（auto 按硬件探测自动降级，low 关闭抗锯齿并锁定 1x DPR）。@default 'auto' */
+  performance?: ScenePerformance;
+  /** 容器离开视口或标签页不可见时自动暂停 WebGL 渲染循环，回到视口立刻恢复。@default true */
+  pauseWhenHidden?: boolean;
   /** 3D 场景子元素 */
   children: React.ReactNode;
 }
@@ -505,6 +522,8 @@ export function Scene3D({
   showCameraControls = false,
   cameraPresets,
   onCameraPresetChange,
+  performance = 'auto',
+  pauseWhenHidden = true,
   children,
 }: Scene3DProps) {
   // preset 提供视角基线，显式 props 覆盖（调用方只想微调一项时不用抄整套）
@@ -516,7 +535,20 @@ export function Scene3D({
     autoRotateSpeedProp !== undefined && Number.isFinite(autoRotateSpeedProp)
       ? autoRotateSpeedProp
       : presetConfig.autoRotateSpeed;
-  const { ref: containerRef, size } = useElementSize<HTMLDivElement>();
+  const { ref: sizeRef, size } = useElementSize<HTMLDivElement>();
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const setContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      sizeRef.current = node;
+      setContainerEl(node);
+    },
+    [sizeRef],
+  );
+  const perf = useMemo(
+    () => resolveScenePerformance(performance),
+    [performance],
+  );
+  const isRenderActive = useRenderActive(containerEl, pauseWhenHidden);
   const [camera, setCamera] = useState<Camera | null>(null);
   const [controls, setControls] = useState<OrbitControlsImpl | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -629,7 +661,7 @@ export function Scene3D({
 
   return (
     <div
-      ref={containerRef}
+      ref={setContainerRef}
       style={{ width: '100%', height, position: 'relative' }}
       onPointerLeave={() => setTooltip(null)}
     >
@@ -639,7 +671,9 @@ export function Scene3D({
           onError={handleWebglError}
         >
           <Canvas
-            dpr={[1, 2]}
+            dpr={perf.dpr}
+            gl={{ antialias: perf.antialias }}
+            frameloop={isRenderActive ? 'always' : 'never'}
             camera={{ position: cameraPosition, fov: 40, near: 1, far: 3000 }}
             onCreated={({ camera: created }) => setCamera(created)}
             fallback={<SceneFallback height={height} />}

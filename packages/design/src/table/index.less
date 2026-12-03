@@ -1,0 +1,202 @@
+/* ===== Table 数据表格样式 ===== */
+
+.aura-table {
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-md);
+
+  &-container {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: var(--aura-radius-md);
+    border: 1px solid var(--aura-border);
+    background: var(--aura-bg);
+  }
+
+  &-element {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+  }
+
+  &-caption {
+    padding: var(--aura-spacing-3) var(--aura-spacing-4);
+    text-align: left;
+    font-weight: 600;
+    color: var(--aura-text);
+    background: var(--aura-bg-secondary);
+    border-bottom: 1px solid var(--aura-border);
+  }
+
+  &-thead {
+    background: var(--aura-bg-secondary);
+
+    &-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+  }
+
+  &-cell {
+    padding: var(--aura-spacing-3) var(--aura-spacing-4);
+    border-bottom: 1px solid var(--aura-border);
+    color: var(--aura-text);
+    vertical-align: middle;
+    line-height: 1.5;
+    transition: background var(--aura-duration-fast) var(--aura-easing);
+  }
+
+  &-header-cell {
+    font-weight: 600;
+    color: var(--aura-text);
+    background: var(--aura-bg-secondary);
+    white-space: nowrap;
+  }
+
+  &-selection-cell {
+    width: 44px;
+    text-align: center;
+    padding-left: var(--aura-spacing-3);
+    padding-right: var(--aura-spacing-3);
+  }
+
+  &-cell-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-tbody {
+    .aura-table-row {
+      background: var(--aura-bg);
+
+      &:hover > .aura-table-cell {
+        background: var(--aura-bg-secondary);
+      }
+
+      &:last-child > .aura-table-cell {
+        border-bottom: none;
+      }
+    }
+
+    .aura-table-row-selected > .aura-table-cell {
+      background: var(--aura-primary-50);
+    }
+
+    .aura-table-row-selected:hover > .aura-table-cell {
+      background: var(--aura-primary-100);
+    }
+  }
+
+  // ===== 排序表头按钮 =====
+  &-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    border-radius: var(--aura-radius-sm);
+    transition: color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      color: var(--aura-primary-600);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 2px;
+    }
+  }
+
+  &-sort-icons {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    color: var(--aura-text-tertiary);
+  }
+
+  &-sort-icon {
+    display: block;
+
+    &-active {
+      color: var(--aura-primary-600);
+    }
+  }
+
+  // ===== 空态 =====
+  &-empty-cell {
+    padding: var(--aura-spacing-8) var(--aura-spacing-4);
+    text-align: center;
+    background: var(--aura-bg);
+    border-bottom: none;
+  }
+
+  // ===== 分页容器 =====
+  &-pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--aura-spacing-4);
+  }
+
+  // ===== 尺寸密度 =====
+  &-sm {
+    font-size: var(--aura-font-size-sm);
+
+    .aura-table-cell {
+      padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    }
+
+    .aura-table-selection-cell {
+      width: 36px;
+      padding-left: var(--aura-spacing-2);
+      padding-right: var(--aura-spacing-2);
+    }
+  }
+
+  &-lg {
+    font-size: var(--aura-font-size-md);
+
+    .aura-table-cell {
+      padding: var(--aura-spacing-4) var(--aura-spacing-5);
+    }
+  }
+
+  // ===== 边框模式 =====
+  &-bordered {
+    .aura-table-cell {
+      border-right: 1px solid var(--aura-border);
+
+      &:last-child {
+        border-right: none;
+      }
+    }
+  }
+
+  // ===== 斑马纹 =====
+  &-striped {
+    .aura-table-tbody .aura-table-row:nth-child(even) > .aura-table-cell {
+      background: var(--aura-bg-secondary);
+    }
+
+    .aura-table-tbody .aura-table-row:nth-child(even):hover > .aura-table-cell {
+      background: var(--aura-bg-tertiary);
+    }
+
+    .aura-table-tbody
+      .aura-table-row-selected:nth-child(even)
+      > .aura-table-cell {
+      background: var(--aura-primary-50);
+    }
+  }
+}

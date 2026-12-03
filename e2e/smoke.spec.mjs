@@ -80,8 +80,9 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     await page.goto('/aura/', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveTitle(/Aura/i);
 
-    const bodyText = await page.locator('body').innerText();
-    expect(bodyText.trim().length).toBeGreaterThan(20);
+    await expect
+      .poll(async () => (await page.locator('body').innerText()).trim().length)
+      .toBeGreaterThan(20);
 
     guards.assertHealthy('首页 /aura/');
   });
@@ -472,5 +473,59 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     expect(await toolbarButtons.count()).toBeGreaterThan(0);
 
     guards.assertHealthy('Editor /aura/editor');
+  });
+
+  test('11. AuroraWave3D 自定义 GLSL 极光波浪场渲染且零着色器错误', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    await page.goto('/aura/charts-3d-aurora', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    const auroraCanvas = page
+      .locator('.dumi-default-previewer-demo canvas')
+      .first();
+    await expect(auroraCanvas).toBeVisible();
+    await waitAnimationFrames(page, 6);
+
+    const auroraBox = await auroraCanvas.boundingBox();
+    expect(auroraBox).not.toBeNull();
+    expect(auroraBox.width).toBeGreaterThanOrEqual(100);
+    expect(auroraBox.height).toBeGreaterThanOrEqual(100);
+
+    guards.assertHealthy('AuroraWave3D /aura/charts-3d-aurora');
+  });
+
+  test('12. @aura-react-comp/design 新增 Table 与 DatePicker 交互零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    await page.goto('/aura/components/table', {
+      waitUntil: 'domcontentloaded',
+    });
+    const tableEl = page.locator('.dumi-default-previewer-demo table').first();
+    await expect(tableEl).toBeVisible();
+    const rowCount = await tableEl.locator('tbody tr').count();
+    expect(rowCount).toBeGreaterThan(0);
+
+    await page.goto('/aura/components/date-picker', {
+      waitUntil: 'domcontentloaded',
+    });
+    const pickerInput = page
+      .locator('.dumi-default-previewer-demo input')
+      .first();
+    await expect(pickerInput).toBeVisible();
+    await pickerInput.click();
+    const calendarDialog = page
+      .locator('.dumi-default-previewer-demo [role="dialog"]')
+      .first();
+    await expect(calendarDialog).toBeVisible();
+
+    guards.assertHealthy('Table & DatePicker /aura/components');
   });
 });

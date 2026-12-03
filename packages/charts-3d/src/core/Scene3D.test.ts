@@ -3,6 +3,7 @@ import {
   DEFAULT_CAMERA_PRESETS,
   getScenePresetConfig,
   resolveCameraPreset,
+  resolveScenePerformance,
   type CameraPresetOption,
 } from './Scene3D';
 
@@ -96,5 +97,53 @@ describe('DEFAULT_CAMERA_PRESETS & resolveCameraPreset', () => {
     const resolved = resolveCameraPreset('broken', malformed, [10, 20, 30]);
     expect(resolved.position).toEqual([10, 20, 30]);
     expect(resolved.target).toEqual([0, 0, 0]);
+  });
+});
+
+describe('resolveScenePerformance', () => {
+  it('low 档位锁定 1x DPR 并关闭抗锯齿，high 档位保持 2x DPR 与抗锯齿', () => {
+    expect(resolveScenePerformance('low')).toEqual({
+      dpr: [1, 1],
+      antialias: false,
+      maxPixelRatio: 1,
+    });
+    expect(resolveScenePerformance('high')).toEqual({
+      dpr: [1, 2],
+      antialias: true,
+      maxPixelRatio: 2,
+    });
+  });
+
+  it('auto 档位在低核数或低内存时温和降级至 [1, 1.5]，高配设备保持 [1, 2]', () => {
+    expect(
+      resolveScenePerformance('auto', {
+        hardwareConcurrency: 4,
+        deviceMemory: 8,
+      }),
+    ).toEqual({
+      dpr: [1, 1.5],
+      antialias: true,
+      maxPixelRatio: 1.5,
+    });
+    expect(
+      resolveScenePerformance('auto', {
+        hardwareConcurrency: 8,
+        deviceMemory: 4,
+      }),
+    ).toEqual({
+      dpr: [1, 1.5],
+      antialias: true,
+      maxPixelRatio: 1.5,
+    });
+    expect(
+      resolveScenePerformance('auto', {
+        hardwareConcurrency: 12,
+        deviceMemory: 16,
+      }),
+    ).toEqual({
+      dpr: [1, 2],
+      antialias: true,
+      maxPixelRatio: 2,
+    });
   });
 });

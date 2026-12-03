@@ -11,6 +11,7 @@ import {
   Card,
   Checkbox,
   ConfigProvider,
+  DatePicker,
   Divider,
   Drawer,
   Dropdown,
@@ -34,6 +35,7 @@ import {
   Spin,
   Steps,
   Switch,
+  Table,
   Tag,
   Textarea,
   Tooltip,
@@ -149,6 +151,24 @@ describe('a11y — 通用', () => {
       />,
     );
   });
+
+  it('Table（数据表格，含排序、行选择与分页）', async () => {
+    await expectNoViolations(
+      <Table
+        caption="成员表格"
+        columns={[
+          { key: 'name', title: '姓名', dataIndex: 'name', sorter: true },
+          { key: 'role', title: '角色', dataIndex: 'role' },
+        ]}
+        dataSource={[
+          { key: '1', name: '张三', role: '架构师' },
+          { key: '2', name: '李四', role: '工程师' },
+        ]}
+        rowSelection={{ defaultSelectedRowKeys: ['1'] }}
+        pagination={{ pageSize: 10 }}
+      />,
+    );
+  });
 });
 
 describe('a11y — 表单控件（必须可被标注）', () => {
@@ -170,6 +190,18 @@ describe('a11y — 表单控件（必须可被标注）', () => {
         </label>
         <InputNumber aria-label="金额" defaultValue={100} precision={2} />
       </Space>,
+    );
+  });
+
+  it('DatePicker（收起态与展开态）', async () => {
+    await expectNoViolations(
+      <label>
+        预约日期
+        <DatePicker defaultValue="2026-05-10" />
+      </label>,
+    );
+    await expectNoViolations(
+      <DatePicker aria-label="截止日期" defaultValue="2026-05-10" open />,
     );
   });
 
