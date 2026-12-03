@@ -1,5 +1,12 @@
 # @aura-react-comp/business
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [e695b7c]
+  - @aura-react-comp/design@0.5.1
+
 ## 0.4.2
 
 ### Patch Changes

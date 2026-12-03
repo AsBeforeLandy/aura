@@ -1,5 +1,12 @@
 # @aura-react-comp/charts-3d
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [e695b7c]
+  - @aura-react-comp/charts@0.4.1
+
 ## 0.5.0
 
 ### Minor Changes

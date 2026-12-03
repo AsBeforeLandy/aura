@@ -1,6 +1,6 @@
 {
   "name": "@aura-react-comp/x",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Aura AI 组件库 — 零 AntD 依赖的对话式 AI 界面原子组件与数据流 Hooks",
   "keywords": [
     "aura",
