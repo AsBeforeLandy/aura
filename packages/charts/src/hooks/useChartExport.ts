@@ -9,8 +9,8 @@ import {
 
 /** useChartExport 返回值 */
 export interface UseChartExportResult<T extends HTMLElement = HTMLDivElement> {
-  /** 绑定到图表外层容器的 ref */
-  containerRef: React.RefObject<T>;
+  /** 绑定到图表外层容器的 ref（同时兼容 React 18 与 React 19） */
+  containerRef: { current: T | null };
   /** 导出独立 SVG 字符串 */
   exportSvg: (options?: ExportChartOptions) => string;
   /** 导出 DataURL（支持 png / jpeg / svg） */
@@ -26,7 +26,7 @@ export interface UseChartExportResult<T extends HTMLElement = HTMLDivElement> {
 export function useChartExport<
   T extends HTMLElement = HTMLDivElement,
 >(): UseChartExportResult<T> {
-  const containerRef = useRef<T>(null);
+  const containerRef = useRef<T | null>(null);
 
   const exportSvg = useCallback((options?: ExportChartOptions) => {
     const el = containerRef.current;

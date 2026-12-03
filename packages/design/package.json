@@ -37,11 +37,12 @@
       "import": "./esm/index.js",
       "default": "./esm/index.js"
     },
-    "./style.css": "./esm/theme/tokens.css",
+    "./style.css": "./esm/style.css",
+    "./tokens.css": "./esm/theme/tokens.css",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "father build",
+    "build": "father build && node scripts/build-styles.mjs",
     "dev": "father dev"
   },
   "peerDependencies": {
@@ -55,5 +56,8 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "devDependencies": {
+    "less": "^4.9.1"
   }
 }
