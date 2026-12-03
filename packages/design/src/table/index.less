@@ -6,11 +6,32 @@
   color: var(--aura-text);
   font-size: var(--aura-font-size-md);
 
+  &-wrapper {
+    width: 100%;
+    border-radius: var(--aura-radius-md);
+    border: 1px solid var(--aura-border);
+    background: var(--aura-bg);
+    overflow: hidden;
+  }
+
+  &-title {
+    padding: var(--aura-spacing-3) var(--aura-spacing-4);
+    font-weight: 600;
+    color: var(--aura-text);
+    background: var(--aura-bg);
+    border-bottom: 1px solid var(--aura-border);
+  }
+
+  &-footer {
+    padding: var(--aura-spacing-3) var(--aura-spacing-4);
+    color: var(--aura-text-secondary);
+    background: var(--aura-bg-secondary);
+    border-top: 1px solid var(--aura-border);
+  }
+
   &-container {
     width: 100%;
     overflow-x: auto;
-    border-radius: var(--aura-radius-md);
-    border: 1px solid var(--aura-border);
     background: var(--aura-bg);
   }
 
@@ -36,7 +57,7 @@
     &-sticky {
       position: sticky;
       top: 0;
-      z-index: 2;
+      z-index: 3;
     }
   }
 
@@ -56,7 +77,12 @@
     white-space: nowrap;
   }
 
-  &-selection-cell {
+  &-header-group {
+    text-align: center;
+  }
+
+  &-selection-cell,
+  &-expand-cell {
     width: 44px;
     text-align: center;
     padding-left: var(--aura-spacing-3);
@@ -70,9 +96,33 @@
     white-space: nowrap;
   }
 
+  // ===== 固定列 =====
+  &-cell-fix {
+    position: sticky;
+    z-index: 2;
+    background: inherit;
+
+    &-left-last {
+      box-shadow: 6px 0 10px -6px var(--aura-border-dark);
+    }
+
+    &-right-first {
+      box-shadow: -6px 0 10px -6px var(--aura-border-dark);
+    }
+  }
+
+  &-thead &-cell-fix {
+    z-index: 4;
+    background: var(--aura-bg-secondary);
+  }
+
   &-tbody {
     .aura-table-row {
       background: var(--aura-bg);
+
+      > .aura-table-cell-fix {
+        background: var(--aura-bg);
+      }
 
       &:hover > .aura-table-cell {
         background: var(--aura-bg-secondary);
@@ -92,7 +142,14 @@
     }
   }
 
-  // ===== 排序表头按钮 =====
+  // ===== 排序与筛选表头 =====
+  &-column-sorters {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+    max-width: 100%;
+  }
+
   &-sort-btn {
     display: inline-flex;
     align-items: center;
@@ -134,6 +191,174 @@
     }
   }
 
+  // ===== 筛选弹出浮层 =====
+  &-filter {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+
+    &-active {
+      color: var(--aura-primary-600);
+      background: var(--aura-primary-50);
+    }
+  }
+
+  &-filter-dropdown {
+    position: absolute;
+    top: calc(100% + var(--aura-spacing-1));
+    right: 0;
+    z-index: 1050;
+    min-width: 168px;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    box-shadow: var(--aura-shadow-lg);
+    color: var(--aura-text);
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+  }
+
+  &-filter-list {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--aura-spacing-2);
+  }
+
+  &-filter-item {
+    display: flex;
+    align-items: center;
+  }
+
+  &-filter-empty {
+    padding: var(--aura-spacing-3) 0;
+    text-align: center;
+    font-size: var(--aura-font-size-sm);
+    color: var(--aura-text-tertiary);
+  }
+
+  &-filter-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--aura-spacing-2);
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    border-top: 1px solid var(--aura-border);
+  }
+
+  // ===== 展开行与树形结构 =====
+  &-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-sm);
+    background: var(--aura-bg);
+    color: var(--aura-text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      border-color var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing),
+      background var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      border-color: var(--aura-primary-500);
+      color: var(--aura-primary-600);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+
+    &-expanded {
+      border-color: var(--aura-primary-500);
+      color: var(--aura-primary-600);
+      background: var(--aura-primary-50);
+    }
+  }
+
+  &-expand-spacer {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  &-tree-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+  }
+
+  &-row-indent {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  &-expanded-row > &-expanded-row-cell {
+    background: var(--aura-bg-secondary);
+    color: var(--aura-text-secondary);
+  }
+
+  // ===== 总结栏 Table.Summary =====
+  &-summary {
+    background: var(--aura-bg-secondary);
+
+    &-cell {
+      font-weight: 600;
+      background: var(--aura-bg-secondary);
+      border-top: 1px solid var(--aura-border);
+      border-bottom: none;
+    }
+
+    &-fixed-bottom {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+    }
+
+    &-fixed-top {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+  }
+
   // ===== 空态 =====
   &-empty-cell {
     padding: var(--aura-spacing-8) var(--aura-spacing-4);
@@ -145,8 +370,26 @@
   // ===== 分页容器 =====
   &-pagination {
     display: flex;
-    justify-content: flex-end;
-    margin-top: var(--aura-spacing-4);
+
+    &-bottom {
+      margin-top: var(--aura-spacing-4);
+    }
+
+    &-top {
+      margin-bottom: var(--aura-spacing-4);
+    }
+
+    &-left {
+      justify-content: flex-start;
+    }
+
+    &-center {
+      justify-content: center;
+    }
+
+    &-right {
+      justify-content: flex-end;
+    }
   }
 
   // ===== 尺寸密度 =====
@@ -157,7 +400,8 @@
       padding: var(--aura-spacing-2) var(--aura-spacing-3);
     }
 
-    .aura-table-selection-cell {
+    .aura-table-selection-cell,
+    .aura-table-expand-cell {
       width: 36px;
       padding-left: var(--aura-spacing-2);
       padding-right: var(--aura-spacing-2);

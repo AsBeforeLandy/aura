@@ -173,15 +173,32 @@ export type {
 } from './segmented';
 export { InputNumber } from './input-number';
 export type { InputNumberProps, InputNumberStepInfo } from './input-number';
-export { Table } from './table';
+export { Table, TableSummary } from './table';
 export type {
   TableProps,
   TableColumn,
+  TableColumnFilterItem,
+  TableFilterDropdownProps,
+  TableFilterValue,
+  TableSorterObject,
+  TableSorterResult,
+  TableChangeExtra,
   TableRowSelection,
+  TableExpandable,
   TableScroll,
   TablePaginationConfig,
+  TablePaginationPosition,
+  TableCellAttributes,
+  TableLocale,
   TableSize,
   TableSortOrder,
+  TableAlign,
+  TableFixedType,
+  TableRowKey,
+  TableSummaryProps,
+  TableSummaryRowProps,
+  TableSummaryCellProps,
+  TableSummaryComponent,
 } from './table';
 export { DatePicker } from './date-picker';
 export type { DatePickerProps, DatePickerValue } from './date-picker';

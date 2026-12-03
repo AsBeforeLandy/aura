@@ -5,12 +5,18 @@ import { ConfigProvider } from '../config-provider';
 import { LocaleProvider, enUS } from '../locale';
 import { Table, type TableColumn } from './index';
 import {
+  buildHeaderRows,
   compareTableValues,
   computeSelectionSummary,
+  computeStickyOffsets,
+  filterTableData,
+  flattenColumns,
+  getCellValue,
   getNextSortOrder,
   paginateTableData,
   resolveRowKey,
   sortTableData,
+  sortTableDataMulti,
   toggleSelectAllRows,
   toggleSingleRowSelection,
 } from './utils';
@@ -356,5 +362,427 @@ describe('Table 组件', () => {
       />,
     );
     expect(getByText('无主键行')).toBeDefined();
+  });
+
+  // ── AntD Table 对齐高级能力 ───────────────────────────
+  it('应支持纯函数嵌套取值、多级表头矩阵、固定列粘性偏移与多列排序', () => {
+    expect(getCellValue({ user: { name: '林深' } }, ['user', 'name'])).toBe(
+      '林深',
+    );
+    expect(getCellValue({ user: null }, ['user', 'name'])).toBeUndefined();
+
+    const grouped: TableColumn[] = [
+      { key: 'id', title: 'ID', fixed: true, width: 80 },
+      {
+        key: 'info',
+        title: '基本信息',
+        children: [
+          { key: 'name', title: '姓名', width: 120 },
+          { key: 'age', title: '年龄', width: 100 },
+        ],
+      },
+      { key: 'op', title: '操作', fixed: 'right', width: 90 },
+    ];
+    const leaves = flattenColumns(grouped);
+    expect(leaves.map((c) => c.key)).toEqual(['id', 'name', 'age', 'op']);
+
+    const hdrRows = buildHeaderRows(grouped);
+    expect(hdrRows).toHaveLength(2);
+    expect(hdrRows[0][0].rowSpan).toBe(2);
+    expect(hdrRows[0][1].colSpan).toBe(2);
+
+    const offsets = computeStickyOffsets([
+      { fixed: 'left', width: 80 },
+      { width: 120 },
+      { fixed: 'right', width: '90px' },
+    ]);
+    expect(offsets[0]).toMatchObject({
+      fixed: 'left',
+      offset: 0,
+      isLastLeft: true,
+    });
+    expect(offsets[2]).toMatchObject({
+      fixed: 'right',
+      offset: 0,
+      isFirstRight: true,
+    });
+
+    const multiRows = [
+      { key: 'a', group: 2, score: 80 },
+      { key: 'b', group: 1, score: 90 },
+      { key: 'c', group: 1, score: 70 },
+    ];
+    const multiCols: TableColumn<(typeof multiRows)[number]>[] = [
+      {
+        key: 'group',
+        title: '分组',
+        dataIndex: 'group',
+        sorter: { compare: (a, b) => a.group - b.group, multiple: 2 },
+      },
+      {
+        key: 'score',
+        title: '分数',
+        dataIndex: 'score',
+        sorter: { compare: (a, b) => a.score - b.score, multiple: 1 },
+      },
+    ];
+    const sorted = sortTableDataMulti(multiRows, multiCols, [
+      { columnKey: 'score', order: 'descend', multiple: 1 },
+      { columnKey: 'group', order: 'ascend', multiple: 2 },
+    ]);
+    expect(sorted.map((r) => r.key)).toEqual(['b', 'c', 'a']);
+
+    const filtered = filterTableData(
+      multiRows,
+      [
+        {
+          key: 'group',
+          title: '分组',
+          onFilter: (v, rec) => rec.group === v,
+        },
+      ],
+      { group: [1] },
+    );
+    expect(filtered.map((r) => r.key)).toEqual(['b', 'c']);
+  });
+
+  it('应支持列筛选（多选/单选/重置/ESC/自定义浮层）并触发统一 onChange', () => {
+    const onTableChange = vi.fn();
+    const onOpenChange = vi.fn();
+
+    interface Row extends Record<string, unknown> {
+      key: string;
+      profile: { name: string };
+      city: string;
+      role: string;
+    }
+
+    const rows: Row[] = [
+      { key: '1', profile: { name: '林深' }, city: '上海', role: '前端' },
+      { key: '2', profile: { name: '陈曦' }, city: '北京', role: '后端' },
+      { key: '3', profile: { name: '苏明' }, city: '上海', role: '设计' },
+    ];
+
+    const cols: TableColumn<Row>[] = [
+      { key: 'name', title: '姓名', dataIndex: ['profile', 'name'] },
+      {
+        key: 'city',
+        title: '城市',
+        dataIndex: 'city',
+        filterMultiple: false,
+        filters: [
+          { text: '上海', value: '上海' },
+          { text: '北京', value: '北京' },
+        ],
+        onFilter: (v, r) => r.city === v,
+        onFilterDropdownOpenChange: onOpenChange,
+      },
+      {
+        key: 'role',
+        title: '岗位',
+        dataIndex: 'role',
+        filters: [
+          { text: '前端', value: '前端' },
+          { text: '设计', value: '设计' },
+        ],
+        onFilter: (v, r) => r.role === v,
+      },
+    ];
+
+    const { container, getByRole, getByLabelText, queryByRole } = render(
+      <Table<Row> columns={cols} dataSource={rows} onChange={onTableChange} />,
+    );
+
+    // 嵌套 dataIndex 渲染正常
+    expect(container.textContent).toContain('林深');
+
+    // 打开城市单选筛选并选中「上海」
+    const cityFilterBtn = getByRole('button', { name: '城市 筛选' });
+    fireEvent.click(cityFilterBtn);
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(getByRole('dialog', { name: '城市 筛选' })).toBeDefined();
+
+    fireEvent.click(getByLabelText('上海'));
+    fireEvent.click(getByRole('button', { name: '确定' }));
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(onTableChange).toHaveBeenCalledWith(
+      expect.objectContaining({ current: 1 }),
+      expect.objectContaining({ city: ['上海'] }),
+      expect.anything(),
+      expect.objectContaining({ action: 'filter' }),
+    );
+
+    // 打开岗位多选筛选并勾选「前端」，与城市叠加筛选
+    fireEvent.click(getByRole('button', { name: '岗位 筛选' }));
+    fireEvent.click(getByLabelText('前端'));
+    fireEvent.click(getByRole('button', { name: '确定' }));
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(container.textContent).toContain('林深');
+
+    // 打开后按 Escape 关闭浮层
+    fireEvent.click(getByRole('button', { name: '岗位 筛选' }));
+    expect(queryByRole('dialog', { name: '岗位 筛选' })).not.toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(queryByRole('dialog', { name: '岗位 筛选' })).toBeNull();
+
+    // 重置城市筛选
+    fireEvent.click(cityFilterBtn);
+    fireEvent.click(getByRole('button', { name: '重置' }));
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
+  it('应支持自定义 filterDropdown、多列排序、sortDirections 与受控 sortOrder', () => {
+    const onTableChange = vi.fn();
+    interface ScoreRow extends Record<string, unknown> {
+      key: string;
+      group: number;
+      score: number;
+    }
+    const rows: ScoreRow[] = [
+      { key: '1', group: 2, score: 80 },
+      { key: '2', group: 1, score: 90 },
+      { key: '3', group: 1, score: 70 },
+    ];
+    const cols: TableColumn<ScoreRow>[] = [
+      {
+        key: 'group',
+        title: '分组',
+        dataIndex: 'group',
+        defaultSortOrder: 'ascend',
+        sortDirections: ['ascend', 'descend'],
+        sorter: { compare: (a, b) => a.group - b.group, multiple: 2 },
+      },
+      {
+        key: 'score',
+        title: '分数',
+        dataIndex: 'score',
+        sorter: { compare: (a, b) => a.score - b.score, multiple: 1 },
+        onFilter: (v, r) => r.score >= Number(v),
+        filterDropdown: ({ setSelectedKeys, confirm, clearFilters }) => (
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedKeys([80]);
+                confirm();
+              }}
+            >
+              仅看高分
+            </button>
+            <button type="button" onClick={() => clearFilters()}>
+              清空草稿
+            </button>
+          </div>
+        ),
+      },
+    ];
+
+    const { container, getByRole } = render(
+      <Table<ScoreRow>
+        columns={cols}
+        dataSource={rows}
+        onChange={onTableChange}
+      />,
+    );
+
+    // 默认已按分组升序排好：key 2/3 在前，1 在后
+    const firstCells = () =>
+      Array.from(container.querySelectorAll('tbody tr')).map((tr) =>
+        tr.textContent?.trim(),
+      );
+    expect(firstCells()[2]).toContain('2');
+
+    // 再点击分数列排序（ascend）形成多列排序：1-70, 1-90, 2-80
+    fireEvent.click(getByRole('button', { name: '分数 点击升序排序' }));
+    expect(firstCells()).toEqual(['170', '190', '280']);
+    expect(onTableChange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.any(Array),
+      expect.objectContaining({ action: 'sort' }),
+    );
+
+    // 使用自定义 filterDropdown 过滤 >= 80
+    fireEvent.click(getByRole('button', { name: '分数 筛选' }));
+    fireEvent.click(getByRole('button', { name: '仅看高分' }));
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+
+  it('应支持 rowSelection Radio 单选、onSelect、onSelectAll 与 hideSelectAll', () => {
+    const onChange = vi.fn();
+    const onSelect = vi.fn();
+
+    const { getAllByRole, queryByRole } = render(
+      <Table<UserRow>
+        columns={baseColumns}
+        dataSource={sampleData}
+        rowSelection={{
+          type: 'radio',
+          onChange,
+          onSelect,
+          getCheckboxProps: (r) => ({ disabled: r.key === 'u3' }),
+        }}
+      />,
+    );
+
+    // 单选模式不渲染全选框
+    expect(queryByRole('checkbox', { name: '全选所有行' })).toBeNull();
+    const radios = getAllByRole('radio');
+    expect(radios).toHaveLength(3);
+    expect((radios[2] as HTMLInputElement).disabled).toBe(true);
+
+    fireEvent.click(radios[0]);
+    expect(onChange).toHaveBeenLastCalledWith(['u1'], [sampleData[0]]);
+    expect(onSelect).toHaveBeenLastCalledWith(sampleData[0], true, [
+      sampleData[0],
+    ]);
+
+    fireEvent.click(radios[1]);
+    expect(onChange).toHaveBeenLastCalledWith(['u2'], [sampleData[1]]);
+  });
+
+  it('应支持 expandable 展开行、expandRowByClick 与树形 children 递归展开', () => {
+    const onExpand = vi.fn();
+    const { getByText, queryByText, getAllByRole } = render(
+      <Table<UserRow>
+        columns={baseColumns}
+        dataSource={sampleData}
+        expandable={{
+          expandRowByClick: true,
+          rowExpandable: (r) => r.key !== 'u3',
+          expandedRowRender: (r) => <div>详情：{r.name}</div>,
+          onExpand,
+        }}
+      />,
+    );
+
+    expect(queryByText('详情：张三')).toBeNull();
+    // 点击第一行触发展开
+    fireEvent.click(getByText('张三'));
+    expect(getByText('详情：张三')).toBeDefined();
+    expect(onExpand).toHaveBeenCalledWith(true, sampleData[0]);
+
+    // 点击收起按钮关闭
+    const collapseBtns = getAllByRole('button', { name: '收起行' });
+    fireEvent.click(collapseBtns[0]);
+    expect(queryByText('详情：张三')).toBeNull();
+
+    // 树形数据模式（独立挂载验证 defaultExpandAllRows 与手动收起）
+    interface TreeRow extends Record<string, unknown> {
+      key: string;
+      name: string;
+      children?: TreeRow[];
+    }
+    const treeRows: TreeRow[] = [
+      {
+        key: 'root',
+        name: '总部门',
+        children: [{ key: 'child-1', name: '前端组' }],
+      },
+    ];
+    const treeRender = render(
+      <Table<TreeRow>
+        columns={[{ key: 'name', title: '部门', dataIndex: 'name' }]}
+        dataSource={treeRows}
+        expandable={{ defaultExpandAllRows: true }}
+      />,
+    );
+    expect(treeRender.getByText('总部门')).toBeDefined();
+    expect(treeRender.getByText('前端组')).toBeDefined();
+    fireEvent.click(treeRender.getByRole('button', { name: '收起行' }));
+    expect(treeRender.queryByText('前端组')).toBeNull();
+  });
+
+  it('应支持表头分组、固定列、单元格合并、title/footer/Table.Summary、showHeader 与顶底分页', () => {
+    interface BillRow extends Record<string, unknown> {
+      key: string;
+      cat: string;
+      item: string;
+      price: number;
+    }
+    const bills: BillRow[] = [
+      { key: '1', cat: '计算', item: 'GPU', price: 100 },
+      { key: '2', cat: '计算', item: 'CPU', price: 60 },
+    ];
+    const cols: TableColumn<BillRow>[] = [
+      {
+        key: 'cat',
+        title: '分类',
+        dataIndex: 'cat',
+        fixed: 'left',
+        width: 100,
+        onCell: (_r, idx) =>
+          idx === 0 ? { rowSpan: 2 } : idx === 1 ? { rowSpan: 0 } : {},
+      },
+      {
+        key: 'detail',
+        title: '明细分组',
+        children: [
+          { key: 'item', title: '项目', dataIndex: 'item' },
+          {
+            key: 'price',
+            title: '费用',
+            dataIndex: 'price',
+            fixed: 'right',
+            width: 100,
+          },
+        ],
+      },
+    ];
+
+    const { container, getByText, rerender } = render(
+      <Table<BillRow>
+        bordered
+        tableLayout="fixed"
+        columns={cols}
+        dataSource={bills}
+        scroll={{ x: 600 }}
+        rowClassName={(r) => `bill-${r.key}`}
+        title={() => '月度账单'}
+        footer={() => '账单备注'}
+        pagination={{ pageSize: 10, position: ['topLeft', 'bottomCenter'] }}
+        summary={(data) => (
+          <Table.Summary fixed="bottom">
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0} colSpan={2}>
+                总计
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={2} align="right">
+                {data.reduce((s, x) => s + x.price, 0)}
+              </Table.Summary.Cell>
+            </Table.Summary.Row>
+          </Table.Summary>
+        )}
+      />,
+    );
+
+    expect(getByText('月度账单')).toBeDefined();
+    expect(getByText('账单备注')).toBeDefined();
+    expect(getByText('总计')).toBeDefined();
+    expect(getByText('160')).toBeDefined();
+    expect(container.querySelectorAll('thead tr')).toHaveLength(2);
+    expect(
+      container.querySelector('.aura-table-cell-fix-left-last'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('.aura-table-cell-fix-right-first'),
+    ).not.toBeNull();
+    expect(container.querySelector('.bill-1')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-table-pagination-top'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('.aura-table-pagination-bottom'),
+    ).not.toBeNull();
+    // 第一行合并 2 行，第二行跳过 cat 单元格故只剩 2 个 td
+    const bodyRows = container.querySelectorAll('tbody tr');
+    expect(bodyRows[0].querySelectorAll('td')).toHaveLength(3);
+    expect(bodyRows[1].querySelectorAll('td')).toHaveLength(2);
+
+    // showHeader={false} 隐藏 thead
+    rerender(
+      <Table<BillRow> columns={cols} dataSource={bills} showHeader={false} />,
+    );
+    expect(container.querySelector('thead')).toBeNull();
   });
 });

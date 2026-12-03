@@ -140,6 +140,12 @@ export interface AuraLocale {
     cancelSortAriaLabel: string;
     selectAllAriaLabel: string;
     selectRowAriaLabel: string;
+    filterConfirm: string;
+    filterReset: string;
+    filterEmptyText: string;
+    filterAriaLabel: string;
+    expandAriaLabel: string;
+    collapseAriaLabel: string;
   };
   /** DatePicker 日期选择器文案 */
   DatePicker: {
@@ -317,6 +323,12 @@ export const zhCN: AuraLocale = {
     cancelSortAriaLabel: '点击取消排序',
     selectAllAriaLabel: '全选所有行',
     selectRowAriaLabel: '选择第 {index} 行',
+    filterConfirm: '确定',
+    filterReset: '重置',
+    filterEmptyText: '无筛选项',
+    filterAriaLabel: '筛选',
+    expandAriaLabel: '展开行',
+    collapseAriaLabel: '收起行',
   },
   DatePicker: {
     placeholder: '请选择日期',
@@ -458,6 +470,12 @@ export const enUS: AuraLocale = {
     cancelSortAriaLabel: 'Cancel sorting',
     selectAllAriaLabel: 'Select all rows',
     selectRowAriaLabel: 'Select row {index}',
+    filterConfirm: 'OK',
+    filterReset: 'Reset',
+    filterEmptyText: 'No filters',
+    filterAriaLabel: 'Filter',
+    expandAriaLabel: 'Expand row',
+    collapseAriaLabel: 'Collapse row',
   },
   DatePicker: {
     placeholder: 'Select date',

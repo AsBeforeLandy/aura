@@ -97,7 +97,7 @@ packages/<pkg>/src/<组件名>/
 | `@aura-react-comp/shared`    | 全量 esm                                            | 2.67 kB  | 4 kB  | 33.3% | ✅   |
 | `@aura-react-comp/request`   | 全量 esm（含多实例 / 拦截器 / 重试）                | 2.00 kB  | 3 kB  | 33.3% | ✅   |
 | `@aura-react-comp/icons`     | 全量 esm                                            | 10.65 kB | 22 kB | 51.6% | ✅   |
-| `@aura-react-comp/design`    | 全量 esm                                            | 83.71 kB | 95 kB | 11.9% | ✅   |
+| `@aura-react-comp/design`    | 全量 esm                                            | 92.57 kB | 95 kB | 2.6%  | ✅   |
 | `@aura-react-comp/business`  | 全量 esm                                            | 25.33 kB | 36 kB | 29.6% | ✅   |
 | `@aura-react-comp/x`         | 全量 esm（24 项含 `useAgent` 与主流 AI SDK 适配器） | 46.17 kB | 50 kB | 7.7%  | ✅   |
 | `@aura-react-comp/motion`    | 全量 esm                                            | 27.83 kB | 32 kB | 13.0% | ✅   |
@@ -147,7 +147,7 @@ packages/<pkg>/src/<组件名>/
 
 | 指标                 | 实测 / 现状                                                                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 单元测试             | **160 个测试文件 / 2,049 个用例**（全部 11 个源码包均已覆盖，语句覆盖率 **86.37%**）                                                                               |
+| 单元测试             | **160 个测试文件 / 2,055 个用例**（全部 11 个源码包均已覆盖，语句覆盖率 **86.57%**）                                                                               |
 | E2E 浏览器与 WebGL   | **12 条** Playwright 真浏览器与 WebGL 冒烟用例（`pnpm test:e2e`，由 `.github/workflows/e2e.yml` 守护）                                                             |
 | 消费侧 Starter 验证  | `examples/ai-agent-workbench` 与 `examples/charts-3d-dashboard`（`.tgz` 真实安装 + `skipLibCheck: false` + `vite build`，`examples.yml` 守护）                     |
 | `pnpm verify` 全链路 | **9 步**：`check:ci-sync → check:examples → lint（零警告，含 25 条 jsx-a11y）→ format:check → typecheck（TS 6）→ test:coverage → build:lib → size（10 包）→ smoke` |

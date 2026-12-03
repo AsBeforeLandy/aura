@@ -31,7 +31,7 @@
   - 增强 OpenAI（Chat Completions / Responses API）与 Anthropic 流式适配器，新增 `tool_calls` 跨分片增量解析与 `onToolCall` 归并回调；
   - 升级官方样板 `examples/ai-agent-workbench` 接入真实 `useAgent` 驱动。
 - **`@aura-react-comp/design` 零 AntD 最后两块刚需拼图**：
-  - 新增轻量数据表格 **`Table`**（列排序与 `aria-sort`、行勾选全选/半选、`Pagination` / `Empty` / `Spin` 集成、`bordered`/`striped`/`sticky`）；
+  - 新增完整对齐 Ant Design 的零 AntD 数据表格 **`Table`**（列筛选多选/单选/自定义浮层、单/多列优先级排序、嵌套 `dataIndex`、统一 `onChange`、Checkbox/Radio 行选择、`expandable` 展开行与 `children` 树形数据、`fixed` 左右固定列、`column.children` 多级分组表头、`onCell` 单元格合并、`title`/`footer`/`Table.Summary` 总结栏与多位置分页）；
   - 新增零第三方日期库的选择器 **`DatePicker`**（原生 `Date` 42 格月历、`minDate`/`maxDate`/`disabledDate`、完整 `zhCN`/`enUS` 国际化与 `role="dialog"` 无障碍）。
 - **`@aura-react-comp/charts-3d` 旗舰极光背景与 GPU 离屏优化**：
   - 新增令牌驱动自定义 WebGL1 / GLSL ES 1.00 丝绸极光波浪背景 **`AuroraWave3D`**（随亮/暗模式与三套色板联动、鼠标微视差、支持叠加前景 `children` 与 `prefers-reduced-motion` / CSS 降级）；
@@ -39,7 +39,7 @@
 - **1.0 准入工程防线**：
   - 新增 `.github/workflows/compat-react19.yml`：React 19 兼容性验证矩阵（验证除 R3F v8 锁定 React 18 的 `charts-3d` 外全部核心包）；
   - 新增 `scripts/verify-examples-build.mjs` 与 `.github/workflows/examples.yml`：基于本地真实 `.tgz` 依赖闭包验证消费侧 Starter 的 `skipLibCheck: false` 与 `vite build`；
-  - Playwright 真浏览器 E2E 扩展至 **12 条**（补齐 `AuroraWave3D`、`Table` 与 `DatePicker` 渲染及边界防溢出断言），全仓单测达 **160 文件 / 2,049 用例**（语句覆盖率 **86.37%**）。
+  - Playwright 真浏览器 E2E 扩展至 **12 条**（补齐 `AuroraWave3D`、`Table` 与 `DatePicker` 渲染及边界防溢出断言），全仓单测达 **160 文件 / 2,055 用例**（语句覆盖率 **86.57%**）。
 
 ### 修复
 
