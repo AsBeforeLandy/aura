@@ -6,8 +6,8 @@ export default () => {
   const [dateText, setDateText] = useState('2026-06-15');
 
   return (
-    <Space direction="vertical">
-      <Space align="center">
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Space align="center" wrap>
         <DatePicker
           aria-label="计划上线日期"
           value={dateText || null}
@@ -15,14 +15,14 @@ export default () => {
         />
         <span>已选日期：{dateText || '未选择'}</span>
       </Space>
-      <Space align="center">
+      <Space align="center" wrap>
         <DatePicker
           aria-label="斜杠格式日期"
           format="YYYY/MM/DD"
           defaultValue="2026/08/20"
         />
       </Space>
-      <Space>
+      <Space wrap>
         <DatePicker size="sm" aria-label="小尺寸日期" />
         <DatePicker size="md" aria-label="默认尺寸日期" />
         <DatePicker size="lg" aria-label="大尺寸日期" />

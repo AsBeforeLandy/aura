@@ -6,8 +6,8 @@ export default () => {
   const [val, setVal] = useState<number | null>(3);
 
   return (
-    <Space direction="vertical">
-      <Space align="center">
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Space align="center" wrap>
         <InputNumber
           aria-label="商品数量"
           min={0}
@@ -17,7 +17,7 @@ export default () => {
         />
         <span>当前值：{val ?? '空'}</span>
       </Space>
-      <Space>
+      <Space wrap>
         <InputNumber size="sm" defaultValue={10} aria-label="小尺寸数字输入" />
         <InputNumber
           size="md"

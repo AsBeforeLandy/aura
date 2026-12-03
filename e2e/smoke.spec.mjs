@@ -520,6 +520,27 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
       .locator('.dumi-default-previewer-demo input')
       .first();
     await expect(pickerInput).toBeVisible();
+
+    // 校验所有 DatePicker 均完整收敛在各自预览框内，避免横向溢出或跨卡片叠压
+    const overflowCount = await page.evaluate(() => {
+      const demos = Array.from(
+        document.querySelectorAll('.dumi-default-previewer-demo'),
+      );
+      let count = 0;
+      for (const demo of demos) {
+        const box = demo.getBoundingClientRect();
+        const pickers = demo.querySelectorAll('.aura-date-picker');
+        for (const el of pickers) {
+          const rect = el.getBoundingClientRect();
+          if (rect.right > box.right + 1 || rect.left < box.left - 1) {
+            count += 1;
+          }
+        }
+      }
+      return count;
+    });
+    expect(overflowCount).toBe(0);
+
     await pickerInput.click();
     const calendarDialog = page
       .locator('.dumi-default-previewer-demo [role="dialog"]')

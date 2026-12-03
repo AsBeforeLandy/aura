@@ -57,7 +57,7 @@ export default () => {
         size={size}
       >
         <Space direction="vertical" style={{ width: '100%' }}>
-          <Space>
+          <Space wrap>
             <Button variant="primary">主按钮</Button>
             <Input allowClear defaultValue="Aura" style={{ width: 200 }} />
           </Space>
