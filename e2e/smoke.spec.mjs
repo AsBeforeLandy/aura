@@ -513,6 +513,48 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
     const rowCount = await tableEl.locator('tbody tr').count();
     expect(rowCount).toBeGreaterThan(0);
 
+    // 校验 Table 页全部 14 个交互 Demo 均成功渲染且无横向溢出预览框
+    const tableDemoCount = await page
+      .locator('.dumi-default-previewer-demo')
+      .count();
+    expect(tableDemoCount).toBeGreaterThanOrEqual(14);
+    const tableOverflowCount = await page.evaluate(() => {
+      const demos = Array.from(
+        document.querySelectorAll('.dumi-default-previewer-demo'),
+      );
+      let count = 0;
+      for (const demo of demos) {
+        const box = demo.getBoundingClientRect();
+        const wrappers = demo.querySelectorAll('.aura-table-wrapper');
+        for (const el of wrappers) {
+          const rect = el.getBoundingClientRect();
+          if (rect.right > box.right + 2 || rect.left < box.left - 2) {
+            count += 1;
+          }
+        }
+      }
+      return count;
+    });
+    expect(tableOverflowCount).toBe(0);
+
+    // 校验第 1 列筛选浮层经 Portal 渲染且完整可见、绝不被表格容器裁切
+    const firstColFilterBtn = page
+      .locator('.dumi-default-previewer-demo button[aria-label*="文档标题"]')
+      .first();
+    await firstColFilterBtn.click();
+    const filterDialog = page.locator('.aura-table-filter-dropdown').first();
+    await expect(filterDialog).toBeVisible();
+    const dialogBox = await filterDialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(dialogBox).not.toBeNull();
+    expect(dialogBox.width).toBeGreaterThanOrEqual(200);
+    expect(dialogBox.x).toBeGreaterThanOrEqual(8);
+    expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(
+      (viewport?.width ?? 1280) - 8,
+    );
+    await page.keyboard.press('Escape');
+    await expect(filterDialog).toBeHidden();
+
     await page.goto('/aura/components/date-picker', {
       waitUntil: 'domcontentloaded',
     });

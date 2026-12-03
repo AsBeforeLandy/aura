@@ -364,7 +364,7 @@ describe('Table 组件', () => {
     expect(getByText('无主键行')).toBeDefined();
   });
 
-  // ── AntD Table 对齐高级能力 ───────────────────────────
+  // ── Table 完整高级能力 ───────────────────────────────
   it('应支持纯函数嵌套取值、多级表头矩阵、固定列粘性偏移与多列排序', () => {
     expect(getCellValue({ user: { name: '林深' } }, ['user', 'name'])).toBe(
       '林深',
@@ -784,5 +784,332 @@ describe('Table 组件', () => {
       <Table<BillRow> columns={cols} dataSource={bills} showHeader={false} />,
     );
     expect(container.querySelector('thead')).toBeNull();
+  });
+
+  it('应支持 filterSearch 搜索、filterMode="tree" 树形筛选与 filterResetToDefaultFilteredValue', () => {
+    interface ItemRow extends Record<string, unknown> {
+      key: string;
+      name: string;
+      group: string;
+    }
+    const items: ItemRow[] = [
+      { key: '1', name: '前端工程', group: 'fe' },
+      { key: '2', name: '后端服务', group: 'be' },
+      { key: '3', name: '设计系统', group: 'design' },
+    ];
+    const cols: TableColumn<ItemRow>[] = [
+      { key: 'name', title: '名称', dataIndex: 'name' },
+      {
+        key: 'group',
+        title: '归属',
+        dataIndex: 'group',
+        filterMode: 'tree',
+        filterSearch: true,
+        defaultFilteredValue: ['design'],
+        filterResetToDefaultFilteredValue: true,
+        filters: [
+          {
+            text: '研发中心',
+            value: 'eng',
+            children: [
+              { text: '前端', value: 'fe' },
+              { text: '后端', value: 'be' },
+            ],
+          },
+          { text: '设计中心', value: 'design' },
+        ],
+        onFilter: (value, record) => record.group === value,
+      },
+    ];
+
+    const { getByRole, getByLabelText, queryByText, getByText } = render(
+      <Table<ItemRow> columns={cols} dataSource={items} />,
+    );
+
+    // 初始按 defaultFilteredValue 仅显示设计系统
+    expect(getByText('设计系统')).toBeDefined();
+    expect(queryByText('前端工程')).toBeNull();
+
+    // 打开筛选浮层并搜索“前端”
+    fireEvent.click(getByRole('button', { name: '归属 筛选' }));
+    const searchInput = getByLabelText('在筛选项中搜索');
+    fireEvent.change(searchInput, { target: { value: '前端' } });
+    expect(queryByText('设计中心')).toBeNull();
+
+    // 清空搜索，勾选树形父节点“研发中心”以同时选中 fe 与 be
+    fireEvent.change(searchInput, { target: { value: '' } });
+    fireEvent.click(getByRole('checkbox', { name: '研发中心' }));
+    fireEvent.click(getByRole('button', { name: '确定' }));
+    expect(getByText('前端工程')).toBeDefined();
+    expect(getByText('后端服务')).toBeDefined();
+
+    // 再次打开并点击重置：因为 filterResetToDefaultFilteredValue=true，恢复为 ['design']
+    fireEvent.click(getByRole('button', { name: '归属 筛选' }));
+    fireEvent.click(getByRole('button', { name: '重置' }));
+    expect(getByText('设计系统')).toBeDefined();
+    expect(queryByText('前端工程')).toBeNull();
+  });
+
+  it('应支持 rowSelection.selections 快捷下拉（全选/反选/清空/自定义）', () => {
+    const onChange = vi.fn();
+    const customSelect = vi.fn();
+    const { getByRole } = render(
+      <Table<UserRow>
+        columns={baseColumns}
+        dataSource={sampleData}
+        rowSelection={{
+          defaultSelectedRowKeys: ['u1'],
+          onChange,
+          getCheckboxProps: (r) => ({ disabled: r.key === 'u3' }),
+          selections: [
+            Table.SELECTION_ALL,
+            Table.SELECTION_INVERT,
+            Table.SELECTION_NONE,
+            { key: 'custom', text: '自定义选择', onSelect: customSelect },
+          ],
+        }}
+      />,
+    );
+
+    // 打开快捷下拉 → 反选当页（u1 -> u2，跳过 disabled 的 u3）
+    fireEvent.click(getByRole('button', { name: '选择更多项' }));
+    fireEvent.click(getByRole('menuitem', { name: '反选当页' }));
+    expect(onChange).toHaveBeenLastCalledWith(['u2'], [sampleData[1]]);
+
+    // 全选所有
+    fireEvent.click(getByRole('button', { name: '选择更多项' }));
+    fireEvent.click(getByRole('menuitem', { name: '全选所有' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      ['u2', 'u1'],
+      [sampleData[1], sampleData[0]],
+    );
+
+    // 清空所有
+    fireEvent.click(getByRole('button', { name: '选择更多项' }));
+    fireEvent.click(getByRole('menuitem', { name: '清空所有' }));
+    expect(onChange).toHaveBeenLastCalledWith([], []);
+
+    // 自定义项
+    fireEvent.click(getByRole('button', { name: '选择更多项' }));
+    fireEvent.click(getByRole('menuitem', { name: '自定义选择' }));
+    expect(customSelect).toHaveBeenCalledWith(['u1', 'u2']);
+  });
+
+  it('应支持树形数据 checkStrictly={false} 父子联动勾选与半选状态', () => {
+    interface NodeRow extends Record<string, unknown> {
+      key: string;
+      name: string;
+      children?: NodeRow[];
+    }
+    const treeRows: NodeRow[] = [
+      {
+        key: 'p1',
+        name: '总部门',
+        children: [
+          { key: 'c1', name: '一组' },
+          { key: 'c2', name: '二组' },
+        ],
+      },
+    ];
+    const onChange = vi.fn();
+    const { getAllByRole } = render(
+      <Table<NodeRow>
+        columns={[{ key: 'name', title: '部门', dataIndex: 'name' }]}
+        dataSource={treeRows}
+        expandable={{ defaultExpandAllRows: true }}
+        rowSelection={{
+          checkStrictly: false,
+          onChange,
+        }}
+      />,
+    );
+
+    // checkboxes: [0]=全选, [1]=p1, [2]=c1, [3]=c2
+    const boxes = getAllByRole('checkbox') as HTMLInputElement[];
+    // 勾选父节点 p1 → 自动级联选中 c1、c2
+    fireEvent.click(boxes[1]);
+    expect(onChange).toHaveBeenLastCalledWith(
+      ['p1', 'c1', 'c2'],
+      expect.any(Array),
+    );
+
+    // 取消其中一个子节点 c1 → 父节点 p1 自动取消并进入 indeterminate 半选
+    fireEvent.click(boxes[2]);
+    expect(onChange).toHaveBeenLastCalledWith(['c2'], expect.any(Array));
+    expect(
+      boxes[1]
+        .closest('label')
+        ?.classList.contains('aura-checkbox-indeterminate'),
+    ).toBe(true);
+  });
+
+  it('应支持 SELECTION_COLUMN / EXPAND_COLUMN 自定义列序、JSX Table.Column、loading 对象与 ellipsis 对象', () => {
+    const { container, getByText, unmount } = render(
+      <Table<UserRow>
+        dataSource={sampleData}
+        loading={{ spinning: true, tip: '数据同步中' }}
+        rowSelection={{}}
+        expandable={{
+          expandedRowRender: (r) => <span>详情-{r.name}</span>,
+        }}
+        columns={[
+          {
+            key: 'name',
+            title: '姓名',
+            dataIndex: 'name',
+            ellipsis: { showTitle: false },
+          },
+          Table.SELECTION_COLUMN,
+          Table.EXPAND_COLUMN,
+          {
+            key: 'age',
+            title: '年龄',
+            dataIndex: 'age',
+            sorter: true,
+            showSorterTooltip: false,
+          },
+        ]}
+      />,
+    );
+
+    expect(getByText('数据同步中')).toBeDefined();
+    // 表头列序应为：姓名 -> 选择列 -> 展开列 -> 年龄
+    const ths = Array.from(container.querySelectorAll('thead th'));
+    expect(ths).toHaveLength(4);
+    expect(ths[0].textContent).toContain('姓名');
+    expect(ths[1].className).toContain('aura-table-selection-cell');
+    expect(ths[2].className).toContain('aura-table-expand-cell');
+    expect(ths[3].textContent).toContain('年龄');
+    // ellipsis={{ showTitle: false }} 时不渲染原生 title
+    const firstDataTd = container.querySelector('tbody tr td');
+    expect(firstDataTd?.getAttribute('title')).toBeNull();
+    // showSorterTooltip={false} 时排序按钮无 title
+    const sortBtn = container.querySelector('.aura-table-sort-btn');
+    expect(sortBtn?.getAttribute('title')).toBeNull();
+
+    // JSX 声明式列（Table.Column & Table.ColumnGroup）
+    unmount();
+    const jsxView = render(
+      <Table<UserRow> dataSource={sampleData}>
+        <Table.Column<UserRow> title="成员" dataIndex="name" key="name" />
+        <Table.ColumnGroup<UserRow> title="详细信息" key="info">
+          <Table.Column<UserRow> title="年龄" dataIndex="age" key="age" />
+          <Table.Column<UserRow> title="部门" dataIndex="dept" key="dept" />
+        </Table.ColumnGroup>
+      </Table>,
+    );
+    expect(jsxView.getByText('详细信息')).toBeDefined();
+    expect(jsxView.getByText('成员')).toBeDefined();
+    expect(jsxView.getByText('张三')).toBeDefined();
+    expect(jsxView.container.querySelectorAll('thead tr')).toHaveLength(2);
+  });
+
+  it('应支持 virtual 轻量纵向虚拟滚动、responsive 断点列与 showExpandColumn={false}', () => {
+    const bigRows = Array.from({ length: 200 }, (_, i) => ({
+      key: `row-${i + 1}`,
+      name: `用户-${i + 1}`,
+      age: 20 + (i % 40),
+      dept: '研发',
+    }));
+
+    const { container } = render(
+      <Table<UserRow>
+        virtual
+        rowHeight={40}
+        scroll={{ y: 200 }}
+        columns={baseColumns}
+        dataSource={bigRows}
+      />,
+    );
+
+    // 200 行在 200px 视口 + 40px 行高 + overscan=5 下仅挂载极少 DOM 行 + 底部占位
+    const initialDataRows = container.querySelectorAll(
+      'tbody tr.aura-table-row',
+    );
+    expect(initialDataRows.length).toBeGreaterThan(0);
+    expect(initialDataRows.length).toBeLessThan(30);
+    expect(
+      container.querySelector('.aura-table-virtual-spacer'),
+    ).not.toBeNull();
+
+    // 模拟滚动到中段并触发 rAF 更新
+    const scrollBox = container.querySelector(
+      '.aura-table-container',
+    ) as HTMLDivElement;
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb) => {
+        cb(0);
+        return 1;
+      });
+    scrollBox.scrollTop = 4000;
+    fireEvent.scroll(scrollBox);
+    rafSpy.mockRestore();
+    const afterScrollFirstRow = container.querySelector(
+      'tbody tr.aura-table-row',
+    );
+    expect(afterScrollFirstRow?.textContent).not.toContain('用户-1');
+
+    // 验证 responsive 断点隐藏与 showExpandColumn={false}
+    const origWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 500,
+    });
+    const respView = render(
+      <Table<UserRow>
+        dataSource={sampleData}
+        expandable={{
+          showExpandColumn: false,
+          expandRowByClick: true,
+          expandedRowRender: (r) => <div>隐藏展开列详情-{r.name}</div>,
+        }}
+        columns={[
+          { key: 'name', title: '姓名', dataIndex: 'name' },
+          {
+            key: 'dept',
+            title: '桌面专属列',
+            dataIndex: 'dept',
+            responsive: ['lg'],
+          },
+        ]}
+      />,
+    );
+    expect(respView.queryByText('桌面专属列')).toBeNull();
+    expect(
+      respView.container.querySelector('.aura-table-expand-cell'),
+    ).toBeNull();
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: origWidth,
+    });
+  });
+
+  it('应将筛选浮层与快捷选择菜单通过 Portal 挂载并正确钳制在视口内', async () => {
+    const { computeTablePopupPosition } = await import('./utils');
+    // 第一列靠近左边缘：优先左对齐，绝不越过左边界
+    const leftEdge = computeTablePopupPosition(
+      { left: 20, right: 42, top: 100, bottom: 122 },
+      { width: 220, height: 140 },
+      { width: 1280, height: 800 },
+    );
+    expect(leftEdge.left).toBe(20);
+    expect(leftEdge.top).toBe(126);
+
+    // 最右列靠近右边缘：自动向左翻转，确保不超出右边界
+    const rightEdge = computeTablePopupPosition(
+      { left: 1220, right: 1242, top: 100, bottom: 122 },
+      { width: 220, height: 140 },
+      { width: 1280, height: 800 },
+    );
+    expect(rightEdge.left).toBe(1022);
+
+    // 底部空间不足时自动向上翻转
+    const bottomEdge = computeTablePopupPosition(
+      { left: 200, right: 222, top: 720, bottom: 742 },
+      { width: 200, height: 180 },
+      { width: 1280, height: 800 },
+    );
+    expect(bottomEdge.top).toBe(536);
   });
 });

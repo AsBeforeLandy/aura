@@ -6,8 +6,8 @@
 
 | 包名                         |        npm 最新版本        | 定位摘要                                                                        |
 | ---------------------------- | :------------------------: | ------------------------------------------------------------------------------- |
-| `@aura-react-comp/design`    | `0.4.0`（P4 待发 `0.5.0`） | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（零 AntD 依赖）                    |
-| `@aura-react-comp/x`         | `0.5.0`（P4 待发 `0.6.0`） | 24 项独立 Agentic UI 套件（零 AntD 依赖，含 `useAgent` 与主流 SDK 适配器）      |
+| `@aura-react-comp/design`    | `0.4.0`（P4 待发 `0.5.0`） | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，零外部 UI 依赖）        |
+| `@aura-react-comp/x`         | `0.5.0`（P4 待发 `0.6.0`） | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
 | `@aura-react-comp/charts`    |          `0.4.0`           | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
 | `@aura-react-comp/charts-3d` | `0.4.1`（P4 待发 `0.5.0`） | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
 | `@aura-react-comp/business`  | `0.4.1`（P4 待发 `0.4.2`） | 9 个中后台业务组件（基于 antd v6，`pdfjs-dist` 为可选 peerDependency）          |
@@ -30,8 +30,8 @@
   - 新增零依赖 `useAgent` Hook：一行编排多步模型推理循环、免审工具自动执行与耗时统计、`requiresApproval` 人工审批暂停 → `approveToolCall` / `rejectToolCall` 自动续跑、`maxSteps` 防死循环、`stop`/`reset` 与卸载自动 abort；
   - 增强 OpenAI（Chat Completions / Responses API）与 Anthropic 流式适配器，新增 `tool_calls` 跨分片增量解析与 `onToolCall` 归并回调；
   - 升级官方样板 `examples/ai-agent-workbench` 接入真实 `useAgent` 驱动。
-- **`@aura-react-comp/design` 零 AntD 最后两块刚需拼图**：
-  - 新增完整对齐 Ant Design 的零 AntD 数据表格 **`Table`**（列筛选多选/单选/自定义浮层、单/多列优先级排序、嵌套 `dataIndex`、统一 `onChange`、Checkbox/Radio 行选择、`expandable` 展开行与 `children` 树形数据、`fixed` 左右固定列、`column.children` 多级分组表头、`onCell` 单元格合并、`title`/`footer`/`Table.Summary` 总结栏与多位置分页）；
+- **`@aura-react-comp/design` 核心中后台组件补齐**：
+  - 新增全功能数据表格 **`Table`**（列筛选多选/单选/搜索 `filterSearch`/树形 `filterMode="tree"`/自定义浮层、单/多列优先级排序、嵌套 `dataIndex`、统一 `onChange`、Checkbox/Radio 行选择与 `selections` 快捷下拉、`expandable` 展开行与 `children` 树形父子联动勾选 `checkStrictly`、`Table.SELECTION_COLUMN` / `EXPAND_COLUMN` 列序占位、`fixed` 左右固定列、`column.children` 多级分组表头、`onCell` 单元格合并、`title`/`footer`/`Table.Summary` 总结栏、JSX `<Table.Column>`/`<Table.ColumnGroup>`、响应式列 `responsive`、对象形态 `loading`/`ellipsis` 与轻量纵向虚拟滚动 `virtual`，配套 14 个实战 Demo）；
   - 新增零第三方日期库的选择器 **`DatePicker`**（原生 `Date` 42 格月历、`minDate`/`maxDate`/`disabledDate`、完整 `zhCN`/`enUS` 国际化与 `role="dialog"` 无障碍）。
 - **`@aura-react-comp/charts-3d` 旗舰极光背景与 GPU 离屏优化**：
   - 新增令牌驱动自定义 WebGL1 / GLSL ES 1.00 丝绸极光波浪背景 **`AuroraWave3D`**（随亮/暗模式与三套色板联动、鼠标微视差、支持叠加前景 `children` 与 `prefers-reduced-motion` / CSS 降级）；
@@ -39,7 +39,7 @@
 - **1.0 准入工程防线**：
   - 新增 `.github/workflows/compat-react19.yml`：React 19 兼容性验证矩阵（验证除 R3F v8 锁定 React 18 的 `charts-3d` 外全部核心包）；
   - 新增 `scripts/verify-examples-build.mjs` 与 `.github/workflows/examples.yml`：基于本地真实 `.tgz` 依赖闭包验证消费侧 Starter 的 `skipLibCheck: false` 与 `vite build`；
-  - Playwright 真浏览器 E2E 扩展至 **12 条**（补齐 `AuroraWave3D`、`Table` 与 `DatePicker` 渲染及边界防溢出断言），全仓单测达 **160 文件 / 2,055 用例**（语句覆盖率 **86.57%**）。
+  - Playwright 真浏览器 E2E 扩展至 **12 条**（补齐 `AuroraWave3D`、`Table` 14 个 Demo 及筛选浮层防裁切与 `DatePicker` 渲染边界断言），全仓单测达 **160 文件 / 2,061 用例**（语句覆盖率 **86.84%**）。
 
 ### 修复
 

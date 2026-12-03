@@ -173,10 +173,23 @@ export type {
 } from './segmented';
 export { InputNumber } from './input-number';
 export type { InputNumberProps, InputNumberStepInfo } from './input-number';
-export { Table, TableSummary } from './table';
+export {
+  Table,
+  TableSummary,
+  TableColumnJSX,
+  TableColumnGroupJSX,
+  SELECTION_ALL,
+  SELECTION_INVERT,
+  SELECTION_NONE,
+  SELECTION_COLUMN,
+  EXPAND_COLUMN,
+} from './table';
 export type {
   TableProps,
   TableColumn,
+  TableColumnItem,
+  TableColumnProps,
+  TableColumnGroupProps,
   TableColumnFilterItem,
   TableFilterDropdownProps,
   TableFilterValue,
@@ -184,7 +197,12 @@ export type {
   TableSorterResult,
   TableChangeExtra,
   TableRowSelection,
+  TableSelectionItem,
+  TableBuiltInSelection,
   TableExpandable,
+  TableEllipsisConfig,
+  TableLoadingConfig,
+  TableBreakpoint,
   TableScroll,
   TablePaginationConfig,
   TablePaginationPosition,

@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { PaginationProps } from '../pagination';
+import type { SpinProps } from '../spin';
 import type { AuraLocale } from '../locale';
 
 /** 表格尺寸 */
@@ -14,18 +15,45 @@ export type TableAlign = 'left' | 'center' | 'right';
 /** 表格固定列方位 */
 export type TableFixedType = 'left' | 'right' | boolean;
 
+/** 表格响应式断点 */
+export type TableBreakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
+
 /** 表格行键类型 */
 export type TableRowKey = React.Key;
 
 /** 表格筛选值类型 */
 export type TableFilterValue = string | number | boolean;
 
-/** 表格筛选项 */
+/** 内置快捷选择项标识常量 */
+export const SELECTION_ALL = 'SELECT_ALL' as const;
+export const SELECTION_INVERT = 'SELECT_INVERT' as const;
+export const SELECTION_NONE = 'SELECT_NONE' as const;
+
+/** 辅助列位置占位标记（用于 columns 数组内自由调整选择列/展开列顺序） */
+export const SELECTION_COLUMN: unique symbol = Symbol(
+  'AURA_TABLE_SELECTION_COLUMN',
+);
+export const EXPAND_COLUMN: unique symbol = Symbol('AURA_TABLE_EXPAND_COLUMN');
+
+/** 内置快捷选择类型 */
+export type TableBuiltInSelection =
+  typeof SELECTION_ALL | typeof SELECTION_INVERT | typeof SELECTION_NONE;
+
+/** 自定义快捷选择项 */
+export interface TableSelectionItem {
+  key: string;
+  text: React.ReactNode;
+  onSelect?: (changeableRowKeys: React.Key[]) => void;
+}
+
+/** 表格筛选项（支持 children 嵌套用于 filterMode="tree" 树形筛选） */
 export interface TableColumnFilterItem {
   /** 展示文案 */
   text: React.ReactNode;
   /** 筛选匹配值 */
   value: TableFilterValue;
+  /** 子筛选项（树形筛选模式使用） */
+  children?: TableColumnFilterItem[];
 }
 
 /** 自定义筛选浮层渲染参数 */
@@ -54,13 +82,16 @@ export interface TableSorterObject<
   multiple?: number;
 }
 
+/** 单元格省略配置 */
+export type TableEllipsisConfig = boolean | { showTitle?: boolean };
+
 /** 单元格 / 表头单元格自定义属性（支持 colSpan / rowSpan 合并） */
 export interface TableCellAttributes extends React.TdHTMLAttributes<HTMLTableCellElement> {
   colSpan?: number;
   rowSpan?: number;
 }
 
-/** 表格列定义（对齐 Ant Design Table ColumnType） */
+/** 表格列定义 */
 export interface TableColumn<
   T extends Record<string, unknown> = Record<string, unknown>,
 > {
@@ -90,8 +121,20 @@ export interface TableColumn<
   defaultSortOrder?: TableSortOrder;
   /** 当前排序方向（受控） */
   sortOrder?: TableSortOrder;
-  /** 筛选项列表 */
+  /** 是否在排序按钮上显示原生 title 提示 */
+  showSorterTooltip?: boolean;
+  /** 筛选项列表（支持 children 嵌套树形） */
   filters?: TableColumnFilterItem[];
+  /**
+   * 筛选菜单展示形态：普通列表或树形多级
+   * @default 'menu'
+   */
+  filterMode?: 'menu' | 'tree';
+  /** 是否支持在筛选浮层内实时搜索（可传入自定义匹配函数） */
+  filterSearch?:
+    boolean | ((input: string, item: TableColumnFilterItem) => boolean);
+  /** 点击重置按钮时是否恢复为 defaultFilteredValue（默认清空） */
+  filterResetToDefaultFilteredValue?: boolean;
   /** 本地筛选函数 */
   onFilter?: (value: TableFilterValue, record: T) => boolean;
   /** 受控筛选值 */
@@ -110,15 +153,15 @@ export interface TableColumn<
   filterIcon?: React.ReactNode | ((filtered: boolean) => React.ReactNode);
   /** 筛选菜单展开变化回调 */
   onFilterDropdownOpenChange?: (open: boolean) => void;
-  /**
-   * 固定列方位（'left' | 'right' | true，传 true 等价于 'left'）
-   */
+  /** 固定列方位（'left' | 'right' | true，传 true 等价于 'left'） */
   fixed?: TableFixedType;
+  /** 响应式断点列表（仅在匹配断点时展示该列） */
+  responsive?: TableBreakpoint[];
   /**
-   * 单元格文本过长时是否单行省略
+   * 单元格文本过长时是否单行省略（支持对象 { showTitle?: boolean }）
    * @default false
    */
-  ellipsis?: boolean;
+  ellipsis?: TableEllipsisConfig;
   /** 子列（用于多级表头分组） */
   children?: TableColumn<T>[];
   /** 自定义单元格属性（支持 colSpan / rowSpan 合并） */
@@ -129,7 +172,12 @@ export interface TableColumn<
   className?: string;
 }
 
-/** 表格行选择配置（对齐 Ant Design TableRowSelection） */
+/** 列配置数组项（支持普通列或辅助列顺序占位符） */
+export type TableColumnItem<
+  T extends Record<string, unknown> = Record<string, unknown>,
+> = TableColumn<T> | typeof SELECTION_COLUMN | typeof EXPAND_COLUMN;
+
+/** 表格行选择配置 */
 export interface TableRowSelection<
   T extends Record<string, unknown> = Record<string, unknown>,
 > {
@@ -160,9 +208,20 @@ export interface TableRowSelection<
   fixed?: boolean | 'left';
   /** 数据翻页或变化时是否保留不在当前数据中的已选 key */
   preserveSelectedRowKeys?: boolean;
+  /**
+   * 自定义表头快捷选择下拉菜单：
+   * - 传 `true` 使用默认内置项（全选所有 / 反选当页 / 清空所有）
+   * - 传数组可自由组合内置常量与自定义 `{ key, text, onSelect }`
+   */
+  selections?: boolean | (TableBuiltInSelection | TableSelectionItem)[];
+  /**
+   * 树形数据模式下父子节点选中状态是否完全独立（不关联）
+   * @default true
+   */
+  checkStrictly?: boolean;
 }
 
-/** 表格展开行与树形展开配置（对齐 Ant Design ExpandableConfig） */
+/** 表格展开行与树形展开配置 */
 export interface TableExpandable<
   T extends Record<string, unknown> = Record<string, unknown>,
 > {
@@ -187,6 +246,11 @@ export interface TableExpandable<
   onExpandedRowsChange?: (expandedKeys: readonly React.Key[]) => void;
   /** 是否点击整行触发展开 / 收起 */
   expandRowByClick?: boolean;
+  /**
+   * 是否展示默认展开图标列（设 false 时可仅依赖 expandRowByClick）
+   * @default true
+   */
+  showExpandColumn?: boolean;
   /** 展开列宽度 */
   columnWidth?: number | string;
   /** 展开列表头内容 */
@@ -258,20 +322,35 @@ export interface TableChangeExtra<
 /** 表格局部文案覆写 */
 export type TableLocale = Partial<AuraLocale['Table']>;
 
+/** 表格加载配置（布尔或 SpinProps） */
+export type TableLoadingConfig = boolean | SpinProps;
+
+/** JSX 声明式列组件属性（Table.Column） */
+export type TableColumnProps<
+  T extends Record<string, unknown> = Record<string, unknown>,
+> = Omit<TableColumn<T>, 'children'>;
+
+/** JSX 声明式分组列组件属性（Table.ColumnGroup） */
+export interface TableColumnGroupProps<
+  T extends Record<string, unknown> = Record<string, unknown>,
+> extends Omit<TableColumn<T>, 'children' | 'dataIndex'> {
+  children?: React.ReactNode;
+}
+
 /** 表格组件属性 */
 export interface TableProps<
   T extends Record<string, unknown> = Record<string, unknown>,
 > {
-  /** 列配置数组（支持嵌套 children 分组表头） */
-  columns: TableColumn<T>[];
+  /** 列配置数组（支持嵌套 children 分组表头与 SELECTION_COLUMN / EXPAND_COLUMN 占位；使用 JSX Table.Column 时可省略） */
+  columns?: TableColumnItem<T>[];
+  /** JSX 声明式子列（<Table.Column> / <Table.ColumnGroup>） */
+  children?: React.ReactNode;
   /**
    * 数据源数组
    * @default []
    */
   dataSource?: T[];
-  /**
-   * 行唯一 key 字段名或提取函数（缺省依次取 'key' / 'id' / 行索引）
-   */
+  /** 行唯一 key 字段名或提取函数（缺省依次取 'key' / 'id' / 行索引） */
   rowKey?: keyof T | ((record: T, index: number) => React.Key);
   /**
    * 表格密度尺寸（缺省继承 ConfigProvider）
@@ -299,15 +378,17 @@ export interface TableProps<
    */
   showHeader?: boolean;
   /**
-   * 是否展示加载遮罩
+   * 是否展示加载遮罩（支持 boolean 或 SpinProps 对象配置）
    * @default false
    */
-  loading?: boolean;
+  loading?: TableLoadingConfig;
+  /** 表格级默认排序方向序列（可被单列 sortDirections 覆写） */
+  sortDirections?: ('ascend' | 'descend')[];
   /** 空数据时的占位文案或节点 */
   emptyText?: React.ReactNode;
   /** 局部文案覆写 */
   locale?: TableLocale;
-  /** 行选择配置（支持 checkbox 多选与 radio 单选） */
+  /** 行选择配置（支持 checkbox 多选、radio 单选、selections 快捷菜单与树形 checkStrictly） */
   rowSelection?: TableRowSelection<T>;
   /** 展开行与树形数据配置 */
   expandable?: TableExpandable<T>;
@@ -347,6 +428,13 @@ export interface TableProps<
   tableLayout?: 'auto' | 'fixed';
   /** 滚动区域宽高配置 */
   scroll?: TableScroll;
+  /**
+   * 是否开启轻量纵向虚拟滚动（需配合数值型 scroll.y 使用，适合 500+ 行大数据）
+   * @default false
+   */
+  virtual?: boolean;
+  /** 虚拟滚动单行估算高度（像素，缺省按表格 size 自动推算） */
+  rowHeight?: number;
   /** 表格语义标题（渲染为 <caption>） */
   caption?: React.ReactNode;
   /** 自定义类名 */
@@ -367,7 +455,7 @@ export type TableSummaryRowProps = React.HTMLAttributes<HTMLTableRowElement>;
 
 /** Table.Summary.Cell 属性 */
 export interface TableSummaryCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
-  /** 单元格列索引（与 AntD API 保持一致） */
+  /** 单元格列索引 */
   index: number;
   colSpan?: number;
   rowSpan?: number;

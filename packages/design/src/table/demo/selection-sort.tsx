@@ -27,9 +27,10 @@ const dataSource: TaskRow[] = [
   { key: '3', title: '日期选择器开发', owner: '苏明', score: 92, locked: true },
   { key: '4', title: '无障碍回归验证', owner: '周扬', score: 80 },
   { key: '5', title: '构建产物体积优化', owner: '赵青', score: 76 },
+  { key: '6', title: '国际化词条补全', owner: '许诺', score: 84 },
 ];
 
-/** 行选择、排序与前端自动分页组合示例。 */
+/** 行选择（含表头快捷下拉 selections）、禁用行、排序与自动分页。 */
 export default () => {
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>(['1']);
 
@@ -46,9 +47,23 @@ export default () => {
           selectedRowKeys: selectedKeys,
           onChange: (keys) => setSelectedKeys(keys),
           getCheckboxProps: (record) => ({ disabled: Boolean(record.locked) }),
+          selections: [
+            Table.SELECTION_ALL,
+            Table.SELECTION_INVERT,
+            Table.SELECTION_NONE,
+            {
+              key: 'odd',
+              text: '仅选当页奇数行',
+              onSelect: (changeableRowKeys) => {
+                setSelectedKeys(
+                  changeableRowKeys.filter((_, idx) => idx % 2 === 0),
+                );
+              },
+            },
+          ],
         }}
         pagination={{
-          pageSize: 3,
+          pageSize: 4,
           showTotal: (total) => `共 ${total} 条任务`,
         }}
       />

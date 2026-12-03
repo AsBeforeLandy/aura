@@ -4,7 +4,7 @@ import { Space, Table, Tag, type TableColumn } from '@aura-react-comp/design';
 interface EngineerRow extends Record<string, unknown> {
   key: string;
   profile: { name: string; city: string };
-  role: 'frontend' | 'backend' | 'design';
+  role: 'frontend' | 'backend' | 'design' | 'ai';
   experience: number;
   score: number;
 }
@@ -13,6 +13,7 @@ const ROLE_LABELS: Record<EngineerRow['role'], string> = {
   frontend: '前端',
   backend: '后端',
   design: '设计',
+  ai: '算法',
 };
 
 const dataSource: EngineerRow[] = [
@@ -47,13 +48,13 @@ const dataSource: EngineerRow[] = [
   {
     key: '5',
     profile: { name: '赵青', city: '北京' },
-    role: 'backend',
+    role: 'ai',
     experience: 8,
     score: 92,
   },
 ];
 
-/** 列筛选（多选 / 单选）、嵌套 dataIndex、多列优先级排序与 onChange 统一回调。 */
+/** 树形筛选（filterMode="tree"）、搜索过滤（filterSearch）、嵌套 dataIndex 与多列排序。 */
 export default () => {
   const [lastAction, setLastAction] = useState('尚未触发');
 
@@ -62,13 +63,13 @@ export default () => {
       key: 'name',
       title: '姓名',
       dataIndex: ['profile', 'name'],
-      width: 120,
+      width: 110,
     },
     {
       key: 'city',
-      title: '城市（单选筛选）',
+      title: '城市（可搜索）',
       dataIndex: ['profile', 'city'],
-      filterMultiple: false,
+      filterSearch: true,
       filters: [
         { text: '上海', value: '上海' },
         { text: '北京', value: '北京' },
@@ -78,12 +79,21 @@ export default () => {
     },
     {
       key: 'role',
-      title: '岗位（多选筛选）',
+      title: '岗位（树形筛选）',
       dataIndex: 'role',
+      filterMode: 'tree',
+      filterSearch: true,
       filters: [
-        { text: '前端', value: 'frontend' },
-        { text: '后端', value: 'backend' },
-        { text: '设计', value: 'design' },
+        {
+          text: '研发序列',
+          value: 'eng-group',
+          children: [
+            { text: '前端', value: 'frontend' },
+            { text: '后端', value: 'backend' },
+            { text: '算法', value: 'ai' },
+          ],
+        },
+        { text: '设计序列', value: 'design' },
       ],
       onFilter: (value, record) => record.role === value,
       render: (val) => (

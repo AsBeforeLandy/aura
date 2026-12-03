@@ -1,4 +1,11 @@
-import React, { forwardRef, useCallback, useMemo, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import {
   ChevronDown,
@@ -10,20 +17,33 @@ import {
 import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
 import { Empty } from '../empty';
-import { Spin } from '../spin';
+import { Spin, type SpinProps } from '../spin';
 import { Pagination } from '../pagination';
 import { formatLocaleMessage, useLocale } from '../locale';
 import { useComponentSize } from '../config-provider';
 import { FilterDropdown } from './FilterDropdown';
+import { SelectionDropdown } from './SelectionDropdown';
+import {
+  TableColumnGroupJSX,
+  TableColumnJSX,
+  parseColumnsFromChildren,
+} from './Column';
 import { TableSummary, type TableSummaryComponent } from './Summary';
-import type {
-  TableColumn,
-  TableFilterValue,
-  TablePaginationConfig,
-  TablePaginationPosition,
-  TableProps,
-  TableSorterResult,
-  TableSortOrder,
+import {
+  EXPAND_COLUMN,
+  SELECTION_ALL,
+  SELECTION_COLUMN,
+  SELECTION_INVERT,
+  SELECTION_NONE,
+  type TableBreakpoint,
+  type TableColumn,
+  type TableColumnItem,
+  type TableFilterValue,
+  type TablePaginationConfig,
+  type TablePaginationPosition,
+  type TableProps,
+  type TableSorterResult,
+  type TableSortOrder,
 } from './types';
 import {
   buildHeaderRows,
@@ -31,26 +51,56 @@ import {
   collectAllRecords,
   computeSelectionSummary,
   computeStickyOffsets,
+  computeTreeIndeterminateKeys,
+  computeVirtualWindow,
+  filterColumnsByBreakpoint,
   filterTableData,
   flattenColumns,
   flattenTreeData,
   getCellValue,
+  getMatchedBreakpoints,
   getNextSortOrder,
   getSorterMultiple,
   hasTreeChildren,
   normalizeFixed,
   paginateTableData,
   resolveColumnKey,
+  resolveEllipsisConfig,
   resolveRowKey,
   sortTableDataMulti,
   toggleSelectAllRows,
   toggleSingleRowSelection,
+  toggleTreeRowSelectionCascade,
+  type HeaderCellMeta,
   type SelectableRowMeta,
   type SortEntry,
   type StickyOffsetInfo,
   type TableRowKey,
 } from './utils';
 import './index.less';
+
+/** 顶层表头槽位（支持将选择列、展开列安放在任意列序位置） */
+type TopSlot =
+  | { kind: 'selection' }
+  | { kind: 'expand' }
+  | { kind: 'data'; dataTopIdx: number };
+
+/** 展平后的叶子渲染槽位（与表格每一列一一对应） */
+type FlatSlot<T extends Record<string, unknown>> =
+  | { kind: 'selection' }
+  | { kind: 'expand' }
+  | { kind: 'data'; leafIdx: number; column: TableColumn<T> };
+
+/** 判断列配置树中是否存在声明了 responsive 断点的列 */
+function checkHasResponsiveColumns<T extends Record<string, unknown>>(
+  cols: readonly TableColumn<T>[],
+): boolean {
+  for (const col of cols) {
+    if (col.responsive && col.responsive.length > 0) return true;
+    if (col.children && checkHasResponsiveColumns(col.children)) return true;
+  }
+  return false;
+}
 
 /** 解析单元格的文本提示（用于 ellipsis 场景） */
 function getEllipsisTitle(value: unknown): string | undefined {
@@ -172,11 +222,14 @@ function renderPaginationBar(
   );
 }
 
+const EMPTY_KEY_SET: ReadonlySet<TableRowKey> = new Set<TableRowKey>();
+
 function TableInner<
   T extends Record<string, unknown> = Record<string, unknown>,
 >(
   {
     columns,
+    children,
     dataSource = [],
     rowKey,
     size,
@@ -185,6 +238,7 @@ function TableInner<
     sticky = false,
     showHeader = true,
     loading = false,
+    sortDirections,
     emptyText,
     locale: localeOverride,
     rowSelection,
@@ -200,6 +254,8 @@ function TableInner<
     summary,
     tableLayout,
     scroll,
+    virtual = false,
+    rowHeight,
     caption,
     className,
     style,
@@ -214,10 +270,56 @@ function TableInner<
   const configSize = useComponentSize();
   const resolvedSize = size ?? configSize ?? 'md';
 
-  // ── 表头结构与固定列元数据 ────────────────────────────────
-  const leafColumns = useMemo(() => flattenColumns(columns), [columns]);
-  const headerRows = useMemo(() => buildHeaderRows(columns), [columns]);
-  const headerDepth = headerRows.length;
+  // ── 列配置解析（兼容 columns 数组与 JSX Table.Column 子元素） ──
+  const rawColumnItems = useMemo<TableColumnItem<T>[]>(() => {
+    if (columns !== undefined) return columns;
+    return parseColumnsFromChildren<T>(children);
+  }, [columns, children]);
+
+  const rawDataColumns = useMemo<TableColumn<T>[]>(() => {
+    return rawColumnItems.filter(
+      (item): item is TableColumn<T> =>
+        item !== SELECTION_COLUMN && item !== EXPAND_COLUMN,
+    );
+  }, [rawColumnItems]);
+
+  // ── 响应式列断点监听（仅当存在 responsive 配置时启用，SSR 安全） ──
+  const hasResponsiveColumns = useMemo(
+    () => checkHasResponsiveColumns(rawDataColumns),
+    [rawDataColumns],
+  );
+
+  const [activeBreakpoints, setActiveBreakpoints] =
+    useState<Set<TableBreakpoint> | null>(null);
+
+  useEffect(() => {
+    if (!hasResponsiveColumns || typeof window === 'undefined') {
+      setActiveBreakpoints(null);
+      return undefined;
+    }
+
+    const syncBreakpoints = () => {
+      setActiveBreakpoints(getMatchedBreakpoints(window.innerWidth));
+    };
+    syncBreakpoints();
+
+    let rafId: number | null = null;
+    const handleResize = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        syncBreakpoints();
+      });
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [hasResponsiveColumns]);
 
   const hasExpandedRowRender = Boolean(expandable?.expandedRowRender);
   const isTreeMode = useMemo(
@@ -225,59 +327,144 @@ function TableInner<
       !hasExpandedRowRender && hasTreeChildren(dataSource, childrenColumnName),
     [hasExpandedRowRender, dataSource, childrenColumnName],
   );
-  const hasExpandColumn = hasExpandedRowRender;
-
+  const hasExpandColumn =
+    hasExpandedRowRender && expandable?.showExpandColumn !== false;
+  const hasSelectionColumn = Boolean(rowSelection);
   const selectionType = rowSelection?.type ?? 'checkbox';
   const defaultAuxWidth = resolvedSize === 'sm' ? 36 : 44;
 
-  // 计算前置辅助列 + 叶子列的固定偏移量
-  const stickyMeta = useMemo(() => {
-    const specs: {
-      fixed?: TableColumn<T>['fixed'];
-      width?: number | string;
-      fallbackWidth?: number;
-    }[] = [];
+  // ── 构建统一槽位布局（自动兼容 SELECTION_COLUMN / EXPAND_COLUMN 占位顺序） ──
+  const layoutMeta = useMemo(() => {
+    const hasExplicitSelection = rawColumnItems.includes(SELECTION_COLUMN);
+    const hasExplicitExpand = rawColumnItems.includes(EXPAND_COLUMN);
+
+    const visibleDataCols: TableColumn<T>[] = [];
+    const topSlots: TopSlot[] = [];
+
+    if (hasSelectionColumn && !hasExplicitSelection) {
+      topSlots.push({ kind: 'selection' });
+    }
+    if (hasExpandColumn && !hasExplicitExpand) {
+      topSlots.push({ kind: 'expand' });
+    }
+
+    for (const item of rawColumnItems) {
+      if (item === SELECTION_COLUMN) {
+        if (hasSelectionColumn) {
+          topSlots.push({ kind: 'selection' });
+        }
+        continue;
+      }
+      if (item === EXPAND_COLUMN) {
+        if (hasExpandColumn) {
+          topSlots.push({ kind: 'expand' });
+        }
+        continue;
+      }
+      const filteredList = filterColumnsByBreakpoint([item], activeBreakpoints);
+      if (filteredList.length > 0) {
+        const dataTopIdx = visibleDataCols.length;
+        visibleDataCols.push(filteredList[0]);
+        topSlots.push({ kind: 'data', dataTopIdx });
+      }
+    }
+
+    const leafColumns = flattenColumns(visibleDataCols);
+    const headerRows = buildHeaderRows(visibleDataCols);
+
+    // 展平全部叶子槽位，建立 leafIdx → flatSlotIdx 的精确映射
+    const flatSlots: FlatSlot<T>[] = [];
+    const leafIndexToFlatSlotIndex: number[] = [];
+    let selectionFlatIdx = -1;
+    let expandFlatIdx = -1;
+    let leafCursor = 0;
+
+    for (const slot of topSlots) {
+      if (slot.kind === 'selection') {
+        selectionFlatIdx = flatSlots.length;
+        flatSlots.push({ kind: 'selection' });
+      } else if (slot.kind === 'expand') {
+        expandFlatIdx = flatSlots.length;
+        flatSlots.push({ kind: 'expand' });
+      } else {
+        const subLeaves = flattenColumns([visibleDataCols[slot.dataTopIdx]]);
+        for (const col of subLeaves) {
+          leafIndexToFlatSlotIndex[leafCursor] = flatSlots.length;
+          flatSlots.push({ kind: 'data', leafIdx: leafCursor, column: col });
+          leafCursor += 1;
+        }
+      }
+    }
+
+    const firstDataFlatIdx = flatSlots.findIndex((s) => s.kind === 'data');
 
     const hasAnyLeftFixed = leafColumns.some(
       (col) => normalizeFixed(col.fixed) === 'left',
     );
-
-    if (rowSelection) {
-      specs.push({
-        fixed: rowSelection.fixed ?? (hasAnyLeftFixed ? 'left' : undefined),
-        width: rowSelection.columnWidth,
-        fallbackWidth: defaultAuxWidth,
-      });
-    }
-    if (hasExpandColumn) {
-      specs.push({
-        fixed: expandable?.fixed ?? (hasAnyLeftFixed ? 'left' : undefined),
-        width: expandable?.columnWidth,
-        fallbackWidth: defaultAuxWidth,
-      });
-    }
-    for (const col of leafColumns) {
-      specs.push({
-        fixed: col.fixed,
-        width: col.width,
+    const stickySpecs = flatSlots.map((slot) => {
+      if (slot.kind === 'selection') {
+        return {
+          fixed:
+            rowSelection?.fixed ??
+            (hasAnyLeftFixed && !hasExplicitSelection ? 'left' : undefined),
+          width: rowSelection?.columnWidth,
+          fallbackWidth: defaultAuxWidth,
+        };
+      }
+      if (slot.kind === 'expand') {
+        return {
+          fixed:
+            expandable?.fixed ??
+            (hasAnyLeftFixed && !hasExplicitExpand ? 'left' : undefined),
+          width: expandable?.columnWidth,
+          fallbackWidth: defaultAuxWidth,
+        };
+      }
+      return {
+        fixed: slot.column.fixed,
+        width: slot.column.width,
         fallbackWidth: 120,
-      });
-    }
+      };
+    });
 
-    const offsets = computeStickyOffsets(specs);
-    let cursor = 0;
-    const selectionInfo = rowSelection ? offsets[cursor++] : undefined;
-    const expandInfo = hasExpandColumn ? offsets[cursor++] : undefined;
-    const leafInfos = offsets.slice(cursor);
-    return { selectionInfo, expandInfo, leafInfos };
+    const stickyOffsets = computeStickyOffsets(stickySpecs);
+
+    return {
+      topSlots,
+      flatSlots,
+      leafColumns,
+      headerRows,
+      headerDepth: headerRows.length,
+      leafIndexToFlatSlotIndex,
+      selectionFlatIdx,
+      expandFlatIdx,
+      firstDataFlatIdx,
+      stickyOffsets,
+    };
   }, [
-    leafColumns,
-    rowSelection,
+    rawColumnItems,
+    activeBreakpoints,
+    hasSelectionColumn,
     hasExpandColumn,
+    rowSelection?.fixed,
+    rowSelection?.columnWidth,
     expandable?.fixed,
     expandable?.columnWidth,
     defaultAuxWidth,
   ]);
+
+  const {
+    topSlots,
+    flatSlots,
+    leafColumns,
+    headerRows,
+    headerDepth,
+    leafIndexToFlatSlotIndex,
+    selectionFlatIdx,
+    expandFlatIdx,
+    firstDataFlatIdx,
+    stickyOffsets,
+  } = layoutMeta;
 
   // ── 列筛选状态（受控 filteredValue + 非受控 defaultFilteredValue） ──
   const [internalFilters, setInternalFilters] = useState<
@@ -416,7 +603,10 @@ function TableInner<
   const handleSortClick = useCallback(
     (column: TableColumn<T>, columnKey: string) => {
       const currentOrder = sortOrderMap.get(columnKey) ?? null;
-      const nextOrder = getNextSortOrder(currentOrder, column.sortDirections);
+      const nextOrder = getNextSortOrder(
+        currentOrder,
+        column.sortDirections ?? sortDirections,
+      );
       const colMultiple = getSorterMultiple(column.sorter);
       const isControlled = column.sortOrder !== undefined;
 
@@ -454,6 +644,7 @@ function TableInner<
     },
     [
       sortOrderMap,
+      sortDirections,
       activeSorts,
       onChange,
       filteredData,
@@ -607,7 +798,7 @@ function TableInner<
     }));
   }, [isTreeMode, pageData, expandedKeySet, rowKey, childrenColumnName]);
 
-  // ── 行选择状态（支持 checkbox 多选与 radio 单选） ────────
+  // ── 行选择状态（支持 checkbox / radio / selections / 树形父子联动） ──
   const isSelectionControlled = rowSelection?.selectedRowKeys !== undefined;
   const [internalSelectedKeys, setInternalSelectedKeys] = useState<
     TableRowKey[]
@@ -643,6 +834,14 @@ function TableInner<
     }));
   }, [rowSelection, isTreeMode, processedData, rowKey, childrenColumnName]);
 
+  const disabledKeySet = useMemo(() => {
+    const set = new Set<TableRowKey>();
+    for (const meta of allRowMetas) {
+      if (meta.disabled) set.add(meta.key);
+    }
+    return set;
+  }, [allRowMetas]);
+
   const visibleRowMetas = useMemo<SelectableRowMeta<T>[]>(() => {
     return renderRows.map(({ key, record }) => ({
       key,
@@ -651,10 +850,36 @@ function TableInner<
     }));
   }, [renderRows, rowSelection]);
 
+  const changeableRowKeys = useMemo(
+    () => visibleRowMetas.filter((m) => !m.disabled).map((m) => m.key),
+    [visibleRowMetas],
+  );
+
   const selectionSummary = useMemo(
     () => computeSelectionSummary(visibleRowMetas, selectedKeySet),
     [visibleRowMetas, selectedKeySet],
   );
+
+  const isTreeCascadeSelection =
+    isTreeMode &&
+    selectionType === 'checkbox' &&
+    rowSelection?.checkStrictly === false;
+
+  const treeIndeterminateKeys = useMemo<ReadonlySet<TableRowKey>>(() => {
+    if (!isTreeCascadeSelection) return EMPTY_KEY_SET;
+    return computeTreeIndeterminateKeys(
+      processedData,
+      selectedKeySet,
+      rowKey,
+      childrenColumnName,
+    );
+  }, [
+    isTreeCascadeSelection,
+    processedData,
+    selectedKeySet,
+    rowKey,
+    childrenColumnName,
+  ]);
 
   const commitSelection = useCallback(
     (keys: TableRowKey[], rows: T[]) => {
@@ -664,6 +889,16 @@ function TableInner<
       rowSelection?.onChange?.(keys, rows);
     },
     [isSelectionControlled, rowSelection],
+  );
+
+  const resolveSelectedRows = useCallback(
+    (keys: TableRowKey[]): T[] => {
+      const keySet = new Set(keys);
+      return allRowMetas
+        .filter((item) => keySet.has(item.key))
+        .map((item) => item.record);
+    },
+    [allRowMetas],
   );
 
   const handleSelectAllChange = useCallback(() => {
@@ -677,10 +912,7 @@ function TableInner<
     const validKeys = rowSelection.preserveSelectedRowKeys
       ? keys
       : keys.filter((k) => allRowMetas.some((m) => m.key === k));
-    const keySet = new Set(validKeys);
-    const rows = allRowMetas
-      .filter((item) => keySet.has(item.key))
-      .map((item) => item.record);
+    const rows = resolveSelectedRows(validKeys);
     commitSelection(validKeys, rows);
     rowSelection.onSelectAll?.(targetSelectAll, rows, changeRows);
   }, [
@@ -690,12 +922,83 @@ function TableInner<
     visibleRowMetas,
     selectedRowKeys,
     allRowMetas,
+    resolveSelectedRows,
+    commitSelection,
+  ]);
+
+  /** 快捷选择：全选全部可选项 */
+  const handleSelectAllData = useCallback(() => {
+    if (!rowSelection || selectionType !== 'checkbox') return;
+    const { keys, rows, changeRows } = toggleSelectAllRows(
+      allRowMetas,
+      selectedRowKeys,
+      true,
+    );
+    commitSelection(keys, rows);
+    rowSelection.onSelectAll?.(true, rows, changeRows);
+  }, [
+    rowSelection,
+    selectionType,
+    allRowMetas,
+    selectedRowKeys,
+    commitSelection,
+  ]);
+
+  /** 快捷选择：反选当页可选项 */
+  const handleInvertCurrentPage = useCallback(() => {
+    if (!rowSelection || selectionType !== 'checkbox') return;
+    const nextSet = new Set<TableRowKey>(selectedRowKeys);
+    for (const meta of visibleRowMetas) {
+      if (meta.disabled) continue;
+      if (nextSet.has(meta.key)) nextSet.delete(meta.key);
+      else nextSet.add(meta.key);
+    }
+    const keys = Array.from(nextSet);
+    commitSelection(keys, resolveSelectedRows(keys));
+  }, [
+    rowSelection,
+    selectionType,
+    selectedRowKeys,
+    visibleRowMetas,
+    resolveSelectedRows,
+    commitSelection,
+  ]);
+
+  /** 快捷选择：清空所有可选项 */
+  const handleClearAllSelection = useCallback(() => {
+    if (!rowSelection || selectionType !== 'checkbox') return;
+    const { keys, rows, changeRows } = toggleSelectAllRows(
+      allRowMetas,
+      selectedRowKeys,
+      false,
+    );
+    commitSelection(keys, rows);
+    rowSelection.onSelectAll?.(false, rows, changeRows);
+  }, [
+    rowSelection,
+    selectionType,
+    allRowMetas,
+    selectedRowKeys,
     commitSelection,
   ]);
 
   const handleRowSelectChange = useCallback(
     (record: T, key: TableRowKey, checked: boolean) => {
       if (!rowSelection) return;
+      if (isTreeCascadeSelection) {
+        const { keys, rows } = toggleTreeRowSelectionCascade(
+          processedData,
+          selectedRowKeys,
+          key,
+          checked,
+          disabledKeySet,
+          rowKey,
+          childrenColumnName,
+        );
+        commitSelection(keys, rows);
+        rowSelection.onSelect?.(record, checked, rows);
+        return;
+      }
       const { keys, rows } = toggleSingleRowSelection(
         allRowMetas,
         selectedRowKeys,
@@ -708,12 +1011,74 @@ function TableInner<
     },
     [
       rowSelection,
-      allRowMetas,
+      isTreeCascadeSelection,
+      processedData,
       selectedRowKeys,
+      disabledKeySet,
+      rowKey,
+      childrenColumnName,
+      allRowMetas,
       selectionType,
       commitSelection,
     ],
   );
+
+  // ── 轻量纵向虚拟滚动（virtual + 数值型 scroll.y） ────────
+  const isVirtual = Boolean(
+    virtual && typeof scroll?.y === 'number' && !hasExpandedRowRender,
+  );
+  const resolvedRowHeight =
+    rowHeight ?? (resolvedSize === 'sm' ? 37 : resolvedSize === 'lg' ? 53 : 45);
+  const [virtualScrollTop, setVirtualScrollTop] = useState(0);
+  const scrollRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
+
+  const handleContainerScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      if (!isVirtual) return;
+      const nextTop = e.currentTarget.scrollTop;
+      if (typeof window === 'undefined') {
+        setVirtualScrollTop(nextTop);
+        return;
+      }
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+      scrollRafRef.current = window.requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        setVirtualScrollTop(nextTop);
+      });
+    },
+    [isVirtual],
+  );
+
+  const virtualWindow = useMemo(() => {
+    if (!isVirtual || typeof scroll?.y !== 'number') return null;
+    return computeVirtualWindow(
+      renderRows.length,
+      virtualScrollTop,
+      scroll.y,
+      resolvedRowHeight,
+    );
+  }, [
+    isVirtual,
+    scroll?.y,
+    renderRows.length,
+    virtualScrollTop,
+    resolvedRowHeight,
+  ]);
+
+  const visibleRenderRows = useMemo(() => {
+    if (!virtualWindow) return renderRows;
+    return renderRows.slice(virtualWindow.startIndex, virtualWindow.endIndex);
+  }, [virtualWindow, renderRows]);
 
   // ── 样式类名与内联样式 ───────────────────────────────────
   const rootCls = classNames(
@@ -738,10 +1103,15 @@ function TableInner<
   }
 
   const isHeaderSticky = sticky || scroll?.y !== undefined;
-  const totalColCount =
-    leafColumns.length + (rowSelection ? 1 : 0) + (hasExpandColumn ? 1 : 0);
+  const totalColCount = flatSlots.length;
   const checkboxSize = resolvedSize === 'lg' ? 'md' : 'sm';
   const indentSize = expandable?.indentSize ?? 16;
+
+  // 解析 loading（兼容 boolean 与 SpinProps 对象）
+  const spinProps: SpinProps =
+    typeof loading === 'object'
+      ? { spinning: true, ...loading }
+      : { spinning: Boolean(loading) };
 
   // 渲染总结栏（兼容直接传入 <Table.Summary> 或直接传入 <Table.Summary.Row>）
   const summaryNode = useMemo(() => {
@@ -757,6 +1127,184 @@ function TableInner<
     return <TableSummary>{raw}</TableSummary>;
   }, [summary, pageData]);
 
+  // 渲染单个数据表头单元格（供第 0 行与分组子行复用）
+  const renderDataHeaderCell = (cell: HeaderCellMeta<T>): React.ReactNode => {
+    const col = cell.column;
+    const customHeaderCell = col.onHeaderCell?.(col);
+    if (customHeaderCell?.colSpan === 0 || customHeaderCell?.rowSpan === 0) {
+      return null;
+    }
+
+    const isSortable = cell.isLeaf && Boolean(col.sorter);
+    const hasFilter =
+      cell.isLeaf &&
+      Boolean((col.filters && col.filters.length > 0) || col.filterDropdown);
+    const currentOrder = sortOrderMap.get(cell.key) ?? null;
+    const ariaSort: 'ascending' | 'descending' | 'none' | undefined = isSortable
+      ? currentOrder === 'ascend'
+        ? 'ascending'
+        : currentOrder === 'descend'
+          ? 'descending'
+          : 'none'
+      : undefined;
+
+    const nextOrder = getNextSortOrder(
+      currentOrder,
+      col.sortDirections ?? sortDirections,
+    );
+    const actionHint =
+      nextOrder === 'ascend'
+        ? tableLocale.sortAscAriaLabel
+        : nextOrder === 'descend'
+          ? tableLocale.sortDescAriaLabel
+          : tableLocale.cancelSortAriaLabel;
+    const sortAriaLabel =
+      typeof col.title === 'string' ? `${col.title} ${actionHint}` : actionHint;
+
+    const startFlatIdx = leafIndexToFlatSlotIndex[cell.leafStartIndex];
+    const endFlatIdx = leafIndexToFlatSlotIndex[cell.leafEndIndex];
+
+    let cellStickyInfo: StickyOffsetInfo | undefined;
+    if (cell.isLeaf) {
+      cellStickyInfo = stickyOffsets[startFlatIdx];
+    } else {
+      const startInfo = stickyOffsets[startFlatIdx];
+      const endInfo = stickyOffsets[endFlatIdx];
+      if (startInfo?.fixed === 'left' && endInfo?.fixed === 'left') {
+        cellStickyInfo = {
+          fixed: 'left',
+          offset: startInfo.offset,
+          isLastLeft: endInfo.isLastLeft,
+        };
+      } else if (startInfo?.fixed === 'right' && endInfo?.fixed === 'right') {
+        cellStickyInfo = {
+          fixed: 'right',
+          offset: endInfo.offset,
+          isFirstRight: startInfo.isFirstRight,
+        };
+      }
+    }
+    const cellSticky = getStickyProps(cellStickyInfo);
+    const isBeforeFirstRight = Boolean(
+      stickyOffsets[endFlatIdx + 1]?.isFirstRight,
+    );
+    const ellipsisCfg = resolveEllipsisConfig(col.ellipsis);
+
+    const {
+      className: customCellCls,
+      style: customCellStyle,
+      colSpan: customColSpan,
+      rowSpan: customRowSpan,
+      ...restHeaderCell
+    } = customHeaderCell ?? {};
+
+    const thStyle: React.CSSProperties = {
+      ...(col.width !== undefined ? { width: col.width } : undefined),
+      ...(col.align
+        ? { textAlign: col.align }
+        : !cell.isLeaf
+          ? { textAlign: 'center' }
+          : undefined),
+      ...cellSticky.style,
+      ...customCellStyle,
+    };
+
+    const finalColSpan =
+      customColSpan ?? (cell.colSpan > 1 ? cell.colSpan : undefined);
+    const finalRowSpan =
+      customRowSpan ?? (cell.rowSpan > 1 ? cell.rowSpan : undefined);
+
+    return (
+      <th
+        key={cell.key}
+        scope={cell.isLeaf ? 'col' : 'colgroup'}
+        colSpan={finalColSpan}
+        rowSpan={finalRowSpan}
+        aria-sort={ariaSort}
+        {...restHeaderCell}
+        style={thStyle}
+        className={classNames(
+          prefixCls('table-cell'),
+          prefixCls('table-header-cell'),
+          !cell.isLeaf && prefixCls('table-header-group'),
+          isSortable && prefixCls('table-column-sortable'),
+          ellipsisCfg.enabled && prefixCls('table-cell-ellipsis'),
+          cellSticky.className,
+          isBeforeFirstRight && prefixCls('table-cell-before-fix-right'),
+          col.className,
+          customCellCls,
+        )}
+      >
+        {isSortable || hasFilter ? (
+          <div className={prefixCls('table-column-sorters')}>
+            {isSortable ? (
+              <button
+                type="button"
+                className={prefixCls('table-sort-btn')}
+                aria-label={sortAriaLabel}
+                title={col.showSorterTooltip === false ? undefined : actionHint}
+                onClick={() => handleSortClick(col, cell.key)}
+              >
+                <span className={prefixCls('table-sort-title')}>
+                  {col.title}
+                </span>
+                <span
+                  className={prefixCls('table-sort-icons')}
+                  aria-hidden="true"
+                >
+                  <ChevronUp
+                    size={10}
+                    className={classNames(
+                      prefixCls('table-sort-icon'),
+                      currentOrder === 'ascend' &&
+                        prefixCls('table-sort-icon-active'),
+                    )}
+                  />
+                  <ChevronDown
+                    size={10}
+                    className={classNames(
+                      prefixCls('table-sort-icon'),
+                      currentOrder === 'descend' &&
+                        prefixCls('table-sort-icon-active'),
+                    )}
+                  />
+                </span>
+              </button>
+            ) : (
+              <span className={prefixCls('table-sort-title')}>{col.title}</span>
+            )}
+
+            {hasFilter && (
+              <FilterDropdown
+                columnTitle={col.title}
+                filters={col.filters}
+                filterMode={col.filterMode}
+                filterSearch={col.filterSearch}
+                filterResetToDefaultFilteredValue={
+                  col.filterResetToDefaultFilteredValue
+                }
+                defaultFilteredValue={col.defaultFilteredValue}
+                filterMultiple={col.filterMultiple}
+                filterDropdown={col.filterDropdown}
+                filterIcon={col.filterIcon}
+                filteredKeys={mergedFilters[cell.key] ?? []}
+                onConfirm={(keys) => handleFilterConfirm(col, cell.key, keys)}
+                onOpenChange={col.onFilterDropdownOpenChange}
+                confirmText={tableLocale.filterConfirm}
+                resetText={tableLocale.filterReset}
+                emptyText={tableLocale.filterEmptyText}
+                searchPlaceholder={tableLocale.filterSearchPlaceholder}
+                filterAriaLabel={tableLocale.filterAriaLabel}
+              />
+            )}
+          </div>
+        ) : (
+          col.title
+        )}
+      </th>
+    );
+  };
+
   return (
     <div ref={ref} className={rootCls} style={style}>
       {paginationConfig &&
@@ -770,7 +1318,7 @@ function TableInner<
           'top',
         )}
 
-      <Spin spinning={loading}>
+      <Spin {...spinProps}>
         <div
           className={classNames(
             prefixCls('table-wrapper'),
@@ -781,7 +1329,11 @@ function TableInner<
             <div className={prefixCls('table-title')}>{title(pageData)}</div>
           )}
 
-          <div className={prefixCls('table-container')} style={containerStyle}>
+          <div
+            className={prefixCls('table-container')}
+            style={containerStyle}
+            onScroll={isVirtual ? handleContainerScroll : undefined}
+          >
             <table
               className={prefixCls('table-element')}
               style={
@@ -812,8 +1364,22 @@ function TableInner<
                       ...restHdrRow
                     } = customHeaderRow ?? {};
 
-                    const selSticky = getStickyProps(stickyMeta.selectionInfo);
-                    const expSticky = getStickyProps(stickyMeta.expandInfo);
+                    const selSticky =
+                      selectionFlatIdx >= 0
+                        ? getStickyProps(stickyOffsets[selectionFlatIdx])
+                        : { style: {}, className: undefined };
+                    const expSticky =
+                      expandFlatIdx >= 0
+                        ? getStickyProps(stickyOffsets[expandFlatIdx])
+                        : { style: {}, className: undefined };
+                    const selBeforeRight =
+                      selectionFlatIdx >= 0 &&
+                      Boolean(
+                        stickyOffsets[selectionFlatIdx + 1]?.isFirstRight,
+                      );
+                    const expBeforeRight =
+                      expandFlatIdx >= 0 &&
+                      Boolean(stickyOffsets[expandFlatIdx + 1]?.isFirstRight);
 
                     return (
                       <tr
@@ -822,281 +1388,128 @@ function TableInner<
                         style={hdrStyle}
                         className={classNames(prefixCls('table-row'), hdrClass)}
                       >
-                        {rowIdx === 0 && rowSelection && (
-                          <th
-                            scope="col"
-                            rowSpan={headerDepth > 1 ? headerDepth : undefined}
-                            style={{
-                              ...(rowSelection.columnWidth !== undefined
-                                ? { width: rowSelection.columnWidth }
-                                : undefined),
-                              ...selSticky.style,
-                            }}
-                            className={classNames(
-                              prefixCls('table-cell'),
-                              prefixCls('table-header-cell'),
-                              prefixCls('table-selection-cell'),
-                              selSticky.className,
-                            )}
-                          >
-                            {rowSelection.columnTitle !== undefined ? (
-                              rowSelection.columnTitle
-                            ) : selectionType === 'checkbox' &&
-                              !rowSelection.hideSelectAll ? (
-                              <Checkbox
-                                size={checkboxSize}
-                                checked={selectionSummary.allSelected}
-                                indeterminate={selectionSummary.indeterminate}
-                                disabled={
-                                  selectionSummary.selectableCount === 0
-                                }
-                                aria-label={tableLocale.selectAllAriaLabel}
-                                onChange={handleSelectAllChange}
-                              />
-                            ) : null}
-                          </th>
-                        )}
-
-                        {rowIdx === 0 && hasExpandColumn && (
-                          <th
-                            scope="col"
-                            rowSpan={headerDepth > 1 ? headerDepth : undefined}
-                            style={{
-                              ...(expandable?.columnWidth !== undefined
-                                ? { width: expandable.columnWidth }
-                                : undefined),
-                              ...expSticky.style,
-                            }}
-                            className={classNames(
-                              prefixCls('table-cell'),
-                              prefixCls('table-header-cell'),
-                              prefixCls('table-expand-cell'),
-                              expSticky.className,
-                            )}
-                          >
-                            {expandable?.columnTitle ?? null}
-                          </th>
-                        )}
-
-                        {rowCells.map((cell) => {
-                          const col = cell.column;
-                          const customHeaderCell = col.onHeaderCell?.(col);
-                          if (
-                            customHeaderCell?.colSpan === 0 ||
-                            customHeaderCell?.rowSpan === 0
-                          ) {
-                            return null;
-                          }
-
-                          const isSortable = cell.isLeaf && Boolean(col.sorter);
-                          const hasFilter =
-                            cell.isLeaf &&
-                            Boolean(
-                              (col.filters && col.filters.length > 0) ||
-                              col.filterDropdown,
-                            );
-                          const currentOrder =
-                            sortOrderMap.get(cell.key) ?? null;
-                          const ariaSort:
-                            'ascending' | 'descending' | 'none' | undefined =
-                            isSortable
-                              ? currentOrder === 'ascend'
-                                ? 'ascending'
-                                : currentOrder === 'descend'
-                                  ? 'descending'
-                                  : 'none'
-                              : undefined;
-
-                          const nextOrder = getNextSortOrder(
-                            currentOrder,
-                            col.sortDirections,
-                          );
-                          const actionHint =
-                            nextOrder === 'ascend'
-                              ? tableLocale.sortAscAriaLabel
-                              : nextOrder === 'descend'
-                                ? tableLocale.sortDescAriaLabel
-                                : tableLocale.cancelSortAriaLabel;
-                          const sortAriaLabel =
-                            typeof col.title === 'string'
-                              ? `${col.title} ${actionHint}`
-                              : actionHint;
-
-                          // 叶子列直接使用对应固定信息；分组父列若子列全同侧固定则取边缘偏移
-                          let cellStickyInfo: StickyOffsetInfo | undefined;
-                          if (cell.isLeaf) {
-                            cellStickyInfo =
-                              stickyMeta.leafInfos[cell.leafStartIndex];
-                          } else {
-                            const startInfo =
-                              stickyMeta.leafInfos[cell.leafStartIndex];
-                            const endInfo =
-                              stickyMeta.leafInfos[cell.leafEndIndex];
-                            if (
-                              startInfo?.fixed === 'left' &&
-                              endInfo?.fixed === 'left'
-                            ) {
-                              cellStickyInfo = {
-                                fixed: 'left',
-                                offset: startInfo.offset,
-                                isLastLeft: endInfo.isLastLeft,
-                              };
-                            } else if (
-                              startInfo?.fixed === 'right' &&
-                              endInfo?.fixed === 'right'
-                            ) {
-                              cellStickyInfo = {
-                                fixed: 'right',
-                                offset: endInfo.offset,
-                                isFirstRight: startInfo.isFirstRight,
-                              };
-                            }
-                          }
-                          const cellSticky = getStickyProps(cellStickyInfo);
-                          const isBeforeFirstRight = Boolean(
-                            stickyMeta.leafInfos[cell.leafEndIndex + 1]
-                              ?.isFirstRight,
-                          );
-
-                          const {
-                            className: customCellCls,
-                            style: customCellStyle,
-                            colSpan: customColSpan,
-                            rowSpan: customRowSpan,
-                            ...restHeaderCell
-                          } = customHeaderCell ?? {};
-
-                          const thStyle: React.CSSProperties = {
-                            ...(col.width !== undefined
-                              ? { width: col.width }
-                              : undefined),
-                            ...(col.align
-                              ? { textAlign: col.align }
-                              : !cell.isLeaf
-                                ? { textAlign: 'center' }
-                                : undefined),
-                            ...cellSticky.style,
-                            ...customCellStyle,
-                          };
-
-                          const finalColSpan =
-                            customColSpan ??
-                            (cell.colSpan > 1 ? cell.colSpan : undefined);
-                          const finalRowSpan =
-                            customRowSpan ??
-                            (cell.rowSpan > 1 ? cell.rowSpan : undefined);
-
-                          return (
-                            <th
-                              key={cell.key}
-                              scope={cell.isLeaf ? 'col' : 'colgroup'}
-                              colSpan={finalColSpan}
-                              rowSpan={finalRowSpan}
-                              aria-sort={ariaSort}
-                              {...restHeaderCell}
-                              style={thStyle}
-                              className={classNames(
-                                prefixCls('table-cell'),
-                                prefixCls('table-header-cell'),
-                                !cell.isLeaf && prefixCls('table-header-group'),
-                                isSortable &&
-                                  prefixCls('table-column-sortable'),
-                                col.ellipsis &&
-                                  prefixCls('table-cell-ellipsis'),
-                                cellSticky.className,
-                                isBeforeFirstRight &&
-                                  prefixCls('table-cell-before-fix-right'),
-                                col.className,
-                                customCellCls,
-                              )}
-                            >
-                              {isSortable || hasFilter ? (
-                                <div
-                                  className={prefixCls('table-column-sorters')}
-                                >
-                                  {isSortable ? (
-                                    <button
-                                      type="button"
-                                      className={prefixCls('table-sort-btn')}
-                                      aria-label={sortAriaLabel}
-                                      onClick={() =>
-                                        handleSortClick(col, cell.key)
-                                      }
-                                    >
-                                      <span
+                        {rowIdx === 0
+                          ? topSlots.map((slot, slotPos) => {
+                              if (slot.kind === 'selection' && rowSelection) {
+                                return (
+                                  <th
+                                    key={`sel-hdr-${slotPos}`}
+                                    scope="col"
+                                    rowSpan={
+                                      headerDepth > 1 ? headerDepth : undefined
+                                    }
+                                    style={{
+                                      ...(rowSelection.columnWidth !== undefined
+                                        ? { width: rowSelection.columnWidth }
+                                        : undefined),
+                                      ...selSticky.style,
+                                    }}
+                                    className={classNames(
+                                      prefixCls('table-cell'),
+                                      prefixCls('table-header-cell'),
+                                      prefixCls('table-selection-cell'),
+                                      selSticky.className,
+                                      selBeforeRight &&
+                                        prefixCls(
+                                          'table-cell-before-fix-right',
+                                        ),
+                                    )}
+                                  >
+                                    {rowSelection.columnTitle !== undefined ? (
+                                      rowSelection.columnTitle
+                                    ) : selectionType === 'checkbox' ? (
+                                      <div
                                         className={prefixCls(
-                                          'table-sort-title',
+                                          'table-selection-header',
                                         )}
                                       >
-                                        {col.title}
-                                      </span>
-                                      <span
-                                        className={prefixCls(
-                                          'table-sort-icons',
+                                        {!rowSelection.hideSelectAll && (
+                                          <Checkbox
+                                            size={checkboxSize}
+                                            checked={
+                                              selectionSummary.allSelected
+                                            }
+                                            indeterminate={
+                                              selectionSummary.indeterminate
+                                            }
+                                            disabled={
+                                              selectionSummary.selectableCount ===
+                                              0
+                                            }
+                                            aria-label={
+                                              tableLocale.selectAllAriaLabel
+                                            }
+                                            onChange={handleSelectAllChange}
+                                          />
                                         )}
-                                        aria-hidden="true"
-                                      >
-                                        <ChevronUp
-                                          size={10}
-                                          className={classNames(
-                                            prefixCls('table-sort-icon'),
-                                            currentOrder === 'ascend' &&
-                                              prefixCls(
-                                                'table-sort-icon-active',
-                                              ),
-                                          )}
-                                        />
-                                        <ChevronDown
-                                          size={10}
-                                          className={classNames(
-                                            prefixCls('table-sort-icon'),
-                                            currentOrder === 'descend' &&
-                                              prefixCls(
-                                                'table-sort-icon-active',
-                                              ),
-                                          )}
-                                        />
-                                      </span>
-                                    </button>
-                                  ) : (
-                                    <span
-                                      className={prefixCls('table-sort-title')}
-                                    >
-                                      {col.title}
-                                    </span>
-                                  )}
+                                        {rowSelection.selections && (
+                                          <SelectionDropdown
+                                            selections={rowSelection.selections}
+                                            changeableRowKeys={
+                                              changeableRowKeys
+                                            }
+                                            onSelectAllData={
+                                              handleSelectAllData
+                                            }
+                                            onInvertCurrentPage={
+                                              handleInvertCurrentPage
+                                            }
+                                            onClearAll={handleClearAllSelection}
+                                            labels={{
+                                              selectionAll:
+                                                tableLocale.selectionAll,
+                                              selectInvert:
+                                                tableLocale.selectInvert,
+                                              selectNone:
+                                                tableLocale.selectNone,
+                                              ariaLabel:
+                                                tableLocale.selectionDropdownAriaLabel,
+                                            }}
+                                          />
+                                        )}
+                                      </div>
+                                    ) : null}
+                                  </th>
+                                );
+                              }
 
-                                  {hasFilter && (
-                                    <FilterDropdown
-                                      columnTitle={col.title}
-                                      filters={col.filters}
-                                      filterMultiple={col.filterMultiple}
-                                      filterDropdown={col.filterDropdown}
-                                      filterIcon={col.filterIcon}
-                                      filteredKeys={
-                                        mergedFilters[cell.key] ?? []
-                                      }
-                                      onConfirm={(keys) =>
-                                        handleFilterConfirm(col, cell.key, keys)
-                                      }
-                                      onOpenChange={
-                                        col.onFilterDropdownOpenChange
-                                      }
-                                      confirmText={tableLocale.filterConfirm}
-                                      resetText={tableLocale.filterReset}
-                                      emptyText={tableLocale.filterEmptyText}
-                                      filterAriaLabel={
-                                        tableLocale.filterAriaLabel
-                                      }
-                                    />
-                                  )}
-                                </div>
-                              ) : (
-                                col.title
-                              )}
-                            </th>
-                          );
-                        })}
+                              if (slot.kind === 'expand' && hasExpandColumn) {
+                                return (
+                                  <th
+                                    key={`exp-hdr-${slotPos}`}
+                                    scope="col"
+                                    rowSpan={
+                                      headerDepth > 1 ? headerDepth : undefined
+                                    }
+                                    style={{
+                                      ...(expandable?.columnWidth !== undefined
+                                        ? { width: expandable.columnWidth }
+                                        : undefined),
+                                      ...expSticky.style,
+                                    }}
+                                    className={classNames(
+                                      prefixCls('table-cell'),
+                                      prefixCls('table-header-cell'),
+                                      prefixCls('table-expand-cell'),
+                                      expSticky.className,
+                                      expBeforeRight &&
+                                        prefixCls(
+                                          'table-cell-before-fix-right',
+                                        ),
+                                    )}
+                                  >
+                                    {expandable?.columnTitle ?? null}
+                                  </th>
+                                );
+                              }
+
+                              if (slot.kind === 'data') {
+                                const cell = rowCells[slot.dataTopIdx];
+                                return cell ? renderDataHeaderCell(cell) : null;
+                              }
+                              return null;
+                            })
+                          : rowCells.map((cell) => renderDataHeaderCell(cell))}
                       </tr>
                     );
                   })}
@@ -1120,315 +1533,370 @@ function TableInner<
                     </td>
                   </tr>
                 ) : (
-                  renderRows.map((rowMeta, rowIndex) => {
-                    const { record, key, level, hasChildren } = rowMeta;
-                    const isRowSelected = rowSelection
-                      ? selectedKeySet.has(key)
-                      : false;
-                    const checkboxDisabled = Boolean(
-                      rowSelection?.getCheckboxProps?.(record)?.disabled,
-                    );
-                    const isRowExpandable = hasExpandedRowRender
-                      ? expandable?.rowExpandable
-                        ? expandable.rowExpandable(record)
-                        : true
-                      : hasChildren;
-                    const isExpanded =
-                      isRowExpandable && expandedKeySet.has(key);
+                  <>
+                    {virtualWindow && virtualWindow.topSpacerHeight > 0 && (
+                      <tr
+                        aria-hidden="true"
+                        className={prefixCls('table-virtual-spacer')}
+                      >
+                        <td
+                          colSpan={Math.max(1, totalColCount)}
+                          style={{ height: virtualWindow.topSpacerHeight }}
+                        />
+                      </tr>
+                    )}
 
-                    const customRowProps = onRow?.(record, rowIndex);
-                    const {
-                      className: customRowCls,
-                      style: customRowStyle,
-                      onClick: customRowOnClick,
-                      ...restRowProps
-                    } = customRowProps ?? {};
-
-                    const computedRowCls =
-                      typeof rowClassName === 'function'
-                        ? rowClassName(record, rowIndex)
-                        : rowClassName;
-
-                    const handleRowClick: React.MouseEventHandler<
-                      HTMLTableRowElement
-                    > = (e) => {
-                      customRowOnClick?.(e);
-                      if (
-                        expandable?.expandRowByClick &&
-                        isRowExpandable &&
-                        !e.defaultPrevented
-                      ) {
-                        toggleExpandRow(record, key);
-                      }
-                    };
-
-                    const selSticky = getStickyProps(stickyMeta.selectionInfo);
-                    const expSticky = getStickyProps(stickyMeta.expandInfo);
-
-                    const renderExpandTrigger = (isTree: boolean) => {
-                      if (expandable?.expandIcon) {
-                        return expandable.expandIcon({
-                          expanded: isExpanded,
-                          expandable: isRowExpandable,
-                          record,
-                          onExpand: (_rec, e) => {
-                            e.stopPropagation();
-                            toggleExpandRow(record, key);
-                          },
-                        });
-                      }
-                      if (!isRowExpandable) {
-                        return isTree ? (
-                          <span
-                            className={prefixCls('table-expand-spacer')}
-                            aria-hidden="true"
-                          />
-                        ) : null;
-                      }
-                      return (
-                        <button
-                          type="button"
-                          className={classNames(
-                            prefixCls('table-expand-btn'),
-                            isExpanded &&
-                              prefixCls('table-expand-btn-expanded'),
-                          )}
-                          aria-expanded={isExpanded}
-                          aria-label={
-                            isExpanded
-                              ? tableLocale.collapseAriaLabel
-                              : tableLocale.expandAriaLabel
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleExpandRow(record, key);
-                          }}
-                        >
-                          {isTree ? (
-                            isExpanded ? (
-                              <ChevronDown size={13} />
-                            ) : (
-                              <ChevronRight size={13} />
-                            )
-                          ) : isExpanded ? (
-                            <Minus size={12} />
-                          ) : (
-                            <Plus size={12} />
-                          )}
-                        </button>
+                    {visibleRenderRows.map((rowMeta, localIdx) => {
+                      const rowIndex =
+                        (virtualWindow?.startIndex ?? 0) + localIdx;
+                      const { record, key, level, hasChildren } = rowMeta;
+                      const isRowSelected = rowSelection
+                        ? selectedKeySet.has(key)
+                        : false;
+                      const isRowIndeterminate =
+                        !isRowSelected && treeIndeterminateKeys.has(key);
+                      const checkboxDisabled = Boolean(
+                        rowSelection?.getCheckboxProps?.(record)?.disabled,
                       );
-                    };
+                      const isRowExpandable = hasExpandedRowRender
+                        ? expandable?.rowExpandable
+                          ? expandable.rowExpandable(record)
+                          : true
+                        : hasChildren;
+                      const isExpanded =
+                        isRowExpandable && expandedKeySet.has(key);
 
-                    return (
-                      <React.Fragment key={String(key)}>
-                        <tr
-                          {...restRowProps}
-                          style={customRowStyle}
-                          onClick={
-                            customRowOnClick || expandable?.expandRowByClick
-                              ? handleRowClick
-                              : undefined
-                          }
-                          className={classNames(
-                            prefixCls('table-row'),
-                            isRowSelected && prefixCls('table-row-selected'),
-                            level > 0 && prefixCls(`table-row-level-${level}`),
-                            computedRowCls,
-                            customRowCls,
-                          )}
-                        >
-                          {rowSelection && (
-                            <td
-                              style={{
-                                ...(rowSelection.columnWidth !== undefined
-                                  ? { width: rowSelection.columnWidth }
-                                  : undefined),
-                                ...selSticky.style,
-                              }}
-                              className={classNames(
-                                prefixCls('table-cell'),
-                                prefixCls('table-selection-cell'),
-                                selSticky.className,
-                              )}
-                            >
-                              {selectionType === 'radio' ? (
-                                <Radio
-                                  size={checkboxSize}
-                                  checked={isRowSelected}
-                                  disabled={checkboxDisabled}
-                                  aria-label={formatLocaleMessage(
-                                    tableLocale.selectRowAriaLabel,
-                                    { index: rowIndex + 1 },
-                                  )}
-                                  onChange={(e) =>
-                                    handleRowSelectChange(
-                                      record,
-                                      key,
-                                      e.target.checked,
-                                    )
-                                  }
-                                />
-                              ) : (
-                                <Checkbox
-                                  size={checkboxSize}
-                                  checked={isRowSelected}
-                                  disabled={checkboxDisabled}
-                                  aria-label={formatLocaleMessage(
-                                    tableLocale.selectRowAriaLabel,
-                                    { index: rowIndex + 1 },
-                                  )}
-                                  onChange={(e) =>
-                                    handleRowSelectChange(
-                                      record,
-                                      key,
-                                      e.target.checked,
-                                    )
-                                  }
-                                />
-                              )}
-                            </td>
-                          )}
+                      const customRowProps = onRow?.(record, rowIndex);
+                      const {
+                        className: customRowCls,
+                        style: customRowStyle,
+                        onClick: customRowOnClick,
+                        ...restRowProps
+                      } = customRowProps ?? {};
 
-                          {hasExpandColumn && (
-                            <td
-                              style={{
-                                ...(expandable?.columnWidth !== undefined
-                                  ? { width: expandable.columnWidth }
-                                  : undefined),
-                                ...expSticky.style,
-                              }}
-                              className={classNames(
-                                prefixCls('table-cell'),
-                                prefixCls('table-expand-cell'),
-                                expSticky.className,
-                              )}
-                            >
-                              {renderExpandTrigger(false)}
-                            </td>
-                          )}
+                      const computedRowCls =
+                        typeof rowClassName === 'function'
+                          ? rowClassName(record, rowIndex)
+                          : rowClassName;
 
-                          {leafColumns.map((col, colIdx) => {
-                            const colKey = resolveColumnKey(col, colIdx);
-                            const customCellProps = col.onCell?.(
-                              record,
-                              rowIndex,
-                            );
-                            if (
-                              customCellProps?.colSpan === 0 ||
-                              customCellProps?.rowSpan === 0
-                            ) {
-                              return null;
-                            }
+                      const handleRowClick: React.MouseEventHandler<
+                        HTMLTableRowElement
+                      > = (e) => {
+                        customRowOnClick?.(e);
+                        if (
+                          expandable?.expandRowByClick &&
+                          isRowExpandable &&
+                          !e.defaultPrevented
+                        ) {
+                          toggleExpandRow(record, key);
+                        }
+                      };
 
-                            const rawValue = getCellValue(
-                              record,
-                              col.dataIndex,
-                              colKey,
-                            );
-                            const content = col.render
-                              ? col.render(rawValue, record, rowIndex)
-                              : (rawValue as React.ReactNode);
-
-                            const cellSticky = getStickyProps(
-                              stickyMeta.leafInfos[colIdx],
-                            );
-                            const isBeforeFirstRight = Boolean(
-                              stickyMeta.leafInfos[colIdx + 1]?.isFirstRight,
-                            );
-                            const {
-                              className: customCellCls,
-                              style: customCellStyle,
-                              ...restCellProps
-                            } = customCellProps ?? {};
-
-                            const tdStyle: React.CSSProperties = {
-                              ...(col.width !== undefined
-                                ? { width: col.width }
-                                : undefined),
-                              ...(col.align
-                                ? { textAlign: col.align }
-                                : undefined),
-                              ...cellSticky.style,
-                              ...customCellStyle,
-                            };
-
-                            const isTreeIndentCell = isTreeMode && colIdx === 0;
-
-                            return (
-                              <td
-                                key={colKey}
-                                {...restCellProps}
-                                style={tdStyle}
-                                title={
-                                  col.ellipsis
-                                    ? getEllipsisTitle(rawValue)
-                                    : customCellProps?.title
-                                }
-                                className={classNames(
-                                  prefixCls('table-cell'),
-                                  col.ellipsis &&
-                                    prefixCls('table-cell-ellipsis'),
-                                  cellSticky.className,
-                                  isBeforeFirstRight &&
-                                    prefixCls('table-cell-before-fix-right'),
-                                  col.className,
-                                  customCellCls,
-                                )}
-                              >
-                                {isTreeIndentCell ? (
-                                  <span
-                                    className={prefixCls('table-tree-cell')}
-                                  >
-                                    {level > 0 && (
-                                      <span
-                                        className={prefixCls(
-                                          'table-row-indent',
-                                        )}
-                                        style={{ width: level * indentSize }}
-                                        aria-hidden="true"
-                                      />
-                                    )}
-                                    {renderExpandTrigger(true)}
-                                    <span>{content}</span>
-                                  </span>
-                                ) : (
-                                  content
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-
-                        {hasExpandedRowRender && isExpanded && (
-                          <tr
+                      const renderExpandTrigger = (isTree: boolean) => {
+                        if (expandable?.expandIcon) {
+                          return expandable.expandIcon({
+                            expanded: isExpanded,
+                            expandable: isRowExpandable,
+                            record,
+                            onExpand: (_rec, e) => {
+                              e.stopPropagation();
+                              toggleExpandRow(record, key);
+                            },
+                          });
+                        }
+                        if (!isRowExpandable) {
+                          return isTree ? (
+                            <span
+                              className={prefixCls('table-expand-spacer')}
+                              aria-hidden="true"
+                            />
+                          ) : null;
+                        }
+                        return (
+                          <button
+                            type="button"
                             className={classNames(
-                              prefixCls('table-expanded-row'),
-                              expandable?.expandedRowClassName?.(
-                                record,
-                                rowIndex,
-                                level,
-                              ),
+                              prefixCls('table-expand-btn'),
+                              isExpanded &&
+                                prefixCls('table-expand-btn-expanded'),
+                            )}
+                            aria-expanded={isExpanded}
+                            aria-label={
+                              isExpanded
+                                ? tableLocale.collapseAriaLabel
+                                : tableLocale.expandAriaLabel
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleExpandRow(record, key);
+                            }}
+                          >
+                            {isTree ? (
+                              isExpanded ? (
+                                <ChevronDown size={13} />
+                              ) : (
+                                <ChevronRight size={13} />
+                              )
+                            ) : isExpanded ? (
+                              <Minus size={12} />
+                            ) : (
+                              <Plus size={12} />
+                            )}
+                          </button>
+                        );
+                      };
+
+                      return (
+                        <React.Fragment key={String(key)}>
+                          <tr
+                            {...restRowProps}
+                            aria-rowindex={isVirtual ? rowIndex + 1 : undefined}
+                            style={customRowStyle}
+                            onClick={
+                              customRowOnClick || expandable?.expandRowByClick
+                                ? handleRowClick
+                                : undefined
+                            }
+                            className={classNames(
+                              prefixCls('table-row'),
+                              isRowSelected && prefixCls('table-row-selected'),
+                              level > 0 &&
+                                prefixCls(`table-row-level-${level}`),
+                              computedRowCls,
+                              customRowCls,
                             )}
                           >
-                            <td
-                              colSpan={Math.max(1, totalColCount)}
-                              className={classNames(
-                                prefixCls('table-cell'),
-                                prefixCls('table-expanded-row-cell'),
-                              )}
-                            >
-                              {expandable?.expandedRowRender?.(
+                            {flatSlots.map((slot, flatIdx) => {
+                              const cellSticky = getStickyProps(
+                                stickyOffsets[flatIdx],
+                              );
+                              const isBeforeFirstRight = Boolean(
+                                stickyOffsets[flatIdx + 1]?.isFirstRight,
+                              );
+
+                              if (slot.kind === 'selection' && rowSelection) {
+                                return (
+                                  <td
+                                    key={`sel-${flatIdx}`}
+                                    style={{
+                                      ...(rowSelection.columnWidth !== undefined
+                                        ? { width: rowSelection.columnWidth }
+                                        : undefined),
+                                      ...cellSticky.style,
+                                    }}
+                                    className={classNames(
+                                      prefixCls('table-cell'),
+                                      prefixCls('table-selection-cell'),
+                                      cellSticky.className,
+                                      isBeforeFirstRight &&
+                                        prefixCls(
+                                          'table-cell-before-fix-right',
+                                        ),
+                                    )}
+                                  >
+                                    {selectionType === 'radio' ? (
+                                      <Radio
+                                        size={checkboxSize}
+                                        checked={isRowSelected}
+                                        disabled={checkboxDisabled}
+                                        aria-label={formatLocaleMessage(
+                                          tableLocale.selectRowAriaLabel,
+                                          { index: rowIndex + 1 },
+                                        )}
+                                        onChange={(e) =>
+                                          handleRowSelectChange(
+                                            record,
+                                            key,
+                                            e.target.checked,
+                                          )
+                                        }
+                                      />
+                                    ) : (
+                                      <Checkbox
+                                        size={checkboxSize}
+                                        checked={isRowSelected}
+                                        indeterminate={isRowIndeterminate}
+                                        disabled={checkboxDisabled}
+                                        aria-label={formatLocaleMessage(
+                                          tableLocale.selectRowAriaLabel,
+                                          { index: rowIndex + 1 },
+                                        )}
+                                        onChange={(e) =>
+                                          handleRowSelectChange(
+                                            record,
+                                            key,
+                                            e.target.checked,
+                                          )
+                                        }
+                                      />
+                                    )}
+                                  </td>
+                                );
+                              }
+
+                              if (slot.kind === 'expand' && hasExpandColumn) {
+                                return (
+                                  <td
+                                    key={`exp-${flatIdx}`}
+                                    style={{
+                                      ...(expandable?.columnWidth !== undefined
+                                        ? { width: expandable.columnWidth }
+                                        : undefined),
+                                      ...cellSticky.style,
+                                    }}
+                                    className={classNames(
+                                      prefixCls('table-cell'),
+                                      prefixCls('table-expand-cell'),
+                                      cellSticky.className,
+                                      isBeforeFirstRight &&
+                                        prefixCls(
+                                          'table-cell-before-fix-right',
+                                        ),
+                                    )}
+                                  >
+                                    {renderExpandTrigger(false)}
+                                  </td>
+                                );
+                              }
+
+                              if (slot.kind !== 'data') return null;
+
+                              const col = slot.column;
+                              const colKey = resolveColumnKey(
+                                col,
+                                slot.leafIdx,
+                              );
+                              const customCellProps = col.onCell?.(
                                 record,
                                 rowIndex,
-                                level,
-                                true,
-                              )}
-                            </td>
+                              );
+                              if (
+                                customCellProps?.colSpan === 0 ||
+                                customCellProps?.rowSpan === 0
+                              ) {
+                                return null;
+                              }
+
+                              const rawValue = getCellValue(
+                                record,
+                                col.dataIndex,
+                                colKey,
+                              );
+                              const content = col.render
+                                ? col.render(rawValue, record, rowIndex)
+                                : (rawValue as React.ReactNode);
+
+                              const ellipsisCfg = resolveEllipsisConfig(
+                                col.ellipsis,
+                              );
+                              const {
+                                className: customCellCls,
+                                style: customCellStyle,
+                                ...restCellProps
+                              } = customCellProps ?? {};
+
+                              const tdStyle: React.CSSProperties = {
+                                ...(col.width !== undefined
+                                  ? { width: col.width }
+                                  : undefined),
+                                ...(col.align
+                                  ? { textAlign: col.align }
+                                  : undefined),
+                                ...cellSticky.style,
+                                ...customCellStyle,
+                              };
+
+                              const isTreeIndentCell =
+                                isTreeMode && flatIdx === firstDataFlatIdx;
+
+                              return (
+                                <td
+                                  key={colKey}
+                                  {...restCellProps}
+                                  style={tdStyle}
+                                  title={
+                                    ellipsisCfg.enabled && ellipsisCfg.showTitle
+                                      ? getEllipsisTitle(rawValue)
+                                      : customCellProps?.title
+                                  }
+                                  className={classNames(
+                                    prefixCls('table-cell'),
+                                    ellipsisCfg.enabled &&
+                                      prefixCls('table-cell-ellipsis'),
+                                    cellSticky.className,
+                                    isBeforeFirstRight &&
+                                      prefixCls('table-cell-before-fix-right'),
+                                    col.className,
+                                    customCellCls,
+                                  )}
+                                >
+                                  {isTreeIndentCell ? (
+                                    <span
+                                      className={prefixCls('table-tree-cell')}
+                                    >
+                                      {level > 0 && (
+                                        <span
+                                          className={prefixCls(
+                                            'table-row-indent',
+                                          )}
+                                          style={{ width: level * indentSize }}
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      {renderExpandTrigger(true)}
+                                      <span>{content}</span>
+                                    </span>
+                                  ) : (
+                                    content
+                                  )}
+                                </td>
+                              );
+                            })}
                           </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
+
+                          {hasExpandedRowRender && isExpanded && (
+                            <tr
+                              className={classNames(
+                                prefixCls('table-expanded-row'),
+                                expandable?.expandedRowClassName?.(
+                                  record,
+                                  rowIndex,
+                                  level,
+                                ),
+                              )}
+                            >
+                              <td
+                                colSpan={Math.max(1, totalColCount)}
+                                className={classNames(
+                                  prefixCls('table-cell'),
+                                  prefixCls('table-expanded-row-cell'),
+                                )}
+                              >
+                                {expandable?.expandedRowRender?.(
+                                  record,
+                                  rowIndex,
+                                  level,
+                                  true,
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+
+                    {virtualWindow && virtualWindow.bottomSpacerHeight > 0 && (
+                      <tr
+                        aria-hidden="true"
+                        className={prefixCls('table-virtual-spacer')}
+                      >
+                        <td
+                          colSpan={Math.max(1, totalColCount)}
+                          style={{ height: virtualWindow.bottomSpacerHeight }}
+                        />
+                      </tr>
+                    )}
+                  </>
                 )}
               </tbody>
 
@@ -1463,27 +1931,56 @@ type TableComponent = (<
 ) => React.ReactElement) & {
   displayName?: string;
   Summary: TableSummaryComponent;
+  Column: typeof TableColumnJSX;
+  ColumnGroup: typeof TableColumnGroupJSX;
+  SELECTION_ALL: typeof SELECTION_ALL;
+  SELECTION_INVERT: typeof SELECTION_INVERT;
+  SELECTION_NONE: typeof SELECTION_NONE;
+  SELECTION_COLUMN: typeof SELECTION_COLUMN;
+  EXPAND_COLUMN: typeof EXPAND_COLUMN;
 };
 
-/** 数据表格组件（完整对齐 Ant Design Table 核心能力，零 AntD 依赖） */
+/** 数据表格组件 */
 export const Table = Object.assign(forwardRef(TableInner), {
   Summary: TableSummary,
+  Column: TableColumnJSX,
+  ColumnGroup: TableColumnGroupJSX,
+  SELECTION_ALL,
+  SELECTION_INVERT,
+  SELECTION_NONE,
+  SELECTION_COLUMN,
+  EXPAND_COLUMN,
 }) as TableComponent;
 
 Table.displayName = 'Table';
 
 export { TableSummary } from './Summary';
+export { TableColumnJSX, TableColumnGroupJSX } from './Column';
+export {
+  SELECTION_ALL,
+  SELECTION_INVERT,
+  SELECTION_NONE,
+  SELECTION_COLUMN,
+  EXPAND_COLUMN,
+} from './types';
 export type { TableSummaryComponent } from './Summary';
 export type {
   TableAlign,
+  TableBreakpoint,
+  TableBuiltInSelection,
   TableCellAttributes,
   TableChangeExtra,
   TableColumn,
   TableColumnFilterItem,
+  TableColumnGroupProps,
+  TableColumnItem,
+  TableColumnProps,
+  TableEllipsisConfig,
   TableExpandable,
   TableFilterDropdownProps,
   TableFilterValue,
   TableFixedType,
+  TableLoadingConfig,
   TableLocale,
   TablePaginationConfig,
   TablePaginationPosition,
@@ -1491,6 +1988,7 @@ export type {
   TableRowKey,
   TableRowSelection,
   TableScroll,
+  TableSelectionItem,
   TableSize,
   TableSorterObject,
   TableSorterResult,

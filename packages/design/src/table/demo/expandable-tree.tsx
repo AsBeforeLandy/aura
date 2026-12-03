@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Segmented,
   Space,
+  Switch,
   Table,
   Tag,
   type TableColumn,
@@ -29,7 +30,7 @@ const treeData: OrgNode[] = [
         name: '前端架构组',
         head: '陈曦',
         members: 18,
-        summary: '维护 Aura React / Vue 组件库与可视化内核。',
+        summary: '维护 Aura 组件库与可视化内核。',
         children: [
           {
             key: 'eng-fe-viz',
@@ -37,6 +38,13 @@ const treeData: OrgNode[] = [
             head: '周扬',
             members: 6,
             summary: '负责 2D SVG/Canvas 与 3D WebGL 图表引擎。',
+          },
+          {
+            key: 'eng-fe-ui',
+            name: '基础组件小组',
+            head: '许诺',
+            members: 12,
+            summary: '负责设计令牌、无障碍规范与基础控件研发。',
           },
         ],
       },
@@ -71,10 +79,14 @@ const columns: TableColumn<OrgNode>[] = [
   },
 ];
 
-/** 展开行、树形数据递归展开与单选模式切换。 */
+/** 树形数据父子联动勾选（checkStrictly）、额外展开行与单选模式切换。 */
 export default () => {
   const [mode, setMode] = useState<'tree' | 'expand'>('tree');
-  const [selectedKey, setSelectedKey] = useState<React.Key[]>(['eng']);
+  const [checkStrictly, setCheckStrictly] = useState(false);
+  const [treeSelectedKeys, setTreeSelectedKeys] = useState<React.Key[]>([
+    'eng-fe-viz',
+  ]);
+  const [radioKey, setRadioKey] = useState<React.Key[]>(['eng']);
 
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -88,21 +100,33 @@ export default () => {
             { label: '额外展开行（含 Radio 单选）', value: 'expand' },
           ]}
         />
-        <span>
-          当前单选 key：
-          {selectedKey[0] !== undefined ? String(selectedKey[0]) : '无'}
-        </span>
+        {mode === 'tree' ? (
+          <>
+            <Switch
+              checked={!checkStrictly}
+              onChange={(checked) => setCheckStrictly(!checked)}
+              aria-label="父子联动勾选"
+            />
+            <span>父子联动勾选（checkStrictly={String(checkStrictly)}）</span>
+            <span>已选：{treeSelectedKeys.join(', ') || '无'}</span>
+          </>
+        ) : (
+          <span>
+            当前单选 key：
+            {radioKey[0] !== undefined ? String(radioKey[0]) : '无'}
+          </span>
+        )}
       </Space>
 
       {mode === 'tree' ? (
         <Table<OrgNode>
           columns={columns}
           dataSource={treeData}
-          expandable={{ defaultExpandedRowKeys: ['eng'] }}
+          expandable={{ defaultExpandedRowKeys: ['eng', 'eng-fe'] }}
           rowSelection={{
-            type: 'radio',
-            selectedRowKeys: selectedKey,
-            onChange: (keys) => setSelectedKey(keys),
+            checkStrictly,
+            selectedRowKeys: treeSelectedKeys,
+            onChange: (keys) => setTreeSelectedKeys(keys),
           }}
         />
       ) : (
@@ -121,8 +145,8 @@ export default () => {
           }}
           rowSelection={{
             type: 'radio',
-            selectedRowKeys: selectedKey,
-            onChange: (keys) => setSelectedKey(keys),
+            selectedRowKeys: radioKey,
+            onChange: (keys) => setRadioKey(keys),
           }}
         />
       )}

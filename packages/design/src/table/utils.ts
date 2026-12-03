@@ -1,5 +1,8 @@
 import type {
+  TableBreakpoint,
   TableColumn,
+  TableColumnFilterItem,
+  TableEllipsisConfig,
   TableFilterValue,
   TableFixedType,
   TableSortOrder,
@@ -686,4 +689,321 @@ export function toggleSingleRowSelection<T extends Record<string, unknown>>(
   }
 
   return { keys, rows };
+}
+
+/** 响应式断点像素阈值（与标准栅格断点体系一致） */
+export const TABLE_BREAKPOINTS: Record<TableBreakpoint, number> = {
+  xs: 0,
+  sm: 576,
+  md: 768,
+  lg: 992,
+  xl: 1200,
+  xxl: 1600,
+};
+
+/** 根据当前视口宽度计算命中的响应式断点集合 */
+export function getMatchedBreakpoints(width: number): Set<TableBreakpoint> {
+  const matched = new Set<TableBreakpoint>();
+  if (width < 576) {
+    matched.add('xs');
+    return matched;
+  }
+  const order: TableBreakpoint[] = ['sm', 'md', 'lg', 'xl', 'xxl'];
+  for (const bp of order) {
+    if (width >= TABLE_BREAKPOINTS[bp]) {
+      matched.add(bp);
+    }
+  }
+  return matched;
+}
+
+/** 按当前命中的断点递归过滤声明了 responsive 的列 */
+export function filterColumnsByBreakpoint<T extends Record<string, unknown>>(
+  columns: readonly TableColumn<T>[],
+  activeBreakpoints: ReadonlySet<TableBreakpoint> | null,
+): TableColumn<T>[] {
+  if (!activeBreakpoints) return [...columns];
+  const result: TableColumn<T>[] = [];
+  for (const col of columns) {
+    if (
+      col.responsive &&
+      col.responsive.length > 0 &&
+      !col.responsive.some((bp) => activeBreakpoints.has(bp))
+    ) {
+      continue;
+    }
+    if (col.children && col.children.length > 0) {
+      const nextChildren = filterColumnsByBreakpoint(
+        col.children,
+        activeBreakpoints,
+      );
+      if (nextChildren.length > 0) {
+        result.push({ ...col, children: nextChildren });
+      }
+    } else {
+      result.push(col);
+    }
+  }
+  return result;
+}
+
+/** 解析 ellipsis 配置（兼容 boolean 与 { showTitle?: boolean }） */
+export function resolveEllipsisConfig(ellipsis?: TableEllipsisConfig): {
+  enabled: boolean;
+  showTitle: boolean;
+} {
+  if (!ellipsis) return { enabled: false, showTitle: false };
+  if (typeof ellipsis === 'object') {
+    return { enabled: true, showTitle: ellipsis.showTitle !== false };
+  }
+  return { enabled: true, showTitle: true };
+}
+
+/** 递归收集树形筛选项节点下的全部可选 value（含自身与子孙） */
+export function collectFilterItemValues(
+  item: TableColumnFilterItem,
+): TableFilterValue[] {
+  if (!item.children || item.children.length === 0) {
+    return [item.value];
+  }
+  const values: TableFilterValue[] = [];
+  for (const child of item.children) {
+    values.push(...collectFilterItemValues(child));
+  }
+  return values;
+}
+
+/** 按关键字过滤扁平或树形筛选项 */
+export function filterColumnFilterItems(
+  items: readonly TableColumnFilterItem[],
+  keyword: string,
+  customMatcher?: (input: string, item: TableColumnFilterItem) => boolean,
+): TableColumnFilterItem[] {
+  const trimmed = keyword.trim();
+  if (!trimmed) return [...items];
+  const lower = trimmed.toLowerCase();
+
+  const matches = (item: TableColumnFilterItem): boolean => {
+    if (customMatcher) return customMatcher(trimmed, item);
+    const labelText =
+      typeof item.text === 'string' || typeof item.text === 'number'
+        ? String(item.text)
+        : String(item.value);
+    return labelText.toLowerCase().includes(lower);
+  };
+
+  const result: TableColumnFilterItem[] = [];
+  for (const item of items) {
+    if (item.children && item.children.length > 0) {
+      const nextChildren = filterColumnFilterItems(
+        item.children,
+        trimmed,
+        customMatcher,
+      );
+      if (nextChildren.length > 0 || matches(item)) {
+        result.push({
+          ...item,
+          children: nextChildren.length > 0 ? nextChildren : item.children,
+        });
+      }
+    } else if (matches(item)) {
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+/** 树形数据父子关联勾选（checkStrictly=false）：级联更新子孙并向上同步父节点选中态 */
+export function toggleTreeRowSelectionCascade<
+  T extends Record<string, unknown>,
+>(
+  dataSource: readonly T[],
+  currentKeys: readonly TableRowKey[],
+  targetKey: TableRowKey,
+  checked: boolean,
+  disabledKeySet: ReadonlySet<TableRowKey>,
+  rowKey?: keyof T | ((record: T, index: number) => TableRowKey),
+  childrenColumnName = 'children',
+): { keys: TableRowKey[]; rows: T[] } {
+  interface TreeNodeMeta {
+    key: TableRowKey;
+    record: T;
+    parent: TreeNodeMeta | null;
+    children: TreeNodeMeta[];
+  }
+
+  const nodeMap = new Map<TableRowKey, TreeNodeMeta>();
+  const build = (
+    items: readonly T[],
+    parent: TreeNodeMeta | null,
+  ): TreeNodeMeta[] => {
+    return items.map((record, idx) => {
+      const key = resolveRowKey(record, idx, rowKey);
+      const node: TreeNodeMeta = { key, record, parent, children: [] };
+      nodeMap.set(key, node);
+      const rawChildren = record[childrenColumnName];
+      if (Array.isArray(rawChildren) && rawChildren.length > 0) {
+        node.children = build(rawChildren as T[], node);
+      }
+      return node;
+    });
+  };
+  build(dataSource, null);
+
+  const target = nodeMap.get(targetKey);
+  const nextSet = new Set<TableRowKey>(currentKeys);
+  if (!target || disabledKeySet.has(targetKey)) {
+    const rows = Array.from(nextSet)
+      .map((k) => nodeMap.get(k)?.record)
+      .filter((r): r is T => r !== undefined);
+    return { keys: Array.from(nextSet), rows };
+  }
+
+  // 1. 向下级联勾选 / 取消全部非禁用子孙
+  const applyDown = (node: TreeNodeMeta) => {
+    if (!disabledKeySet.has(node.key)) {
+      if (checked) nextSet.add(node.key);
+      else nextSet.delete(node.key);
+    }
+    for (const child of node.children) {
+      applyDown(child);
+    }
+  };
+  applyDown(target);
+
+  // 2. 向上回溯同步每个祖先节点：全部可选子节点都选中则选中父节点，否则取消父节点
+  let ancestor = target.parent;
+  while (ancestor) {
+    if (!disabledKeySet.has(ancestor.key)) {
+      const enabledChildren = ancestor.children.filter(
+        (c) => !disabledKeySet.has(c.key),
+      );
+      if (
+        enabledChildren.length > 0 &&
+        enabledChildren.every((c) => nextSet.has(c.key))
+      ) {
+        nextSet.add(ancestor.key);
+      } else {
+        nextSet.delete(ancestor.key);
+      }
+    }
+    ancestor = ancestor.parent;
+  }
+
+  const keys = Array.from(nextSet);
+  const rows = keys
+    .map((k) => nodeMap.get(k)?.record)
+    .filter((r): r is T => r !== undefined);
+  return { keys, rows };
+}
+
+/** 计算树形父子联动模式下处于半选（indeterminate）状态的父节点 key 集合 */
+export function computeTreeIndeterminateKeys<T extends Record<string, unknown>>(
+  dataSource: readonly T[],
+  selectedKeySet: ReadonlySet<TableRowKey>,
+  rowKey?: keyof T | ((record: T, index: number) => TableRowKey),
+  childrenColumnName = 'children',
+): Set<TableRowKey> {
+  const indeterminate = new Set<TableRowKey>();
+
+  const visit = (
+    record: T,
+    idx: number,
+  ): { selected: number; total: number } => {
+    const key = resolveRowKey(record, idx, rowKey);
+    const rawChildren = record[childrenColumnName];
+    if (!Array.isArray(rawChildren) || rawChildren.length === 0) {
+      return { selected: selectedKeySet.has(key) ? 1 : 0, total: 1 };
+    }
+    let childSelected = 0;
+    let childTotal = 0;
+    (rawChildren as T[]).forEach((child, cIdx) => {
+      const stats = visit(child, cIdx);
+      childSelected += stats.selected;
+      childTotal += stats.total;
+    });
+    if (childSelected > 0 && childSelected < childTotal) {
+      indeterminate.add(key);
+    }
+    return {
+      selected: childSelected + (selectedKeySet.has(key) ? 1 : 0),
+      total: childTotal + 1,
+    };
+  };
+
+  dataSource.forEach((record, idx) => {
+    visit(record, idx);
+  });
+
+  return indeterminate;
+}
+
+/** 轻量纵向虚拟滚动窗口计算（纯函数，O(1) 复杂度） */
+export interface VirtualWindowRange {
+  startIndex: number;
+  endIndex: number;
+  topSpacerHeight: number;
+  bottomSpacerHeight: number;
+}
+
+export function computeVirtualWindow(
+  totalCount: number,
+  scrollTop: number,
+  viewportHeight: number,
+  rowHeight: number,
+  overscan = 5,
+): VirtualWindowRange {
+  if (totalCount <= 0 || viewportHeight <= 0 || rowHeight <= 0) {
+    return {
+      startIndex: 0,
+      endIndex: totalCount,
+      topSpacerHeight: 0,
+      bottomSpacerHeight: 0,
+    };
+  }
+  const safeTop = Math.max(0, scrollTop);
+  const rawStart = Math.floor(safeTop / rowHeight);
+  const visibleCount = Math.ceil(viewportHeight / rowHeight);
+  const startIndex = Math.max(0, rawStart - overscan);
+  const endIndex = Math.min(totalCount, rawStart + visibleCount + overscan);
+  return {
+    startIndex,
+    endIndex,
+    topSpacerHeight: startIndex * rowHeight,
+    bottomSpacerHeight: Math.max(0, (totalCount - endIndex) * rowHeight),
+  };
+}
+
+/** 计算挂载到 body Portal 的表格浮层（筛选/快捷选择）防裁切固定坐标 */
+export function computeTablePopupPosition(
+  triggerRect: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>,
+  popupSize: { width: number; height: number },
+  viewport: { width: number; height: number },
+  preferredAlign: 'left' | 'right' = 'left',
+  gap = 4,
+  padding = 8,
+): { top: number; left: number } {
+  const { width: popW, height: popH } = popupSize;
+  const { width: viewW, height: viewH } = viewport;
+
+  let left =
+    preferredAlign === 'right' ? triggerRect.right - popW : triggerRect.left;
+  if (left + popW > viewW - padding) {
+    left = triggerRect.right - popW;
+  }
+  if (left < padding) {
+    left = triggerRect.left;
+  }
+  left = Math.max(
+    padding,
+    Math.min(left, Math.max(padding, viewW - popW - padding)),
+  );
+
+  let top = triggerRect.bottom + gap;
+  if (top + popH > viewH - padding && triggerRect.top - gap - popH >= padding) {
+    top = triggerRect.top - gap - popH;
+  }
+  top = Math.max(padding, top);
+
+  return { top: Math.round(top), left: Math.round(left) };
 }

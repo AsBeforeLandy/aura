@@ -46,7 +46,7 @@ npm install @aura-react-comp/design
 - Progress: 进度条 (line/circle/dashboard, normal/active/success/exception, format)
 - Segmented: 分段控制器 (options, 受控/非受控, size/block/disabled, radiogroup 键盘导航)
 - InputNumber: 数字输入框 (min/max/step/precision 浮点安全, formatter/parser, controls/keyboard, spinbutton 无障碍)
-- Table: 完整对齐 Ant Design 的零 antd 数据表格 (列筛选多选/单选/自定义浮层, 单/多列优先级排序, 嵌套 dataIndex, 统一 onChange, Checkbox/Radio 行选择, expandable 展开行与 children 树形数据, fixed 左右固定列, column.children 多级表头分组, onCell 合并, title/footer/Table.Summary 总结栏, 多位置分页)
+- Table: 全功能轻量数据表格 (列筛选多选/单选/搜索 filterSearch/树形 filterMode="tree"/自定义浮层, 单/多列优先级排序, 嵌套 dataIndex, 统一 onChange, Checkbox/Radio 行选择与 selections 快捷下拉, expandable 展开行与 children 树形联动勾选 checkStrictly, SELECTION_COLUMN/EXPAND_COLUMN 列序占位, fixed 左右固定列, column.children 多级表头分组, onCell 合并, title/footer/Table.Summary 总结栏, JSX Table.Column/ColumnGroup, responsive 断点列, virtual 虚拟滚动, 多位置分页)
 - DatePicker: 轻量零第三方日期库选择器 (Date/string 受控与非受控, 42 格月历, minDate/maxDate/disabledDate, allowClear, 中英 i18n)
 - ConfigProvider / useConfig: 统一全局配置容器（整合 ThemeProvider + LocaleProvider + 全局 componentSize）
 - ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，兼容 data-theme="dark"）
@@ -72,12 +72,12 @@ npm install @aura-react-comp/design
 
 ## AI 组件（@aura-react-comp/x）
 
-对话式 AI 界面组件库（对标 Ant Design X 的 Aura 实现，零 antd 依赖，仅需 React ≥ 18）。
+对话式 AI 界面组件库（独立轻量，仅需 React ≥ 18）。
 样式需一次性引入：`import '@aura-react-comp/x/style.css'`。
 文档路由前缀 `/x-components`。
 
-- XProvider / useXContext: 零 antd 依赖的主题与上下文容器（`--aura-x-*` 令牌派生，dark/compact/colorPrimary/locale）；
-  需配合 antd 时用 `buildXThemeConfig()` 返回的 `{ algorithmNames, token }` 映射到宿主 ConfigProvider
+- XProvider / useXContext: 独立主题与上下文容器（`--aura-x-*` 令牌派生，dark/compact/colorPrimary/locale）；
+  需协同外部主题容器时用 `buildXThemeConfig()` 返回的 `{ algorithmNames, token }` 映射配置
 - Bubble / Bubble.List: 消息气泡（role 分侧、loading 打字动画、contentRender 扩展点、列表自动滚动）
 - Sender: 输入框（Enter 提交、Shift+Enter 换行、IME 组词保护、loading 时按钮变「停止」；
   支持 `/` 斜杠命令面板、`@` 上下文引用胶囊与剪贴板图片/文件粘贴 `onPasteFiles`；

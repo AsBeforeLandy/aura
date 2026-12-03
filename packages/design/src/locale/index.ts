@@ -144,8 +144,13 @@ export interface AuraLocale {
     filterReset: string;
     filterEmptyText: string;
     filterAriaLabel: string;
+    filterSearchPlaceholder: string;
     expandAriaLabel: string;
     collapseAriaLabel: string;
+    selectionAll: string;
+    selectInvert: string;
+    selectNone: string;
+    selectionDropdownAriaLabel: string;
   };
   /** DatePicker 日期选择器文案 */
   DatePicker: {
@@ -327,8 +332,13 @@ export const zhCN: AuraLocale = {
     filterReset: '重置',
     filterEmptyText: '无筛选项',
     filterAriaLabel: '筛选',
+    filterSearchPlaceholder: '在筛选项中搜索',
     expandAriaLabel: '展开行',
     collapseAriaLabel: '收起行',
+    selectionAll: '全选所有',
+    selectInvert: '反选当页',
+    selectNone: '清空所有',
+    selectionDropdownAriaLabel: '选择更多项',
   },
   DatePicker: {
     placeholder: '请选择日期',
@@ -474,8 +484,13 @@ export const enUS: AuraLocale = {
     filterReset: 'Reset',
     filterEmptyText: 'No filters',
     filterAriaLabel: 'Filter',
+    filterSearchPlaceholder: 'Search in filters',
     expandAriaLabel: 'Expand row',
     collapseAriaLabel: 'Collapse row',
+    selectionAll: 'Select all data',
+    selectInvert: 'Invert current page',
+    selectNone: 'Clear all data',
+    selectionDropdownAriaLabel: 'More selection options',
   },
   DatePicker: {
     placeholder: 'Select date',

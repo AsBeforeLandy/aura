@@ -111,14 +111,32 @@ const dataSource: RegionMetric[] = [
     memory: '62%',
     sla: '99.99%',
   },
+  {
+    key: 'sin',
+    region: '亚太 · 新加坡',
+    qps: 11300,
+    p99: 45,
+    cpu: '47%',
+    memory: '58%',
+    sla: '99.97%',
+  },
+  {
+    key: 'tok',
+    region: '亚太 · 东京',
+    qps: 14100,
+    p99: 35,
+    cpu: '55%',
+    memory: '63%',
+    sla: '99.99%',
+  },
 ];
 
-/** 多级表头分组与左右固定列横向滚动。 */
+/** 多级表头分组、固定表头与左右固定列双向滚动。 */
 export default () => (
   <Table<RegionMetric>
     bordered
     columns={columns}
     dataSource={dataSource}
-    scroll={{ x: 920 }}
+    scroll={{ x: 960, y: 240 }}
   />
 );
