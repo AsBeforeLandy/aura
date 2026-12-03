@@ -4,13 +4,42 @@
 
 ## [Unreleased]
 
-### Changed — 包名 scope 迁移至 `@aura-react-comp/*`，发布链路落成
+### Added — 2026-12-03 P4 1.0 准入前夜
+
+- **`@aura-react-comp/x`**：新增零依赖 Agent 运行时编排 Hook `useAgent`（多步推理、免审工具执行、人工审批暂停与续跑、`maxSteps` 保护、`stop`/`reset`）；增强 OpenAI / Anthropic 适配器的 `tool_calls` 跨分片增量解析与 `onToolCall` 回调；升级 `examples/ai-agent-workbench` 接入真实 `useAgent`。
+- **`@aura-react-comp/design`**：补齐零 AntD 依赖的轻量数据表格 `Table` 与零第三方日期库的选择器 `DatePicker`（完整中英 i18n、无障碍与 SSR），并修复 `DatePicker` / `InputNumber` / `ConfigProvider` 文档 Demo 的双列布局折行。
+- **`@aura-react-comp/charts-3d`**：新增令牌驱动自定义 GLSL ES 1.00 丝绸极光波浪背景 `AuroraWave3D`；`Scene3D` 新增硬件性能分级 `performance` 与 `IntersectionObserver` 离屏自动暂停 `pauseWhenHidden`。
+- **1.0 准入工程防线**：新增 React 19 兼容矩阵 CI（`.github/workflows/compat-react19.yml`）与基于真实 `.tgz` 依赖闭包的消费侧 Starter 构建 CI（`scripts/verify-examples-build.mjs` + `.github/workflows/examples.yml`）；Playwright E2E 扩充至 12 条，全仓单测达 160 文件 / 2,049 用例（覆盖率 86.37%）。
+
+## [2026-12-02] — P2 & P3 演进与全包 OIDC 自动化发布
+
+- **P3 发布**（`x@0.5.0`、`charts@0.4.0`、`design@0.4.0`、`request@0.2.0`、`business@0.4.1`、`charts-3d@0.4.1`、`cli@0.1.2`）：
+  - `@aura-react-comp/x` 彻底解耦 `antd` 运行时与 `peerDependencies` 强依赖（自研 `Folder` 无障碍右键菜单、纯令牌 `XProvider` / `useXContext`）；
+  - `@aura-react-comp/charts` 新增 SVG/Canvas 双内核导出、跨图表联动 `ChartSyncProvider`、交互式图例筛选与移动端触摸 Tooltip；
+  - `@aura-react-comp/design` 全量存量组件接入 `LocaleProvider`，新增 `ConfigProvider`、`Segmented`、`InputNumber`；
+  - `@aura-react-comp/request` 升级支持 `createRequest()` 多实例、异步拦截器链、外部 `AbortSignal` 与指数退避自动重试；
+  - 新增 `examples/charts-3d-dashboard` 与 `scripts/check-examples.mjs`（正式纳入 9 步 `pnpm verify` 与 `ci.yml`）。
+- **P2 发布**（`x@0.4.0`、`charts-3d@0.4.0`、`business@0.4.0`、`design@0.3.1`、`cli@0.1.1`）：`Sender` `/` 命令与 `@` 引用及粘贴上传 + 零依赖 OpenAI/Anthropic/Vercel AI SDK 适配器；`Tooltip3D`、`Scene3D` 视角预设、`Globe3D` `textureBaseUrl`；`business` `pdfjs-dist` 降级可选 peerDependency；启用 25 条 `jsx-a11y` 规则与全仓 Prettier 门禁（`.git-blame-ignore-revs`）；新增 Theme Studio、`examples/ai-agent-workbench` 与开源治理文件。
+
+## [2026-12-01] — P0/P1 核心补齐与 `@aura-react-comp/cli@0.1.0` 首发
+
+- 公开发布 `@aura-react-comp/cli@0.1.0`（离线打包全包组件元数据、MCP Server 与 Skills，原生适配 10 大 AI 编程工具）；
+- `@aura-react-comp/design@0.3.0` 新增 `Modal`、`Drawer`、`Popover`、`Skeleton`、`Progress` 与 `LocaleProvider`；`@aura-react-comp/x@0.3.0` 新增 `ToolCallCard` 与 `ArtifactPanel`；
+- 升级 `pnpm@10.34.9`（`lockfileVersion: 9.0`）与全部 Node 24 原生 GitHub Actions；新增 Playwright 真浏览器 WebGL 冒烟工作流（`.github/workflows/e2e.yml`）与 Dependabot；ESLint 存量告警清零并开启 `--max-warnings=0`。
+
+## [2026-11-04 ~ 2026-11-27] — 四大生态包、双轴主题与 RSC 支持
+
+- 陆续发布自研 18 图表 `@aura-react-comp/charts`、Three.js/R3F 三维可视化 `@aura-react-comp/charts-3d`（12 组件含 `Globe3D`/`Network3D`/`DandelionField`）、Tiptap v3 富文本 `@aura-react-comp/editor` 与 30 项动效 `@aura-react-comp/motion`；
+- 升级 `data-mode × data-palette` 双轴主题体系（新增 `Ocean` / `Sunset` 色板）；
+- `@aura-react-comp/ui` 正式更名为 `@aura-react-comp/design`；全组件包产物自动注入 `'use client'` 指令支持 Next.js RSC，`.d.ts` 相对引用自动补全扩展名兼容 `node16`/`nodenext`。
+
+## [2026-10-08] — 包名 scope 迁移至 `@aura-react-comp/*`，发布链路落成
 
 仓库此前所有包都在 `@aura/*` 下，但 npm 要求 **scope 必须与组织名完全一致**，
 而 `aura` 这个组织名已被占用。为此把 8 个包的标识符统一迁移到实际持有的组织
 `@aura-react-comp` 下，并把从零到一的发布链路补齐。
 
-- **包名迁移**：全仓 447 个文件、748 处 `@aura-react-comp/` → `@aura-react-comp/`。
+- **包名迁移**：全仓 447 个文件、748 处 `@aura/` → `@aura-react-comp/`。
   替换只针对这一条前缀模式，因此 `--aura-*` 主题令牌、dumi 的
   `base: '/aura/'`、CLI 的 bin 名 `aura`、品牌名 `Aura` 均未被波及。
   alias（`.dumirc.ts` / `vitest.config.ts`）与 `tsconfig.json#paths` 同步更新，

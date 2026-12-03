@@ -1,167 +1,211 @@
 # 更新日志
 
-> 与仓库根目录的 `CHANGELOG.md` 保持同步；以下为面向使用者的摘要，按时间倒序。
+> 与仓库根目录的 `CHANGELOG.md` 及各包 `packages/*/CHANGELOG.md` 保持同步；以下为面向使用者的全仓版本与里程碑摘要，按时间倒序排列。
 
-## 未发布 · 2026-10-08（包名迁移与发布链路落成）
+## 当前已发布包版本总览
+
+| 包名                         |        npm 最新版本        | 定位摘要                                                                        |
+| ---------------------------- | :------------------------: | ------------------------------------------------------------------------------- |
+| `@aura-react-comp/design`    | `0.4.0`（P4 待发 `0.5.0`） | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（零 AntD 依赖）                    |
+| `@aura-react-comp/x`         | `0.5.0`（P4 待发 `0.6.0`） | 24 项独立 Agentic UI 套件（零 AntD 依赖，含 `useAgent` 与主流 SDK 适配器）      |
+| `@aura-react-comp/charts`    |          `0.4.0`           | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
+| `@aura-react-comp/charts-3d` | `0.4.1`（P4 待发 `0.5.0`） | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
+| `@aura-react-comp/business`  | `0.4.1`（P4 待发 `0.4.2`） | 9 个中后台业务组件（基于 antd v6，`pdfjs-dist` 为可选 peerDependency）          |
+| `@aura-react-comp/motion`    |          `0.3.2`           | 30 个令牌驱动场景化动效组件                                                     |
+| `@aura-react-comp/editor`    |          `0.3.1`           | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
+| `@aura-react-comp/cli`       | `0.1.2`（P4 待发 `0.1.3`） | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
+| `@aura-react-comp/icons`     |          `0.2.1`           | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
+| `@aura-react-comp/request`   |          `0.2.0`           | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
+| `@aura-react-comp/shared`    |          `0.1.1`           | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
+
+---
+
+## 2026-12-03 · P4 1.0 准入前夜（待发布）
+
+> 本批变更已合并至 `master` 并通过全量 9 步门禁与 12 条真浏览器 E2E，推送后将由 OIDC 自动发布：`@aura-react-comp/x@0.6.0`、`@aura-react-comp/design@0.5.0`、`@aura-react-comp/charts-3d@0.5.0`、`@aura-react-comp/cli@0.1.3`、`@aura-react-comp/business@0.4.2`。
+
+### 新增
+
+- **`@aura-react-comp/x` Agent 运行时闭环**：
+  - 新增零依赖 `useAgent` Hook：一行编排多步模型推理循环、免审工具自动执行与耗时统计、`requiresApproval` 人工审批暂停 → `approveToolCall` / `rejectToolCall` 自动续跑、`maxSteps` 防死循环、`stop`/`reset` 与卸载自动 abort；
+  - 增强 OpenAI（Chat Completions / Responses API）与 Anthropic 流式适配器，新增 `tool_calls` 跨分片增量解析与 `onToolCall` 归并回调；
+  - 升级官方样板 `examples/ai-agent-workbench` 接入真实 `useAgent` 驱动。
+- **`@aura-react-comp/design` 零 AntD 最后两块刚需拼图**：
+  - 新增轻量数据表格 **`Table`**（列排序与 `aria-sort`、行勾选全选/半选、`Pagination` / `Empty` / `Spin` 集成、`bordered`/`striped`/`sticky`）；
+  - 新增零第三方日期库的选择器 **`DatePicker`**（原生 `Date` 42 格月历、`minDate`/`maxDate`/`disabledDate`、完整 `zhCN`/`enUS` 国际化与 `role="dialog"` 无障碍）。
+- **`@aura-react-comp/charts-3d` 旗舰极光背景与 GPU 离屏优化**：
+  - 新增令牌驱动自定义 WebGL1 / GLSL ES 1.00 丝绸极光波浪背景 **`AuroraWave3D`**（随亮/暗模式与三套色板联动、鼠标微视差、支持叠加前景 `children` 与 `prefers-reduced-motion` / CSS 降级）；
+  - `Scene3D` 新增硬件性能分级 `performance`（`'auto' | 'high' | 'low'`）与 `IntersectionObserver` + `visibilityState` 离屏自动暂停渲染 `pauseWhenHidden`。
+- **1.0 准入工程防线**：
+  - 新增 `.github/workflows/compat-react19.yml`：React 19 兼容性验证矩阵（验证除 R3F v8 锁定 React 18 的 `charts-3d` 外全部核心包）；
+  - 新增 `scripts/verify-examples-build.mjs` 与 `.github/workflows/examples.yml`：基于本地真实 `.tgz` 依赖闭包验证消费侧 Starter 的 `skipLibCheck: false` 与 `vite build`；
+  - Playwright 真浏览器 E2E 扩展至 **12 条**（补齐 `AuroraWave3D`、`Table` 与 `DatePicker` 渲染及边界防溢出断言），全仓单测达 **160 文件 / 2,049 用例**（语句覆盖率 **86.37%**）。
+
+### 修复
+
+- 修复 `DatePicker`、`InputNumber` 与 `ConfigProvider` 文档 Demo 在双列预览卡中未折行导致的横向溢出与跨卡片叠压重影，并将 `DatePicker` 默认宽度收敛至 `196px`；
+- 修复 E2E 首页用例在 `domcontentloaded` 瞬间的 SPA 水合竞态；同步校准 `README.md`、工具链、规范与更新日志基线数据。
+
+---
+
+## 2026-12-02 · P3 独立化与生产级交互
+
+> 已通过 OIDC 发布并签发 Provenance：`@aura-react-comp/x@0.5.0`、`@aura-react-comp/charts@0.4.0`、`@aura-react-comp/design@0.4.0`、`@aura-react-comp/request@0.2.0`、`@aura-react-comp/business@0.4.1`、`@aura-react-comp/charts-3d@0.4.1`、`@aura-react-comp/cli@0.1.2`。
+
+### 重大改进
+
+- **`@aura-react-comp/x` 彻底解耦 `antd` 强依赖**：移除 `peerDependencies.antd` 与全部源码/产物 `antd` 引用；`Folder` 切换为自研无障碍右键菜单浮层；`XProvider` 转为纯 Aura 令牌 + 轻量 `XLocale` / `useXContext()` 驱动，`buildXThemeConfig()` 返回纯数据结构 `{ dark, compact, algorithmNames, token }`。
+
+### 新增
+
+- **`@aura-react-comp/charts` 生产级交互**：新增 SVG/Canvas 双内核高清导出（`exportChartSvg` / `exportChartDataUrl` / `downloadChart` / `useChartExport`）、跨图表联动（`ChartSyncProvider` / `useChartSync` / `syncGroup`）、交互式图例筛选（`legend.selectable`）与移动端触摸 Tooltip；构建转译切换为 `esbuild` 进一步压降体积。
+- **`@aura-react-comp/design` 国际化闭环与高频组件**：将 `Pagination`、`Empty`、`Popconfirm`、`Upload`、`Select`、`Form`、`Result`、`Input`、`Spin`、`Tag`、`Alert`、`Button`、`Textarea`、`Radio` 全量接入 `LocaleProvider`（`zhCN` / `enUS`）；新增统一 **`ConfigProvider`**、分段控制器 **`Segmented`** 与数字输入框 **`InputNumber`**。
+- **`@aura-react-comp/request` 工业化升级**：新增 `createRequest()` 多实例工厂、异步请求/响应多拦截器链、外部 `AbortSignal` 透传与超时/主动取消语义区分、可选固定/指数退避自动重试（`retry`）及 `FormData`/`Blob` 原生请求体透传。
+- **消费侧生态与 E2E 补盲**：新增官方 3D 运营指挥大屏样板 `examples/charts-3d-dashboard` 与静态消费校验脚本 `scripts/check-examples.mjs`（正式纳入 9 步 `pnpm verify` 与 `ci.yml`）；Playwright E2E 扩充至 10 条（补齐 `Radar3D`/`Scene3D`、`Theme Studio`、`ArtifactPanel`、`Editor`）。
+
+---
+
+## 2026-12-02 · P2 Agentic UI、无障碍门禁与 3D 交互
+
+> 已通过 OIDC 发布并签发 Provenance：`@aura-react-comp/x@0.4.0`、`@aura-react-comp/charts-3d@0.4.0`、`@aura-react-comp/business@0.4.0`、`@aura-react-comp/design@0.3.1`、`@aura-react-comp/cli@0.1.1`。
+
+### 新增
+
+- **`@aura-react-comp/x`**：`Sender` 新增 `/` 斜杠命令面板、`@` 上下文引用胶囊与 `onPasteFiles` 剪贴板粘贴；新增零依赖主流 AI SDK 适配器（`createOpenAIAdapter`、`createAnthropicAdapter`、`createVercelAIAdapter`）。
+- **`@aura-react-comp/charts-3d`**：新增毛玻璃悬浮提示框原语 **`Tooltip3D`**、`Scene3D` 相机视角预设与平滑复位控件（`showCameraControls` / `cameraPresets`），以及 `Globe3D` 自托管/CDN 贴图配置 `textureBaseUrl`。
+- **`@aura-react-comp/business` 减重**：将 `pdfjs-dist` 降级为 `optional peerDependency` 并改为按需动态 `import('pdfjs-dist')`，未使用 `PdfViewer` 的项目不再被迫下载 PDF 引擎。
+- **质量与无障碍硬门禁**：启用 `eslint-plugin-jsx-a11y` 25 条静态无障碍规则（补齐 `Input`/`Tag`/`Breadcrumb`/`Upload` 键盘可访问性）；完成全仓历史 Prettier 格式化并登记 `.git-blame-ignore-revs`，将全量 `format:check` 与 `scripts/check-ci-sync.mjs` 纳入 CI 门禁。
+- **DX 与社区基建**：文档站新增在线 **Theme Studio**（`/guide/theme`）；新增 AI 工作台样板 `examples/ai-agent-workbench`、`CONTRIBUTING.md`、`SECURITY.md` 与 Issue/PR 模板。
+
+---
+
+## 2026-12-01 ~ 12-02 · P0/P1 核心补齐与 `@aura-react-comp/cli` 首发
+
+> 已发布：`@aura-react-comp/cli@0.1.0`、`@aura-react-comp/design@0.3.0`、`@aura-react-comp/x@0.3.0`、`@aura-react-comp/charts-3d@0.3.1`、`@aura-react-comp/business@0.3.2`。
+
+### 新增
+
+- **`@aura-react-comp/cli@0.1.0` 首次公开发布**：预编译全包 140+ 组件元数据、Tokens、LLMs 与 Skills 离线资产进包产物，零配置支持外部项目执行 `npx @aura-react-comp/cli mcp` / `skill` / `doctor`；全面适配 Claude Code、Codex、Antigravity、WorkBuddy、ZCode、Qoder、Trae、Cursor、Windsurf、`.agents` 10 大 AI 编程工具。
+- **`@aura-react-comp/design@0.3.0`**：新增 **`Modal`**、**`Drawer`**、**`Popover`**、**`Skeleton`**、**`Progress`** 5 个高频组件与轻量国际化 **`LocaleProvider`**（`zhCN` / `enUS`）。
+- **`@aura-react-comp/x@0.3.0`**：新增 **`ToolCallCard`**（MCP/工具调用五态卡片 + 人工审批）与 **`ArtifactPanel`**（代码/HTML 沙箱/Markdown 分屏预览工作台）。
+- **工具链与真浏览器防线**：升级 `pnpm 7.33.7` → **`pnpm 10.34.9`**（`lockfileVersion: 9.0`）；全部 GitHub Actions 升级至 Node 24 原生版本；新增 Playwright 真实浏览器与 WebGL 冒烟工作流（`.github/workflows/e2e.yml`）及 `.github/dependabot.yml`；清零全部存量 ESLint 警告并开启 `--max-warnings=0`。
+
+---
+
+## 2026-11-23 ~ 11-27 · 包名定型、Next.js RSC 与 3D 图表矩阵
+
+> 已发布：`@aura-react-comp/design@0.1.0 → 0.2.1`、`@aura-react-comp/charts-3d@0.1.0 → 0.3.0`、`@aura-react-comp/charts@0.3.1`、`@aura-react-comp/editor@0.3.1`、`@aura-react-comp/motion@0.3.2`。
+
+### 重大变更
+
+- **基础组件包正式定名**：`@aura-react-comp/ui` 更名为 **`@aura-react-comp/design`**，独立版本线从 `0.1.0` 起步。
+
+### 新增
+
+- **Next.js App Router / RSC 开箱即用**：构建后处理脚本 `scripts/add-use-client.mjs` 自动为 8 个客户端组件包的全部 ESM JS 产物注入 `'use client'` 指令；`scripts/postbuild-dts.mjs` 自动补齐 `.d.ts` 相对引用扩展名，全面兼容 TypeScript `node16` / `nodenext` 解析模式。
+- **`@aura-react-comp/charts-3d` 全面扩充**：新增 **`Pie3D`**、**`Ribbon3D`**、**`Funnel3D`**、**`Radar3D`**、**`Globe3D`**（地球纹理 + 瑞利大气散射 + 飞线）、**`Network3D`**（三维关系网络）与 **`DandelionField`**（蒲公英风场粒子背景）。
+- **`@aura-react-comp/design` `Form` 全面升级**：重构 `FormStore` 引擎，支持 `warningOnly`、`messageVariables`、嵌套字段校验、`FormProvider`、`ErrorList`、`disabled` 级联与 `useForm` 稳定实例。
+
+### 修复
+
+- 修复 `PieChart` 传入 `centerContent` 时叠加内置中心文本、`Badge` 独立模式样式失效与 `Slider` 单值选段宽度为 0 等问题。
+
+---
+
+## 2026-11-04 ~ 11-22 · 四大生态包与双轴主题体系
+
+> 陆续发布：`@aura-react-comp/charts`、`@aura-react-comp/charts-3d`、`@aura-react-comp/editor`、`@aura-react-comp/motion`。
+
+### 新增
+
+- **双轴主题体系**：`ThemeProvider` 升级为 `data-mode`（`light | dark`）× `data-palette`（`violet | ocean | sunset`）双轴驱动，全包组件、图表、3D 场景与文档站壳层实现运行时无缝联动。
+- **`@aura-react-comp/charts`**：自研零第三方图表依赖的 SVG / Canvas 双内核 2D 图表库，交付 18 个图表与 `<Chart option>` 配置式入口，支持 LTTB 大数据降采样与 `dataZoom` 缩略轴。
+- **`@aura-react-comp/charts-3d`**：新增基于 Three.js + React Three Fiber 的三维可视化包，首批交付 `Scene3D`、`Bar3D`、`Scatter3D`、`Surface3D`、`Voxel3D` 与 `ParticleField`。
+- **`@aura-react-comp/editor`**：基于 Tiptap v3 / ProseMirror 封装富文本编辑器与独立工具栏，支持表格框选合并/拆分与单元格垂直对齐。
+- **`@aura-react-comp/motion`**：交付 30 个令牌驱动场景化动效组件，过渡默认弹簧化并支持内层滚动容器识别。
+- **`@aura-react-comp/icons`**：收编 Purple Icon System v1.2 色彩规范。
+
+---
+
+## 2026-10-08 · 包名迁移与发布链路落成
 
 ### 破坏性变更
 
-- **npm 包名全部更换**：`@aura/*` → `@aura-react-comp/*`
-  （例：`@aura/ui` → `@aura-react-comp/design`，`@aura/x` → `@aura-react-comp/x`）。
-  原因是 npm 要求 scope 必须与组织名完全一致，而 `aura` 组织名已被占用。
-  迁移**只针对包标识符**——样式类名、CSS 变量（`--aura-*`）、CLI 的 bin 名与品牌名
-  Aura 均未变动，组件 API 与样式接口完全兼容。
-  升级方式：替换依赖名与 `import` 路径即可。
+- **npm 包名全部更换**：`@aura/*` → `@aura-react-comp/*`（例：`@aura/ui` → `@aura-react-comp/ui`，后于 `2026-11-23` 定名为 `@aura-react-comp/design`；`@aura/x` → `@aura-react-comp/x`）。原因是 npm 要求 scope 必须与组织名一致。迁移仅针对包标识符，样式类名、CSS 变量（`--aura-*`）、CLI 命令名与品牌名均未变动。
 
   ```diff
-  - import { Button } from '@aura-react-comp/design';
-  - import '@aura-react-comp/design/style.css';
+  - import { Button } from '@aura/ui';
+  - import '@aura/ui/style.css';
   + import { Button } from '@aura-react-comp/design';
   + import '@aura-react-comp/design/style.css';
   ```
 
 ### 新增
 
-- 6 个包**首次发布到 npm**，版本 `0.1.0`：`shared` / `request` / `icons` /
-  `ui` / `business` / `x`
+- 首批 6 个包**首次发布到 npm**，版本 `0.1.0`：`shared` / `request` / `icons` / `ui`（现 `design`）/ `business` / `x`
 - 引入 **changesets** 管理各包版本与 CHANGELOG，不再手改版本号
-- 新增 `.github/workflows/release.yml`：CI 自动发布（main 直发 + changesets，带
-  provenance 供应链声明），并提供 `pnpm release` 供本地直接发布
-- 新增「[发布流程](/guide/releasing)」指南页：含首次发布的特殊性、Trusted Publisher
-  绑定清单与失败排查表
+- 新增 `.github/workflows/release.yml`：CI 自动发布（main 直发 + changesets + OIDC provenance 供应链声明）
+- 新增「[发布流程](/guide/releasing)」指南页与「[工程化工具链](/guide/toolchain)」指南页
 
 ### 修复
 
-- 补齐 8 个包缺失的 npm 元数据（`repository` / `homepage` / `bugs` /
-  `publishConfig` / `keywords` / `author`）——其中 `repository.url` 缺失会导致
-  OIDC provenance 校验失败
-- `packages/x` 此前没有 README，npm 页面会是空白，已补齐
-- 各包目录补上 LICENSE：npm 只打包包目录内的文件，仓库根的 LICENSE 不会自动继承
+- 补齐各包缺失的 npm 元数据（`repository` / `homepage` / `bugs` / `publishConfig` / `keywords` / `author`）与 `scripts/sync-license.mjs` 自动同步 `LICENSE`
 
-### 内部
+---
 
-- 删除根 `prepublishOnly`：`pnpm -r publish` 会对**每个包各触发一次**，等于把全量
-  构建重复跑 6 遍；门禁改为发布流程中显式执行一次 `pnpm verify`
-
-## 未发布 · 2026-09-17（PdfViewer 与文档站修复）
+## 2026-09-17 · PdfViewer 与 `@aura-react-comp/x` 起步
 
 ### 新增
 
-- 第 9 个业务组件 **PdfViewer**：pdf.js 渲染，支持缩放 / 旋转 / 平移 / 翻页 / 错误重试
-- 弹窗宽度参数 `width`（默认 **A4 纸宽度** 210mm）与「适合宽度」`autoFitWidth`（默认开启）
-- `useXStream` / `useXChat` 数据流 Hooks：SSE 与纯文本流解析、消息编排（增量更新、
-  中止保留部分内容、错误态），并新增两个 API 文档页
-- `Bubble` / `Bubble.List` / `Sender` / `MarkdownContent` 组件与三个可交互文档页
-  （mock 逐字流式对话闭环、Markdown 安全渲染演示、输入框交互演示）
-- `Welcome` / `Prompts` / `Suggestion` / `Think` 外围组件与文档页
-  （欢迎引导、提示词卡片、快捷建议、思考过程折叠，axe 无障碍基线全覆盖）
-- 文档站界面精修：侧栏加宽至 240px 并去除分组割裂横线、滚动条细化且仅按需出现、
-  右侧目录收窄至 148px、标题「TABLE OF CONTENTS」中文化为「目录」、激活竖线改主题色
-- 文档与 demo 补全：新增 7 个可交互 demo（XProvider 主色切换、SSE 实况解析、
-  消息状态机、变体矩阵、插槽组合、Sender 键位、Prompts 方向），XProvider 页新增组件总览表
-- `Actions`（消息操作组）与 `Conversations`（会话管理列表）两个新组件；
-  `Sender` 新增 `submitType` / `autoSize` / `header` / `footer`，文档页同步更新；侧栏按 RICH 阶段分为七组（主题桥接 / 数据流 / 交互 / 反馈 / 会话 / 引导 / 推理）；Actions 与图标包接入——@aura-react-comp/icons 收录 ThumbUp / ThumbDown，Actions demo 改用 Copy / Refresh / ThumbUp / Delete 图标
-- **M5 收尾**：全组件视觉升级（玻璃拟态 + 品牌渐变 + 光晕，`prefers-reduced-motion`
-  下关闭动效）；修复样式打包缺口（新增 `@aura-react-comp/x/style.css`，esm 剥离 less 导入）；
-  在 Next.js 14 应用（AIChat Pro）中完成真实消费方验证；
-  llms.txt 补齐业务组件与 AI 组件摘要
-- 46 个组件文档全量体检补全（孤儿示例、frontmatter、导入片段等六类缺口）
-- 新增第 8 个包 `@aura-react-comp/x`（AI 对话组件库，对标 Ant Design X）：M1 交付 `XProvider`
-  主题桥接、`--aura-x-*` 令牌组与「AI 组件」导航；令牌映射收敛到 `@aura-react-comp/shared` 共享
-- 文档站更新日志与根 CHANGELOG 同步（本条）
+- 第 9 个业务组件 **`PdfViewer`**：pdf.js 渲染，支持缩放 / 旋转 / 平移 / 翻页 / 错误重试，默认 A4 宽度与自适应宽度
+- 新增 **`@aura-react-comp/x`**（AI 对话组件库）：交付 `XProvider`、`useXStream`、`useXChat`、`Bubble` / `Bubble.List`、`Sender`、`MarkdownContent`、`Welcome`、`Prompts`、`Suggestion`、`Think`、`ThoughtChain`、`Actions`、`Conversations`、`Attachments`、`FileCard`、`Folder`、`Sources`、`CodeHighlighter`、`Mermaid`、`XNotification`
+- 文档站界面精修与 46 个组件文档全量体检补全
 
 ### 修复
 
-- **「文档加载失败」根因**：umi/dumi 运行时的 `Promise.try` 不转发参数
-  （pdf.js 依赖它传递消息参数）；组件已内置特性探测，检测到该缺陷时自动恢复规范实现
-- 升级 `pdfjs-dist` 4.10.38 → **6.3.289**，适配破坏性变更（文档销毁移至
-  `PDFDocumentLoadingTask`、`render` 传 `canvas`）；资源地址改按运行时版本推导，不再硬编码
-- 移除 `new URL(第三方文件, import.meta.url)` 的 worker 引用方式
-  （会被打包器改写成非法 ES Module），默认改为主线程渲染
+- 探测并自动修复 umi/dumi 运行时 `Promise.try` 不转发参数导致的 `PdfViewer` 加载失败；升级 `pdfjs-dist` 至 `6.x`
 
-### 注意
+---
 
-> pdfjs-dist 6.x 依赖 `URL.parse` 等新 API：**Chrome / Edge 126+、Safari 18+、
-> Firefox 126+**；需覆盖更老浏览器时请降低 pdfjs-dist 版本。
-
-## 2026-09-12（UI 补全与规范基线）
+## 2026-09-12 · UI 补全与规范基线
 
 ### 新增
 
-- 补齐 6 个「声明了却从未生效」的 prop（`Menu.collapsible` / `subKey`、
-  `Input.Search.searchButtonText`、`Dragger.children`、`Upload.action` / `headers`）
-- 开发规范与性能指标文档（指南 →「开发规范与性能指标」）
+- 补齐 6 个未生效 prop（`Menu.collapsible` / `subKey`、`Input.Search.searchButtonText`、`Dragger.children`、`Upload.action` / `headers`）
+- 新增「[开发规范与性能指标](/guide/standards)」文档
 
 ### 修复
 
-- 构建产物体积近乎腰斩：各包显式声明构建目标 `chrome: 80`（对齐主流组件库浏览器底线）
-- 浏览器兼容性声明与实现不符：选区遮罩的 `color-mix` 收敛为令牌（不再抬高特性下限）
-- 文档审计发现的规范违规（选区遮罩硬编码色值等 2 处）；移除弃用的 `baseUrl` 配置
+- 各包显式声明构建目标 `chrome: 80`，构建产物体积大幅收窄；选区遮罩的 `color-mix` 收敛为令牌
 
-## 2026-09-11（业务组件与工程化门禁）
+---
+
+## 2026-09-11 · 业务组件与工程化门禁
 
 ### 新增
 
-- 业务组件 **WeekTimeRange** / **YearCalendar** / **CascaderPanel**（级联多选）
-- 工程化门禁：ESLint（flat config）+ Prettier + `.editorconfig`、提交信息校验
-  （commitlint + husky）、体积预算（size-limit）、无障碍测试基线（jest-axe）、覆盖率阈值
-- 治理：MIT `LICENSE`、`.npmrc` / `.nvmrc` / `engines`；
-  文档侧边栏改为由文档 frontmatter 自动生成
+- 业务组件 **`WeekTimeRange`** / **`YearCalendar`** / **`CascaderPanel`**
+- 工程化门禁：ESLint（flat config）+ Prettier + commitlint + husky + `size-limit` + `jest-axe` 无障碍测试基线 + 覆盖率阈值；文档侧边栏改为由 frontmatter 自动生成
 
 ### 修复
 
-- 交付链路：`@aura-react-comp/business` 声明文件产出恢复；从 `.d.ts` 剥离样式副作用导入，
-  下游 `skipLibCheck: false` 不再报错
-- `Checkbox` 非受控用法完全失效等 a11y 缺陷；ESLint 告警 172 条清零
+- 从 `.d.ts` 剥离样式副作用导入，解决消费方 `skipLibCheck: false` 报错；ESLint 存量 172 条告警清零
 
-### 性能
+---
 
-- `ProTable` 消除无谓重渲染；拖拽框选按帧合并坐标更新（长列表交互明显顺滑）
-
-## 2026-09-10（业务包起步）
+## 2026-09-10 · 业务包起步
 
 ### 新增
 
-- `@aura-react-comp/business` 业务组件包（链接共享 `@aura-react-comp/design`，防止 CSS 变量缺失）
-- **ProTable** / **SearchForm** 业务组件与文档、测试
-- CI：GitHub Pages 部署迁移至 GitHub Actions
+- 新增 `@aura-react-comp/business` 业务组件包，交付 **`ProTable`** / **`SearchForm`** / **`PageContainer`** / **`ModalForm`**
+- GitHub Pages 部署迁移至 GitHub Actions
 
-## 2026-05-19 ~ 06-10（早期迭代）
+---
 
-### 新增
-
-- `@aura-react-comp/icons` 图标包（替换内联 SVG）；文档站主题改版（glassmorphism 风格）
-- AI 指南与导航；FAQ / 安装 / 语义结构文档；GitHub Pages 部署配置
-- `Form.Item` 自定义 `valuePropName`；`Spin` 无障碍与测试增强
-
-### 变更
-
-- `@aura` 全局改名、路径解析标准化；包治理与代码质量清理
-
-## 0.0.1
-
-`2026-05-14`
+## 2026-05-14 ~ 06-10 · 0.0.1 初始化与早期迭代
 
 ### 新增
 
-- 初始化 monorepo 项目结构（pnpm workspaces）
-- 完成 Design Token 定义与 CSS Variable 生成
-- 实现 34 个 UI 组件：
-  - 通用：Button、Typography、Space、Divider
-  - 表单：Input、Textarea、Select、Checkbox、Radio、Switch
-  - 数据展示：Tag、Badge、Avatar、Tooltip、Card、Collapse、Tabs、Empty
-  - 反馈：Alert、Spin、Message、Notification、Result、Popconfirm
-  - 导航：Menu、Breadcrumb、Pagination、Steps、Dropdown
-  - 表单高级：Slider、Rate、Upload、Form
-  - 布局：Layout、Flex、Scrollbar
-- ThemeProvider 和 useTheme 钩子
-- HTTP 请求封装（`@aura-react-comp/request`）
-- 共享工具函数（`@aura-react-comp/shared`）
-- MCP Server（`@aura-react-comp/cli`）— AI 助手可查询组件 API
-- LLM 文档生成（llms.txt、llms-full.txt、llms-semantic.md）
-- Vitest 测试框架
-- dumi 2 文档站
-
-### 注意
-
-> 当前为早期开发版本（v0.x），API 可能随时变动。
+- 初始化 pnpm workspaces monorepo、Design Token 与 CSS Variables 体系
+- 完成首批 34 个基础 UI 组件与 `ThemeProvider` / `useTheme`
+- 新增 `@aura-react-comp/icons`、`@aura-react-comp/request`、`@aura-react-comp/shared`、MCP Server 原型与 dumi 2 文档站
