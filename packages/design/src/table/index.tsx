@@ -953,6 +953,10 @@ function TableInner<
                             }
                           }
                           const cellSticky = getStickyProps(cellStickyInfo);
+                          const isBeforeFirstRight = Boolean(
+                            stickyMeta.leafInfos[cell.leafEndIndex + 1]
+                              ?.isFirstRight,
+                          );
 
                           const {
                             className: customCellCls,
@@ -1000,6 +1004,8 @@ function TableInner<
                                 col.ellipsis &&
                                   prefixCls('table-cell-ellipsis'),
                                 cellSticky.className,
+                                isBeforeFirstRight &&
+                                  prefixCls('table-cell-before-fix-right'),
                                 col.className,
                                 customCellCls,
                               )}
@@ -1326,6 +1332,9 @@ function TableInner<
                             const cellSticky = getStickyProps(
                               stickyMeta.leafInfos[colIdx],
                             );
+                            const isBeforeFirstRight = Boolean(
+                              stickyMeta.leafInfos[colIdx + 1]?.isFirstRight,
+                            );
                             const {
                               className: customCellCls,
                               style: customCellStyle,
@@ -1360,6 +1369,8 @@ function TableInner<
                                   col.ellipsis &&
                                     prefixCls('table-cell-ellipsis'),
                                   cellSticky.className,
+                                  isBeforeFirstRight &&
+                                    prefixCls('table-cell-before-fix-right'),
                                   col.className,
                                   customCellCls,
                                 )}

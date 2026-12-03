@@ -103,11 +103,11 @@
     background: inherit;
 
     &-left-last {
-      box-shadow: 6px 0 10px -6px var(--aura-border-dark);
+      box-shadow: 6px 0 12px -4px var(--aura-border-dark);
     }
 
     &-right-first {
-      box-shadow: -6px 0 10px -6px var(--aura-border-dark);
+      box-shadow: -6px 0 12px -4px var(--aura-border-dark);
     }
   }
 
@@ -424,6 +424,14 @@
       &:last-child {
         border-right: none;
       }
+    }
+
+    .aura-table-cell-before-fix-right {
+      border-right: none;
+    }
+
+    .aura-table-cell-fix-right-first {
+      border-left: 1px solid var(--aura-border);
     }
   }
 
