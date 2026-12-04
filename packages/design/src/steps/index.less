@@ -27,7 +27,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      cursor: pointer;
+      cursor: default;
       text-align: center;
       width: 100%;
     }
@@ -67,7 +67,7 @@
       display: flex;
       flex-direction: row;
       align-items: flex-start;
-      cursor: pointer;
+      cursor: default;
       gap: var(--aura-spacing-3);
     }
 
@@ -127,6 +127,12 @@
 .aura-steps-step {
   transition: all var(--aura-duration-normal) cubic-bezier(0.4, 0, 0.2, 1);
 
+  &-clickable {
+    .aura-steps-step-header {
+      cursor: pointer;
+    }
+  }
+
   &-disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -135,6 +141,60 @@
       cursor: not-allowed;
     }
   }
+}
+
+/* ===== 标签水平排布（labelPlacement="horizontal"） ===== */
+.aura-steps-label-horizontal {
+  .aura-steps-step {
+    align-items: flex-start;
+  }
+
+  .aura-steps-step-header {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    gap: var(--aura-spacing-3);
+    padding-right: var(--aura-spacing-4);
+  }
+
+  .aura-steps-step-content {
+    margin-top: 0;
+    text-align: left;
+  }
+
+  .aura-steps-tail {
+    left: auto;
+    right: var(--aura-spacing-2);
+    width: var(--aura-spacing-6);
+  }
+}
+
+.aura-steps-icon-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.aura-steps-icon-progress {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  pointer-events: none;
+}
+
+.aura-steps-icon-progress-track {
+  fill: none;
+  stroke: var(--aura-border);
+}
+
+.aura-steps-icon-progress-bar {
+  fill: none;
+  stroke: var(--aura-primary-600);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--aura-duration-normal) var(--aura-easing);
 }
 
 .aura-steps-step-header {
@@ -192,7 +252,7 @@
     color: var(--aura-primary-700);
     border-color: var(--aura-primary-600);
     background: var(--aura-primary-50);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    box-shadow: 0 0 0 3px var(--aura-primary-glow);
   }
 }
 
@@ -228,7 +288,7 @@
 
   .aura-steps-icon-active .aura-steps-dot-icon {
     background: var(--aura-primary-600);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    box-shadow: 0 0 0 3px var(--aura-primary-glow);
   }
 
   .aura-steps-icon-completed .aura-steps-dot-icon {
@@ -324,8 +384,8 @@
     &-active {
       color: var(--aura-primary-400);
       border-color: var(--aura-primary-500);
-      background: rgba(124, 58, 237, 0.1);
-      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+      background: var(--aura-primary-50);
+      box-shadow: 0 0 0 3px var(--aura-primary-glow);
     }
   }
 
@@ -378,11 +438,19 @@
   .aura-steps-icon {
     border-color: var(--aura-error);
     color: var(--aura-error);
+    background: var(--aura-error-light);
   }
 
   .aura-steps-step-title {
     color: var(--aura-error);
   }
+}
+
+.aura-steps-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 /* ===== 副标题 ===== */

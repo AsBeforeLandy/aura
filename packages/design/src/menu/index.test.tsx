@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
+import { ConfigProvider } from '../config-provider';
+import { enUS } from '../locale';
 import { Menu } from './index';
 
 const MenuDemo = Menu as unknown as React.FC<any> & {
@@ -363,5 +365,113 @@ describe('Menu', () => {
     const divider = container.querySelector('.aura-menu-divider');
     expect(divider).not.toBeNull();
     expect(divider?.getAttribute('role')).toBe('separator');
+  });
+
+  // ===== P0：inline 模式点击外部不误收起，horizontal 模式点击外部收起 =====
+  it('inline 模式点击外部不应误收起已展开的子菜单，horizontal 模式应自动收起', () => {
+    const { container, getByText } = render(
+      <div>
+        <Menu mode="inline" defaultOpenKeys={['sub']}>
+          <Menu.SubMenu subKey="sub" title="导航分组">
+            <Menu.Item itemKey="a">子项 A</Menu.Item>
+          </Menu.SubMenu>
+        </Menu>
+        <button type="button">外部区域</button>
+      </div>,
+    );
+    fireEvent.mouseDown(getByText('外部区域'));
+    expect(
+      container
+        .querySelector('.aura-menu-submenu')
+        ?.classList.contains('aura-menu-submenu-open'),
+    ).toBe(true);
+
+    const { container: hContainer, getByText: hGetByText } = render(
+      <div>
+        <Menu mode="horizontal" defaultOpenKeys={['hsub']}>
+          <Menu.SubMenu subKey="hsub" title="横向子菜单">
+            <Menu.Item itemKey="ha">横向子项</Menu.Item>
+          </Menu.SubMenu>
+        </Menu>
+        <button type="button">横向外部</button>
+      </div>,
+    );
+    fireEvent.mouseDown(hGetByText('横向外部'));
+    expect(
+      hContainer
+        .querySelector('.aura-menu-submenu')
+        ?.classList.contains('aura-menu-submenu-open'),
+    ).toBe(false);
+  });
+
+  // ===== 多层嵌套选中态冒泡高亮 =====
+  it('多层嵌套 SubMenu 选中叶子节点时外层 SubMenu 标题也应高亮', () => {
+    const { container } = render(
+      <Menu
+        mode="inline"
+        selectedKey="leaf"
+        defaultOpenKeys={['level1', 'level2']}
+      >
+        <Menu.SubMenu subKey="level1" title="一级菜单">
+          <Menu.SubMenu subKey="level2" title="二级菜单">
+            <Menu.Item itemKey="leaf">三级叶子</Menu.Item>
+          </Menu.SubMenu>
+        </Menu.SubMenu>
+      </Menu>,
+    );
+    const titles = container.querySelectorAll('.aura-menu-submenu-title');
+    expect(
+      titles[0].classList.contains('aura-menu-submenu-title-selected'),
+    ).toBe(true);
+    expect(
+      titles[1].classList.contains('aura-menu-submenu-title-selected'),
+    ).toBe(true);
+  });
+
+  // ===== items 数据驱动、受控 inlineCollapsed/onCollapse、键盘方向键导航与国际化 =====
+  it('支持 items 数据驱动、受控 inlineCollapsed/onCollapse、键盘导航及 useLocale().menu', () => {
+    const onCollapse = vi.fn();
+    const onSelect = vi.fn();
+    const { container, getByText } = render(
+      <ConfigProvider locale={enUS}>
+        <Menu
+          mode="inline"
+          collapsible
+          inlineCollapsed
+          onCollapse={onCollapse}
+          onSelect={onSelect}
+          items={[
+            { key: 'home', label: 'Home' },
+            { key: 'sep', type: 'divider' },
+            {
+              key: 'grp',
+              type: 'group',
+              label: 'Group',
+              children: [{ key: 'settings', label: 'Settings' }],
+            },
+          ]}
+        />
+      </ConfigProvider>,
+    );
+
+    const menuEl = container.querySelector('.aura-menu')!;
+    expect(menuEl.classList.contains('aura-menu-collapsed')).toBe(true);
+    const trigger = container.querySelector('.aura-menu-collapse-trigger')!;
+    expect(trigger.getAttribute('aria-label')).toBe('Expand menu');
+    fireEvent.click(trigger);
+    expect(onCollapse).toHaveBeenCalledWith(false);
+
+    // 键盘方向键导航
+    const homeItem = getByText('Home').closest(
+      '[role="menuitem"]',
+    ) as HTMLElement;
+    const settingsItem = getByText('Settings').closest(
+      '[role="menuitem"]',
+    ) as HTMLElement;
+    homeItem.focus();
+    fireEvent.keyDown(menuEl, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(settingsItem);
+    fireEvent.keyDown(menuEl, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(homeItem);
   });
 });

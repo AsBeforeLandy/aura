@@ -38,12 +38,16 @@ import { Empty } from '@aura-react-comp/design';
 
 ### EmptyProps
 
-| 属性        | 说明                       | 类型            | 默认值       |
-| ----------- | -------------------------- | --------------- | ------------ |
-| description | 描述文字                   | `ReactNode`     | `'暂无数据'` |
-| image       | 自定义图片，传 null 不显示 | `ReactNode`     | -            |
-| imageStyle  | 图片样式                   | `CSSProperties` | -            |
-| children    | 附加内容（如操作按钮）     | `ReactNode`     | -            |
+| 属性        | 说明                                                              | 类型            | 默认值       |
+| ----------- | ----------------------------------------------------------------- | --------------- | ------------ |
+| description | 描述文字                                                          | `ReactNode`     | `'暂无数据'` |
+| image       | 自定义图片，传 null 不显示；可使用 `Empty.PRESENTED_IMAGE_SIMPLE` | `ReactNode`     | -            |
+| imageStyle  | 图片样式                                                          | `CSSProperties` | -            |
+| children    | 附加内容（如操作按钮）                                            | `ReactNode`     | -            |
+
+### 静态属性
+
+- `Empty.PRESENTED_IMAGE_SIMPLE`：简洁风格的占位插画节点，适用于表格、下拉框等紧凑容器。
 
 继承 `HTMLAttributes<HTMLDivElement>`。
 

@@ -35,28 +35,34 @@ import { Layout } from '@aura-react-comp/design';
 
 ### LayoutProps
 
-| 属性     | 说明           | 类型      | 默认值  |
-| -------- | -------------- | --------- | ------- |
-| hasSider | 是否包含侧边栏 | `boolean` | `false` |
+| 属性     | 说明                                     | 类型      | 默认值   |
+| -------- | ---------------------------------------- | --------- | -------- |
+| hasSider | 是否包含侧边栏（缺省自动探测子 `Sider`） | `boolean` | 自动探测 |
 
 继承 `HTMLAttributes<HTMLElement>`。
 
 ### Layout 子组件
 
-| 子组件          | 说明     |
-| --------------- | -------- |
-| `Layout.Header` | 顶部区域 |
-| `Layout.Sider`  | 侧边栏   |
-| `Layout.Body`   | 内容主体 |
-| `Layout.Footer` | 底部区域 |
+| 子组件           | 说明                    |
+| ---------------- | ----------------------- |
+| `Layout.Header`  | 顶部区域                |
+| `Layout.Sider`   | 侧边栏                  |
+| `Layout.Body`    | 内容主体                |
+| `Layout.Content` | 内容主体（`Body` 别名） |
+| `Layout.Footer`  | 底部区域                |
 
-`Header` / `Body` / `Footer` 继承 `HTMLAttributes<HTMLDivElement>`。
+所有子组件均继承 `HTMLAttributes<HTMLElement>`。
 
 ### Layout.Sider
 
-| 属性        | 说明             | 类型            | 默认值  |
-| ----------- | ---------------- | --------------- | ------- |
-| width       | 侧边栏宽度       | `number`        | `200`   |
-| collapsible | 是否显示折叠按钮 | `boolean`       | `false` |
-| className   | 自定义类名       | `string`        | -       |
-| style       | 自定义样式       | `CSSProperties` | -       |
+| 属性             | 说明                                 | 类型                                                                 | 默认值  |
+| ---------------- | ------------------------------------ | -------------------------------------------------------------------- | ------- |
+| width            | 侧边栏宽度                           | `number`                                                             | `200`   |
+| collapsedWidth   | 折叠后宽度（支持 `0`）               | `number`                                                             | `64`    |
+| collapsible      | 是否可折叠                           | `boolean`                                                            | `false` |
+| collapsed        | 当前收起状态（受控）                 | `boolean`                                                            | -       |
+| defaultCollapsed | 默认收起状态（非受控）               | `boolean`                                                            | `false` |
+| onCollapse       | 展开/收起回调                        | `(collapsed: boolean, type: 'clickTrigger' \| 'responsive') => void` | -       |
+| breakpoint       | 触发响应式收起的断点                 | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'xxl'`                      | -       |
+| onBreakpoint     | 触发响应式断点时的回调               | `(broken: boolean) => void`                                          | -       |
+| trigger          | 自定义触发器；传 `null` 隐藏内置按钮 | `ReactNode \| null`                                                  | -       |

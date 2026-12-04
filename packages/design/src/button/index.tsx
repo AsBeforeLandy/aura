@@ -18,12 +18,28 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    *  @default 'md'
    */
   size?: 'sm' | 'md' | 'lg';
+  /** 危险按钮样式
+   *  @default false
+   */
+  danger?: boolean;
+  /** 幽灵透明背景模式（适用于有色背景上）
+   *  @default false
+   */
+  ghost?: boolean;
+  /** 按钮形状
+   *  @default 'default'
+   */
+  shape?: 'default' | 'circle' | 'round';
   /** 是否禁用 */
   disabled?: boolean;
   /** 是否加载中，显示旋转图标 */
   loading?: boolean;
-  /** 按钮图标，置于内容左侧；loading 时自动替换为旋转图标 */
+  /** 按钮图标；loading 时自动替换为旋转图标 */
   icon?: React.ReactNode;
+  /** 图标位置
+   *  @default 'start'
+   */
+  iconPosition?: 'start' | 'end';
   /** 是否撑满容器宽度
    *  @default false
    */
@@ -41,9 +57,13 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
     {
       variant = 'default',
       size,
+      danger = false,
+      ghost = false,
+      shape = 'default',
       disabled: buttonDisabled,
       loading = false,
       icon,
+      iconPosition = 'start',
       block = false,
       href,
       target,
@@ -55,17 +75,32 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
     },
     ref,
   ) => {
-    // Form 的 disabled 通过上下文级联（对齐 antd：<Form disabled> 内的按钮自动禁用）
+    // Form 的 disabled 通过上下文级联：<Form disabled> 内的按钮自动禁用
     const formDisabled = useContext(FormDisabledContext);
     const configSize = useComponentSize();
     const resolvedSize = size ?? configSize ?? 'md';
     const disabled = buttonDisabled ?? formDisabled ?? false;
     const blocked = disabled || loading;
 
+    // 图标区：loading 时旋转图标替换自定义图标
+    const iconNode = loading ? (
+      <span className={prefixCls('btn-loading-icon')} aria-hidden="true" />
+    ) : (
+      icon
+    );
+
+    const hasChildren =
+      children !== undefined && children !== null && children !== false;
+    const isIconOnly = Boolean(iconNode) && !hasChildren;
+
     const cls = classNames(
       prefixCls('btn'),
       variant !== 'default' && prefixCls(`btn-${variant}`),
       prefixCls(`btn-${resolvedSize}`),
+      danger && prefixCls('btn-danger'),
+      ghost && prefixCls('btn-ghost'),
+      shape !== 'default' && prefixCls(`btn-${shape}`),
+      isIconOnly && prefixCls('btn-icon-only'),
       loading && prefixCls('btn-loading'),
       blocked && href !== undefined && prefixCls('btn-disabled'),
       block && prefixCls('btn-block'),
@@ -82,12 +117,18 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
       onClick?.(e as React.MouseEvent<HTMLButtonElement>);
     };
 
-    // 图标区：loading 时旋转图标替换自定义图标（同 antd 行为）
-    const iconNode = loading ? (
-      <span className={prefixCls('btn-loading-icon')} />
-    ) : (
-      icon
-    );
+    const content =
+      iconPosition === 'end' ? (
+        <>
+          {children}
+          {iconNode}
+        </>
+      ) : (
+        <>
+          {iconNode}
+          {children}
+        </>
+      );
 
     // 链接按钮：渲染 <a>，禁用时不输出 href 且阻止点击
     if (href !== undefined) {
@@ -99,10 +140,10 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
           target={target}
           onClick={handleClick}
           aria-disabled={blocked || undefined}
+          aria-busy={loading || undefined}
           {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
-          {iconNode}
-          {children}
+          {content}
         </a>
       );
     }
@@ -113,11 +154,11 @@ export const Button = forwardRef<ButtonElement, ButtonProps>(
         className={cls}
         type={type ?? 'button'}
         disabled={blocked}
+        aria-busy={loading || undefined}
         onClick={handleClick}
         {...rest}
       >
-        {iconNode}
-        {children}
+        {content}
       </button>
     );
   },

@@ -40,8 +40,10 @@ import { Progress } from '@aura-react-comp/design';
 | status      | 状态；`percent >= 100` 且非 `exception` 时自动转为 `success` | `'normal' \| 'active' \| 'success' \| 'exception'` | `'normal'` |
 | size        | 尺寸（线形为条高，环形/仪表盘为直径）                        | `'sm' \| 'md' \| number`                           | `'md'`     |
 | strokeWidth | 进度条线宽（像素）                                           | `number`                                           | -          |
-| strokeColor | 自定义进度条颜色                                             | `string`                                           | -          |
+| strokeColor | 自定义进度条颜色（支持单色或 `{ from, to }` 渐变对象）       | `string \| { from: string; to: string }`           | -          |
 | trailColor  | 自定义轨道背景色                                             | `string`                                           | -          |
+| steps       | 分段进度条总步数（仅线形模式生效）                           | `number`                                           | -          |
+| success     | 多段成功进度配置                                             | `{ percent: number; strokeColor?: string }`        | -          |
 | showInfo    | 是否显示百分比文案或状态图标                                 | `boolean`                                          | `true`     |
 | format      | 自定义进度信息格式化函数                                     | `(percent: number) => ReactNode`                   | -          |
 | className   | 自定义类名                                                   | `string`                                           | -          |

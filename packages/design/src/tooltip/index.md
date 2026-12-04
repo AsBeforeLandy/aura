@@ -39,17 +39,19 @@ import { Tooltip } from '@aura-react-comp/design';
 
 ### TooltipProps
 
-| 属性            | 说明                                       | 类型                                                                                                                                                             | 默认值    |
-| --------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| content         | 提示内容                                   | `ReactNode`                                                                                                                                                      | -         |
-| placement       | 弹出方位（12 个）                          | `'top' \| 'bottom' \| 'left' \| 'right' \| 'topLeft' \| 'topRight' \| 'bottomLeft' \| 'bottomRight' \| 'leftTop' \| 'leftBottom' \| 'rightTop' \| 'rightBottom'` | `'top'`   |
-| trigger         | 触发方式                                   | `'hover' \| 'click' \| 'focus'`                                                                                                                                  | `'hover'` |
-| delay           | 显示延迟（毫秒），`mouseEnterDelay` 的简写 | `number`                                                                                                                                                         | `0`       |
-| mouseEnterDelay | 鼠标移入后延迟显示（毫秒）                 | `number`                                                                                                                                                         | `0`       |
-| mouseLeaveDelay | 鼠标移出后延迟隐藏（毫秒）                 | `number`                                                                                                                                                         | `0`       |
-| open            | 受控显示状态；传入后显隐完全由该值驱动     | `boolean`                                                                                                                                                        | -         |
-| onOpenChange    | 显示状态变化回调（受控 / 非受控均会触发）  | `(open: boolean) => void`                                                                                                                                        | -         |
-| disabled        | 是否禁用                                   | `boolean`                                                                                                                                                        | `false`   |
-| children        | 目标元素                                   | `ReactElement`                                                                                                                                                   | -         |
+| 属性              | 说明                                       | 类型                                                                                                                                                             | 默认值    |
+| ----------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| content           | 提示内容                                   | `ReactNode`                                                                                                                                                      | -         |
+| placement         | 弹出方位（12 个）                          | `'top' \| 'bottom' \| 'left' \| 'right' \| 'topLeft' \| 'topRight' \| 'bottomLeft' \| 'bottomRight' \| 'leftTop' \| 'leftBottom' \| 'rightTop' \| 'rightBottom'` | `'top'`   |
+| trigger           | 触发方式                                   | `'hover' \| 'click' \| 'focus'`                                                                                                                                  | `'hover'` |
+| delay             | 显示延迟（毫秒），`mouseEnterDelay` 的简写 | `number`                                                                                                                                                         | `0`       |
+| mouseEnterDelay   | 鼠标移入后延迟显示（毫秒）                 | `number`                                                                                                                                                         | `0`       |
+| mouseLeaveDelay   | 鼠标移出后延迟隐藏（毫秒）                 | `number`                                                                                                                                                         | `0`       |
+| open              | 受控显示状态；传入后显隐完全由该值驱动     | `boolean`                                                                                                                                                        | -         |
+| onOpenChange      | 显示状态变化回调（受控 / 非受控均会触发）  | `(open: boolean) => void`                                                                                                                                        | -         |
+| arrow             | 是否显示指向箭头                           | `boolean`                                                                                                                                                        | `true`    |
+| disabled          | 是否禁用                                   | `boolean`                                                                                                                                                        | `false`   |
+| getPopupContainer | 弹层挂载容器，传 `false` 原地渲染          | `HTMLElement \| ((triggerNode?: HTMLElement) => HTMLElement) \| false`                                                                                           | -         |
+| children          | 目标元素                                   | `ReactElement`                                                                                                                                                   | -         |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

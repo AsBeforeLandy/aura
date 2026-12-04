@@ -82,3 +82,7 @@ import { Input } from '@aura-react-comp/design';
 | 属性    | 说明         | 类型      | 默认值  |
 | ------- | ------------ | --------- | ------- |
 | compact | 是否紧凑模式 | `boolean` | `false` |
+
+### Input.TextArea
+
+指向 `Textarea` 多行文本域组件，支持 `TextareaProps` 全部属性。

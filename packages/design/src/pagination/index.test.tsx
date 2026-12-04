@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
+import { ConfigProvider } from '../config-provider';
 import { Pagination } from './index';
 
 /**
@@ -13,7 +14,7 @@ function pickPageSize(container: HTMLElement, text: string) {
   ) as HTMLElement;
   fireEvent.click(selector);
   const option = Array.from(
-    container.querySelectorAll('.aura-select-option'),
+    document.querySelectorAll('.aura-select-option'),
   ).find((el) => el.textContent?.trim() === text) as HTMLElement | undefined;
   if (!option) throw new Error(`未找到条数选项：${text}`);
   fireEvent.click(option);
@@ -25,7 +26,7 @@ function pageSizeOptionTexts(container: HTMLElement): string[] {
     '.aura-pagination-size-changer .aura-select-selector',
   ) as HTMLElement;
   fireEvent.click(selector);
-  return Array.from(container.querySelectorAll('.aura-select-option')).map(
+  return Array.from(document.querySelectorAll('.aura-select-option')).map(
     (el) => el.textContent?.trim() ?? '',
   );
 }
@@ -258,5 +259,67 @@ describe('Pagination', () => {
     pickPageSize(container, '50 条/页');
     expect(onShowSizeChange).toHaveBeenCalledWith(3, 50);
     expect(onChange).toHaveBeenCalledWith(1, 50);
+  });
+
+  // ===== 新增：simple / hideOnSinglePage / disabled / defaultPageSize / 省略号 ±5 快跳 / ConfigProvider size =====
+  it('支持 simple 简洁模式、hideOnSinglePage、disabled、defaultPageSize 与省略号 ±5 快跳', () => {
+    // hideOnSinglePage 单页隐藏
+    const { container: hiddenContainer } = render(
+      <Pagination total={8} defaultPageSize={10} hideOnSinglePage />,
+    );
+    expect(hiddenContainer.firstChild).toBeNull();
+
+    // defaultPageSize
+    const onChangeDefault = vi.fn();
+    render(
+      <Pagination
+        total={100}
+        defaultPageSize={20}
+        onChange={onChangeDefault}
+      />,
+    );
+    expect(screen.getByText('5')).toBeDefined();
+    expect(screen.queryByText('6')).toBeNull();
+
+    // simple 模式 + 回车跳页
+    const onSimpleChange = vi.fn();
+    const { container: simpleContainer } = render(
+      <Pagination
+        total={50}
+        simple
+        defaultCurrent={2}
+        onChange={onSimpleChange}
+      />,
+    );
+    const simpleInput = simpleContainer.querySelector(
+      '.aura-pagination-simple-input',
+    ) as HTMLInputElement;
+    expect(simpleInput.value).toBe('2');
+    fireEvent.change(simpleInput, { target: { value: '4' } });
+    fireEvent.keyDown(simpleInput, { key: 'Enter' });
+    expect(onSimpleChange).toHaveBeenCalledWith(4, 10);
+
+    // 省略号按钮快跳 ±5 页
+    const onJumpChange = vi.fn();
+    const { container: jumpContainer } = render(
+      <Pagination total={200} defaultCurrent={10} onChange={onJumpChange} />,
+    );
+    fireEvent.click(jumpContainer.querySelector('.aura-pagination-jump-prev')!);
+    expect(onJumpChange).toHaveBeenLastCalledWith(5, 10);
+    fireEvent.click(jumpContainer.querySelector('.aura-pagination-jump-next')!);
+    expect(onJumpChange).toHaveBeenLastCalledWith(10, 10);
+
+    // disabled + ConfigProvider size
+    const onDisabledChange = vi.fn();
+    const { container: disContainer } = render(
+      <ConfigProvider size="sm">
+        <Pagination total={100} disabled onChange={onDisabledChange} />
+      </ConfigProvider>,
+    );
+    const nav = disContainer.firstChild as HTMLElement;
+    expect(nav.classList.contains('aura-pagination-sm')).toBe(true);
+    expect(nav.classList.contains('aura-pagination-disabled')).toBe(true);
+    fireEvent.click(disContainer.querySelector('.aura-pagination-next')!);
+    expect(onDisabledChange).not.toHaveBeenCalled();
   });
 });

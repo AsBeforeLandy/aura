@@ -1,4 +1,10 @@
-import React, { forwardRef, useState, useCallback, useRef } from 'react';
+import React, {
+  forwardRef,
+  useState,
+  useCallback,
+  useRef,
+  useContext,
+} from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import {
   EyeOpen,
@@ -7,6 +13,9 @@ import {
 } from '@aura-react-comp/icons';
 import { useLocale } from '../locale';
 import { useComponentSize } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
+import { useFormItemStatus, resolveControlStatus } from '../form/statusContext';
+import { Textarea } from '../textarea';
 import './index.less';
 
 export interface InputCountConfig {
@@ -44,11 +53,11 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
     {
       variant = 'default',
       size,
-      disabled = false,
+      disabled,
       prefix: prefixNode,
       suffix: suffixNode,
       allowClear = false,
-      status = 'default',
+      status,
       addonBefore,
       addonAfter,
       showCount = false,
@@ -66,12 +75,26 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
   ) => {
     const locale = useLocale();
     const configSize = useComponentSize();
+    const formDisabled = useContext(FormDisabledContext);
+    const { status: contextStatus } = useFormItemStatus();
     const resolvedSize = size ?? configSize ?? 'md';
+    const mergedDisabled = disabled ?? formDisabled ?? false;
+    const mergedStatus = resolveControlStatus(status, contextStatus);
+    const innerInputRef = useRef<HTMLInputElement | null>(null);
     const [internalValue, setInternalValue] = useState(defaultValue ?? '');
     const isControlled = value !== undefined;
     const currentValue = (
       isControlled ? String(value ?? '') : internalValue
     ) as string;
+
+    const setInputRef = useCallback(
+      (node: HTMLInputElement | null) => {
+        innerInputRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref],
+    );
 
     const handleChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,16 +113,17 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
     );
 
     const handleClear = useCallback(() => {
-      if (disabled) return;
+      if (mergedDisabled) return;
       if (!isControlled) setInternalValue('');
       const syntheticEvent = {
         target: { value: '' },
         currentTarget: { value: '' },
       } as React.ChangeEvent<HTMLInputElement>;
       onChange?.(syntheticEvent);
-    }, [disabled, isControlled, onChange]);
+      innerInputRef.current?.focus();
+    }, [mergedDisabled, isControlled, onChange]);
 
-    const showClear = allowClear && currentValue.length > 0 && !disabled;
+    const showClear = allowClear && currentValue.length > 0 && !mergedDisabled;
 
     const countConfig = typeof showCount === 'object' ? showCount : undefined;
     const showCountNode = Boolean(showCount);
@@ -126,8 +150,8 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
       prefixCls('input'),
       variant !== 'default' && prefixCls(`input-${variant}`),
       prefixCls(`input-${resolvedSize}`),
-      status !== 'default' && prefixCls(`input-${status}`),
-      disabled && prefixCls('input-disabled'),
+      mergedStatus && prefixCls(`input-${mergedStatus}`),
+      mergedDisabled && prefixCls('input-disabled'),
       Boolean(prefixNode) && prefixCls('input-with-prefix'),
       (Boolean(suffixNode) || allowClear || showCountNode) &&
         prefixCls('input-with-suffix'),
@@ -139,13 +163,14 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
           <span className={prefixCls('input-prefix')}>{prefixNode}</span>
         )}
         <input
-          ref={ref}
+          ref={setInputRef}
           className={prefixCls('input-element')}
           value={isControlled ? value : internalValue}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          disabled={disabled}
+          disabled={mergedDisabled}
           maxLength={maxLength}
+          aria-invalid={mergedStatus === 'error' || undefined}
           {...rest}
         />
         {countNode}
@@ -166,7 +191,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
             &times;
           </span>
         )}
-        {!showClear && suffixNode && (
+        {suffixNode && (
           <span className={prefixCls('input-suffix')}>{suffixNode}</span>
         )}
       </>
@@ -177,7 +202,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(
       const wrapperCls = classNames(
         prefixCls('input-group-wrapper'),
         prefixCls(`input-group-wrapper-${resolvedSize}`),
-        disabled && prefixCls('input-group-wrapper-disabled'),
+        mergedDisabled && prefixCls('input-group-wrapper-disabled'),
         className,
       );
       return (
@@ -347,11 +372,13 @@ interface InputComponent extends React.ForwardRefExoticComponent<
   Password: typeof Password;
   Search: typeof Search;
   Group: typeof Group;
+  TextArea: typeof Textarea;
 }
 
 const Input = InputBase as unknown as InputComponent;
 Input.Password = Password;
 Input.Search = Search;
 Input.Group = Group;
+Input.TextArea = Textarea;
 
 export { Input };

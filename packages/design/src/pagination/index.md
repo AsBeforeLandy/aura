@@ -51,8 +51,12 @@ import { Pagination } from '@aura-react-comp/design';
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------------- | ------------------- |
 | current          | 当前页码（受控）                                        | `number`                                                | -                   |
 | defaultCurrent   | 默认页码                                                | `number`                                                | `1`                 |
-| pageSize         | 每页条数                                                | `number`                                                | `10`                |
+| pageSize         | 每页条数（受控）                                        | `number`                                                | -                   |
+| defaultPageSize  | 默认每页条数                                            | `number`                                                | `10`                |
 | total            | 数据总条数（必填）                                      | `number`                                                | -                   |
+| simple           | 是否开启简洁分页模式                                    | `boolean`                                               | `false`             |
+| hideOnSinglePage | 只有一页时是否隐藏分页器                                | `boolean`                                               | `false`             |
+| disabled         | 是否禁用分页交互                                        | `boolean`                                               | `false`             |
 | showSizeChanger  | 是否显示每页条数选择器                                  | `boolean`                                               | `false`             |
 | pageSizeOptions  | 每页条数选择器的可选项                                  | `number[]`                                              | `[10, 20, 50, 100]` |
 | showTotal        | 自定义总条数展示，参数为总条数与当前区间 `[起始, 结束]` | `(total: number, range: [number, number]) => ReactNode` | -                   |

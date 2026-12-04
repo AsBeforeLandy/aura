@@ -1,8 +1,15 @@
-import React, { forwardRef, useState, useCallback, useRef } from 'react';
+import React, {
+  forwardRef,
+  useState,
+  useCallback,
+  useRef,
+  HTMLAttributes,
+} from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useComponentSize } from '../config-provider';
 import './index.less';
 
-export interface AvatarProps {
+export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   /** 头像尺寸
    *  @default 'md'
    */
@@ -13,27 +20,25 @@ export interface AvatarProps {
   shape?: 'circle' | 'square';
   /** 图片地址 */
   src?: string;
+  /** 图片响应式 srcSet */
+  srcSet?: string;
   /** 图片 alt 文本 */
   alt?: string;
+  /** 图标节点（无图片或加载失败时优先于文字显示） */
+  icon?: React.ReactNode;
+  /** 图片加载失败回调；返回 false 时阻止回退到默认内容 */
+  onError?: () => boolean | void;
   /** 头像变体
    *  @default 'default'
    */
   variant?: 'default' | 'primary';
-  /** 自定义类名 */
-  className?: string;
-  /** 自定义样式 */
-  style?: React.CSSProperties;
-  /** 子元素（图片加载失败或无 src 时显示） */
-  children?: React.ReactNode;
 }
 
-/** 获取首字母 */
-function getInitial(children: React.ReactNode): string {
-  if (typeof children === 'string') {
-    return children.charAt(0).toUpperCase();
-  }
-  if (typeof children === 'number') {
-    return String(children).charAt(0);
+/** 从备用文本中提取首字符 */
+function getInitial(text?: string): string {
+  const trimmed = text?.trim();
+  if (trimmed && trimmed.length > 0) {
+    return trimmed.charAt(0).toUpperCase();
   }
   return '?';
 }
@@ -45,20 +50,26 @@ const sizeMap: Record<string, number> = {
   lg: 40,
 };
 
-export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
+const AvatarBase = forwardRef<HTMLSpanElement, AvatarProps>(
   (
     {
-      size = 'md',
+      size,
       shape = 'circle',
       src,
+      srcSet,
       alt,
+      icon,
+      onError,
       variant = 'default',
       className,
       style,
       children,
+      ...rest
     },
     ref,
   ) => {
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const [imgFailed, setImgFailed] = useState(false);
     const prevSrcRef = useRef(src);
 
@@ -69,10 +80,16 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
     }
 
     const handleError = useCallback(() => {
-      setImgFailed(true);
-    }, []);
+      const result = onError?.();
+      if (result !== false) {
+        setImgFailed(true);
+      }
+    }, [onError]);
 
-    const pixelSize = typeof size === 'number' ? size : (sizeMap[size] ?? 32);
+    const pixelSize =
+      typeof resolvedSize === 'number'
+        ? resolvedSize
+        : (sizeMap[resolvedSize] ?? 32);
 
     const customStyle: React.CSSProperties = {
       width: pixelSize,
@@ -82,15 +99,28 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
       ...style,
     };
 
-    const showImage = src && !imgFailed;
+    const showImage = Boolean(src) && !imgFailed;
 
     const cls = classNames(
       prefixCls('avatar'),
       prefixCls(`avatar-${shape}`),
       variant !== 'default' && prefixCls(`avatar-${variant}`),
       imgFailed && prefixCls('avatar-img-failed'),
+      !showImage && Boolean(icon) && prefixCls('avatar-icon'),
       className,
     );
+
+    const renderFallback = () => {
+      if (icon !== undefined && icon !== null) {
+        return <span className={prefixCls('avatar-icon-inner')}>{icon}</span>;
+      }
+      if (children !== undefined && children !== null) {
+        return <span className={prefixCls('avatar-text')}>{children}</span>;
+      }
+      return (
+        <span className={prefixCls('avatar-text')}>{getInitial(alt)}</span>
+      );
+    };
 
     return (
       <span
@@ -101,41 +131,35 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(
         aria-label={
           alt || (typeof children === 'string' ? children : undefined)
         }
+        {...rest}
       >
         {showImage ? (
           <img
             className={prefixCls('avatar-img')}
             src={src}
+            srcSet={srcSet}
             alt={alt || ''}
             onError={handleError}
           />
         ) : (
-          <span className={prefixCls('avatar-text')}>
-            {children ?? getInitial(children)}
-          </span>
+          renderFallback()
         )}
       </span>
     );
   },
 );
 
-Avatar.displayName = 'Avatar';
+AvatarBase.displayName = 'Avatar';
 
 /* ===== Avatar.Group（头像组） ===== */
 
-export interface AvatarGroupProps {
+export interface AvatarGroupProps extends HTMLAttributes<HTMLDivElement> {
   /** 最大显示数量，超出以 +N 显示 */
   maxCount?: number;
   /** 头像组尺寸 */
   size?: 'sm' | 'md' | 'lg' | number;
   /** 头像组形状 */
   shape?: 'circle' | 'square';
-  /** 自定义类名 */
-  className?: string;
-  /** 自定义样式 */
-  style?: React.CSSProperties;
-  /** 子元素 */
-  children?: React.ReactNode;
 }
 
 export const AvatarGroup: React.FC<AvatarGroupProps> = ({
@@ -145,7 +169,11 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
   className,
   style,
   children,
+  ...rest
 }) => {
+  const configSize = useComponentSize();
+  const resolvedSize = size ?? configSize ?? 'md';
+  const resolvedShape = shape ?? 'circle';
   const cls = classNames(prefixCls('avatar-group'), className);
 
   const childArray = React.Children.toArray(children);
@@ -156,10 +184,12 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
 
   /** 尺寸映射（用于溢出指示器的字体大小） */
   const pixelSize =
-    typeof size === 'number' ? size : (sizeMap[size ?? 'md'] ?? 32);
+    typeof resolvedSize === 'number'
+      ? resolvedSize
+      : (sizeMap[resolvedSize] ?? 32);
 
   return (
-    <div className={cls} style={style}>
+    <div className={cls} style={style} {...rest}>
       {displayChildren.map((child, index) => {
         if (React.isValidElement<AvatarProps>(child)) {
           return React.cloneElement(child, {
@@ -177,7 +207,7 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
         <span
           className={classNames(
             prefixCls('avatar'),
-            prefixCls('avatar-circle'),
+            prefixCls(`avatar-${resolvedShape}`),
             prefixCls('avatar-group-overflow'),
           )}
           style={{
@@ -195,3 +225,12 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
 };
 
 AvatarGroup.displayName = 'AvatarGroup';
+
+export interface AvatarComponent extends React.ForwardRefExoticComponent<
+  AvatarProps & React.RefAttributes<HTMLSpanElement>
+> {
+  Group: typeof AvatarGroup;
+}
+
+export const Avatar = AvatarBase as AvatarComponent;
+Avatar.Group = AvatarGroup;

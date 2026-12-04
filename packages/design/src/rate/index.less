@@ -71,6 +71,54 @@
   }
 }
 
+// ===== 自定义字符与半星双层裁剪 =====
+.aura-rate-character {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.aura-rate-character-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.aura-rate-character-first {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--aura-warning);
+}
+
+.aura-rate-character-second {
+  color: var(--aura-gray-300);
+}
+
+// ===== 悬停提示气泡 =====
+.aura-rate-tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--aura-spacing-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-gray-900);
+  color: var(--aura-text-inverse);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--aura-shadow-sm);
+  z-index: 2;
+}
+
 // ===== 暗色模式 =====
 [data-theme='dark'] {
   .aura-rate-star {

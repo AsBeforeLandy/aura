@@ -6,15 +6,17 @@
 }
 
 .aura-popconfirm {
-  position: absolute;
+  position: fixed;
   z-index: 1070;
   pointer-events: auto;
+  box-sizing: border-box;
+  font-family: inherit;
   opacity: 0;
   width: max-content;
-  transform: scale(0.9);
+  transform: scale(0.95);
   transition:
-    opacity var(--aura-duration-normal) cubic-bezier(0.34, 1.56, 0.64, 1),
-    transform var(--aura-duration-normal) cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity var(--aura-duration-normal) var(--aura-easing),
+    transform var(--aura-duration-normal) var(--aura-easing);
 
   // ===== 出现状态 =====
   &&-visible {
@@ -22,49 +24,53 @@
     transform: scale(1);
   }
 
-  // ===== 方位定位 =====
+  // ===== 12 方位 transform-origin =====
   &&-top {
-    bottom: calc(100% + 8px);
-    left: 50%;
     transform-origin: center bottom;
-    transform: translateX(-50%) scale(0.9);
+  }
 
-    &.aura-popconfirm-visible {
-      transform: translateX(-50%) scale(1);
-    }
+  &&-topLeft {
+    transform-origin: left bottom;
+  }
+
+  &&-topRight {
+    transform-origin: right bottom;
   }
 
   &&-bottom {
-    top: calc(100% + 8px);
-    left: 50%;
     transform-origin: center top;
-    transform: translateX(-50%) scale(0.9);
+  }
 
-    &.aura-popconfirm-visible {
-      transform: translateX(-50%) scale(1);
-    }
+  &&-bottomLeft {
+    transform-origin: left top;
+  }
+
+  &&-bottomRight {
+    transform-origin: right top;
   }
 
   &&-left {
-    right: calc(100% + 8px);
-    top: 50%;
     transform-origin: right center;
-    transform: translateY(-50%) scale(0.9);
+  }
 
-    &.aura-popconfirm-visible {
-      transform: translateY(-50%) scale(1);
-    }
+  &&-leftTop {
+    transform-origin: right top;
+  }
+
+  &&-leftBottom {
+    transform-origin: right bottom;
   }
 
   &&-right {
-    left: calc(100% + 8px);
-    top: 50%;
     transform-origin: left center;
-    transform: translateY(-50%) scale(0.9);
+  }
 
-    &.aura-popconfirm-visible {
-      transform: translateY(-50%) scale(1);
-    }
+  &&-rightTop {
+    transform-origin: left top;
+  }
+
+  &&-rightBottom {
+    transform-origin: left bottom;
   }
 }
 
@@ -101,7 +107,11 @@
 }
 
 .aura-popconfirm-btn {
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aura-spacing-1);
+  padding: var(--aura-spacing-1) var(--aura-spacing-3);
   font-size: var(--aura-font-size-sm);
   font-family: inherit;
   line-height: 1.5;
@@ -112,8 +122,13 @@
   cursor: pointer;
   transition: all var(--aura-duration-normal) var(--aura-easing);
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: var(--aura-border-hover);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 
   // 确认按钮 - primary
@@ -122,7 +137,7 @@
     border-color: var(--aura-primary-700);
     color: var(--aura-text-inverse);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--aura-primary-600);
       border-color: var(--aura-primary-600);
     }
@@ -134,7 +149,7 @@
     border-color: var(--aura-warning);
     color: var(--aura-text-inverse);
 
-    &:hover {
+    &:hover:not(:disabled) {
       opacity: 0.85;
     }
   }
@@ -145,13 +160,29 @@
     border-color: var(--aura-error);
     color: var(--aura-text-inverse);
 
-    &:hover {
+    &:hover:not(:disabled) {
       opacity: 0.85;
     }
   }
 }
 
-// ===== 箭头 =====
+.aura-popconfirm-btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--aura-radius-full);
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: aura-popconfirm-spin 0.8s linear infinite;
+}
+
+@keyframes aura-popconfirm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ===== 箭头（12 方位）=====
 .aura-popconfirm-arrow {
   position: absolute;
   width: 8px;
@@ -160,70 +191,96 @@
   border: 1px solid var(--aura-border);
   transform: rotate(45deg);
 
-  .aura-popconfirm-top & {
+  .aura-popconfirm-top &,
+  .aura-popconfirm-topLeft &,
+  .aura-popconfirm-topRight & {
     bottom: -5px;
-    left: 50%;
-    margin-left: -4px;
     border-top: none;
     border-left: none;
+  }
+
+  .aura-popconfirm-top & {
+    left: 50%;
+    margin-left: -4px;
+  }
+
+  .aura-popconfirm-topLeft & {
+    left: 16px;
+  }
+
+  .aura-popconfirm-topRight & {
+    right: 16px;
+  }
+
+  .aura-popconfirm-bottom &,
+  .aura-popconfirm-bottomLeft &,
+  .aura-popconfirm-bottomRight & {
+    top: -5px;
+    border-bottom: none;
+    border-right: none;
   }
 
   .aura-popconfirm-bottom & {
-    top: -5px;
     left: 50%;
     margin-left: -4px;
-    border-bottom: none;
-    border-right: none;
   }
 
-  .aura-popconfirm-left & {
+  .aura-popconfirm-bottomLeft & {
+    left: 16px;
+  }
+
+  .aura-popconfirm-bottomRight & {
+    right: 16px;
+  }
+
+  .aura-popconfirm-left &,
+  .aura-popconfirm-leftTop &,
+  .aura-popconfirm-leftBottom & {
     right: -5px;
-    top: 50%;
-    margin-top: -4px;
     border-bottom: none;
     border-left: none;
   }
 
-  .aura-popconfirm-right & {
-    left: -5px;
+  .aura-popconfirm-left & {
     top: 50%;
     margin-top: -4px;
+  }
+
+  .aura-popconfirm-leftTop & {
+    top: 12px;
+  }
+
+  .aura-popconfirm-leftBottom & {
+    bottom: 12px;
+  }
+
+  .aura-popconfirm-right &,
+  .aura-popconfirm-rightTop &,
+  .aura-popconfirm-rightBottom & {
+    left: -5px;
     border-top: none;
     border-right: none;
   }
+
+  .aura-popconfirm-right & {
+    top: 50%;
+    margin-top: -4px;
+  }
+
+  .aura-popconfirm-rightTop & {
+    top: 12px;
+  }
+
+  .aura-popconfirm-rightBottom & {
+    bottom: 12px;
+  }
 }
 
-// ===== 暗色模式 =====
-[data-theme='dark'] {
-  .aura-popconfirm-content {
-    background: var(--aura-gray-800);
-    border-color: var(--aura-gray-700);
+@media (prefers-reduced-motion: reduce) {
+  .aura-popconfirm {
+    transition: none;
   }
-
-  .aura-popconfirm-title {
-    color: var(--aura-gray-100);
-  }
-
-  .aura-popconfirm-description {
-    color: var(--aura-gray-400);
-  }
-
-  .aura-popconfirm-arrow {
-    background: var(--aura-gray-800);
-    border-color: var(--aura-gray-700);
-  }
-
-  .aura-popconfirm-btn {
-    background: var(--aura-gray-700);
-    border-color: var(--aura-gray-600);
-    color: var(--aura-gray-100);
-
-    &:hover {
-      border-color: var(--aura-gray-500);
-    }
-
-    &-cancel {
-      background: var(--aura-gray-700);
-    }
+  .aura-popconfirm-btn-spinner {
+    animation: none;
   }
 }

@@ -123,4 +123,63 @@ describe('Progress', () => {
     rerender(<Progress percent={Number.NEGATIVE_INFINITY} />);
     expect(getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
   });
+
+  // ── steps 分段、success 多段、对象渐变 strokeColor ─────────
+  it('should support steps segmented mode, success segment and gradient strokeColor', () => {
+    // 分段进度
+    const { container, rerender } = render(
+      <Progress
+        percent={60}
+        steps={5}
+        strokeColor={{
+          from: 'var(--aura-primary-500)',
+          to: 'var(--aura-info)',
+        }}
+      />,
+    );
+    const stepItems = container.querySelectorAll('.aura-progress-steps-item');
+    expect(stepItems.length).toBe(5);
+    const activeSteps = container.querySelectorAll(
+      '.aura-progress-steps-item-active',
+    );
+    expect(activeSteps.length).toBe(3);
+
+    // 多段 success + 渐变线形
+    rerender(
+      <Progress
+        percent={70}
+        success={{ percent: 30, strokeColor: 'var(--aura-success)' }}
+        strokeColor={{
+          from: 'var(--aura-primary-500)',
+          to: 'var(--aura-info)',
+        }}
+      />,
+    );
+    const successTrack = container.querySelector(
+      '.aura-progress-success-track',
+    ) as HTMLElement;
+    expect(successTrack).not.toBeNull();
+    expect(successTrack.style.width).toBe('30%');
+    const mainTrack = container.querySelector(
+      '.aura-progress-track',
+    ) as HTMLElement;
+    expect(mainTrack.style.backgroundImage).toContain('linear-gradient');
+
+    // 环形渐变与 success 弧段
+    rerender(
+      <Progress
+        type="circle"
+        percent={80}
+        success={{ percent: 40 }}
+        strokeColor={{
+          from: 'var(--aura-primary-500)',
+          to: 'var(--aura-info)',
+        }}
+      />,
+    );
+    expect(container.querySelector('linearGradient')).not.toBeNull();
+    expect(
+      container.querySelector('.aura-progress-circle-success'),
+    ).not.toBeNull();
+  });
 });

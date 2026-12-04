@@ -35,8 +35,28 @@
     }
   }
 
+  /* ===== 自定义触发器容器 ===== */
+  &-trigger-custom {
+    display: inline-flex;
+    align-items: center;
+  }
+
   /* ===== 禁用状态 ===== */
   &&-disabled {
+    .aura-upload-trigger-custom {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .aura-upload-file-remove {
+      cursor: not-allowed;
+      opacity: 0.35;
+
+      &:hover {
+        color: var(--aura-text-tertiary);
+        transform: none;
+      }
+    }
     .aura-upload-trigger {
       color: var(--aura-text-tertiary);
       border-color: var(--aura-border);
@@ -100,6 +120,15 @@
       }
     }
 
+    /* 文件主体（信息 + 进度条） */
+    &-main {
+      display: flex;
+      flex-direction: column;
+      gap: var(--aura-spacing-1);
+      flex: 1;
+      min-width: 0;
+    }
+
     /* 文件信息 */
     &-info {
       display: flex;
@@ -107,6 +136,22 @@
       gap: var(--aura-spacing-2);
       flex: 1;
       min-width: 0;
+    }
+
+    /* 上传进度条 */
+    &-progress {
+      width: 100%;
+      height: 4px;
+      border-radius: var(--aura-radius-full);
+      background: var(--aura-bg-tertiary);
+      overflow: hidden;
+    }
+
+    &-progress-bar {
+      height: 100%;
+      border-radius: var(--aura-radius-full);
+      background: var(--aura-primary-700);
+      transition: width var(--aura-duration-fast) var(--aura-easing);
     }
 
     /* 文件名 */

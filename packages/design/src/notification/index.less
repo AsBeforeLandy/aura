@@ -12,6 +12,18 @@
   &-topLeft {
     top: var(--aura-spacing-6);
     left: var(--aura-spacing-6);
+
+    .aura-notification {
+      transform: translateX(-100%);
+    }
+
+    .aura-notification-visible {
+      transform: translateX(0);
+    }
+
+    .aura-notification-leaving {
+      transform: translateX(-100%);
+    }
   }
 
   &-topRight {
@@ -23,6 +35,18 @@
     bottom: var(--aura-spacing-6);
     left: var(--aura-spacing-6);
     flex-direction: column-reverse;
+
+    .aura-notification {
+      transform: translateX(-100%);
+    }
+
+    .aura-notification-visible {
+      transform: translateX(0);
+    }
+
+    .aura-notification-leaving {
+      transform: translateX(-100%);
+    }
   }
 
   &-bottomRight {

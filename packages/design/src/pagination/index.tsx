@@ -1,15 +1,18 @@
-import React, { forwardRef, useState, useCallback } from 'react';
+import React, { forwardRef, useState, useCallback, useEffect } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { ChevronLeft, ChevronRight } from '@aura-react-comp/icons';
+import { useComponentSize } from '../config-provider';
 import { Select } from '../select';
 import { formatLocaleMessage, useLocale } from '../locale';
 import './index.less';
 
 /* ===== 页码范围计算 ===== */
+const ELLIPSIS_PREV = -2;
+const ELLIPSIS_NEXT = -1;
 
 /**
  * 生成应显示的页码数组
- * 超过 7 页时用 -1 表示省略号
+ * 超过 7 页时用 ELLIPSIS_PREV(-2) / ELLIPSIS_NEXT(-1) 表示前后省略号
  */
 function generatePages(current: number, totalPages: number): number[] {
   if (totalPages <= 7) {
@@ -19,12 +22,10 @@ function generatePages(current: number, totalPages: number): number[] {
   const pages: number[] = [1];
 
   if (current <= 4) {
-    // 靠近开头
-    pages.push(2, 3, 4, 5, -1, totalPages);
+    pages.push(2, 3, 4, 5, ELLIPSIS_NEXT, totalPages);
   } else if (current >= totalPages - 3) {
-    // 靠近末尾
     pages.push(
-      -1,
+      ELLIPSIS_PREV,
       totalPages - 4,
       totalPages - 3,
       totalPages - 2,
@@ -32,8 +33,14 @@ function generatePages(current: number, totalPages: number): number[] {
       totalPages,
     );
   } else {
-    // 中间
-    pages.push(-1, current - 1, current, current + 1, -1, totalPages);
+    pages.push(
+      ELLIPSIS_PREV,
+      current - 1,
+      current,
+      current + 1,
+      ELLIPSIS_NEXT,
+      totalPages,
+    );
   }
 
   return pages;
@@ -47,12 +54,26 @@ export interface PaginationProps {
    *  @default 1
    */
   defaultCurrent?: number;
-  /** 每页条数
+  /** 每页条数（受控） */
+  pageSize?: number;
+  /** 默认每页条数（非受控）
    *  @default 10
    */
-  pageSize?: number;
+  defaultPageSize?: number;
   /** 数据总条数 */
   total: number;
+  /** 是否开启简洁模式
+   *  @default false
+   */
+  simple?: boolean;
+  /** 只有一页时是否隐藏分页器
+   *  @default false
+   */
+  hideOnSinglePage?: boolean;
+  /** 是否禁用分页交互
+   *  @default false
+   */
+  disabled?: boolean;
   /** 是否显示每页条数选择器 */
   showSizeChanger?: boolean;
   /** 每页条数选择器的可选项
@@ -65,7 +86,7 @@ export interface PaginationProps {
   onShowSizeChange?: (current: number, size: number) => void;
   /** 是否显示快速跳转输入框 */
   showQuickJumper?: boolean;
-  /** 尺寸
+  /** 尺寸（未传入时继承 ConfigProvider.size）
    *  @default 'md'
    */
   size?: 'sm' | 'md';
@@ -83,13 +104,17 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
       current: controlledCurrent,
       defaultCurrent = 1,
       pageSize: controlledPageSize,
+      defaultPageSize = 10,
       total,
+      simple = false,
+      hideOnSinglePage = false,
+      disabled = false,
       showSizeChanger = false,
       pageSizeOptions = [10, 20, 50, 100],
       showTotal,
       onShowSizeChange,
       showQuickJumper = false,
-      size = 'md',
+      size,
       onChange,
       className,
       style,
@@ -97,11 +122,14 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
     ref,
   ) => {
     const locale = useLocale();
+    const contextSize = useComponentSize();
+    const resolvedSize: 'sm' | 'md' =
+      size ?? (contextSize === 'sm' ? 'sm' : 'md');
 
     /* --- 受控/非受控 --- */
     const [internalCurrent, setInternalCurrent] = useState(defaultCurrent);
     const [internalPageSize, setInternalPageSize] = useState(
-      controlledPageSize ?? 10,
+      controlledPageSize ?? defaultPageSize,
     );
 
     const isControlled = controlledCurrent !== undefined;
@@ -110,42 +138,73 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
 
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+    /* --- 简洁模式输入值同步 --- */
+    const [simpleValue, setSimpleValue] = useState(String(currentPage));
+    useEffect(() => {
+      setSimpleValue(String(currentPage));
+    }, [currentPage]);
+
     /* --- 翻页逻辑 --- */
     const goToPage = useCallback(
       (page: number) => {
+        if (disabled) return;
         const safePage = Math.max(1, Math.min(page, totalPages));
         if (!isControlled) {
           setInternalCurrent(safePage);
         }
         onChange?.(safePage, pageSize);
       },
-      [isControlled, totalPages, onChange, pageSize],
+      [disabled, isControlled, totalPages, onChange, pageSize],
     );
 
     const handlePageSizeChange = useCallback(
       (newPageSize: number) => {
+        if (disabled) return;
         const prevPage = currentPage;
         if (controlledPageSize === undefined) {
           setInternalPageSize(newPageSize);
         }
-        // 切换 pageSize 后回到第一页
-        const newTotalPages = Math.max(1, Math.ceil(total / newPageSize));
         if (!isControlled) {
           setInternalCurrent(1);
         }
         onShowSizeChange?.(prevPage, newPageSize);
         onChange?.(1, newPageSize);
-        void newTotalPages;
       },
       [
+        disabled,
         controlledPageSize,
         isControlled,
         onChange,
         onShowSizeChange,
-        total,
         currentPage,
       ],
     );
+
+    /* --- Quick Jumper --- */
+    const [jumperValue, setJumperValue] = useState('');
+    const handleJumperSubmit = useCallback(() => {
+      if (disabled) return;
+      const page = parseInt(jumperValue, 10);
+      if (!isNaN(page) && page >= 1 && page <= totalPages) {
+        goToPage(page);
+      }
+      setJumperValue('');
+    }, [disabled, jumperValue, totalPages, goToPage]);
+
+    const handleSimpleSubmit = useCallback(() => {
+      if (disabled) return;
+      const page = parseInt(simpleValue, 10);
+      if (!isNaN(page) && page >= 1 && page <= totalPages) {
+        goToPage(page);
+      } else {
+        setSimpleValue(String(currentPage));
+      }
+    }, [disabled, simpleValue, totalPages, goToPage, currentPage]);
+
+    // 只有一页时隐藏
+    if (hideOnSinglePage && totalPages <= 1) {
+      return null;
+    }
 
     /* --- 总条数展示 --- */
     const range: [number, number] =
@@ -159,26 +218,18 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
     /* --- 页码数组 --- */
     const pages = generatePages(currentPage, totalPages);
 
-    /* --- Quick Jumper --- */
-    const [jumperValue, setJumperValue] = useState('');
-    const handleJumperSubmit = useCallback(() => {
-      const page = parseInt(jumperValue, 10);
-      if (!isNaN(page) && page >= 1 && page <= totalPages) {
-        goToPage(page);
-      }
-      setJumperValue('');
-    }, [jumperValue, totalPages, goToPage]);
-
     /* --- className --- */
     const wrapperCls = classNames(
       prefixCls('pagination'),
-      prefixCls(`pagination-${size}`),
+      prefixCls(`pagination-${resolvedSize}`),
+      simple && prefixCls('pagination-simple'),
+      disabled && prefixCls('pagination-disabled'),
       className,
     );
 
     /* --- 上一页/下一页箭头 --- */
-    const prevDisabled = currentPage <= 1;
-    const nextDisabled = currentPage >= totalPages;
+    const prevDisabled = disabled || currentPage <= 1;
+    const nextDisabled = disabled || currentPage >= totalPages;
 
     return (
       <div
@@ -210,41 +261,85 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
           <ChevronLeft size={14} />
         </button>
 
-        {/* 页码按钮 */}
-        <div className={prefixCls('pagination-pages')}>
-          {pages.map((page, index) => {
-            if (page === -1) {
+        {/* 简洁模式 vs 完整页码列表 */}
+        {simple ? (
+          <div className={prefixCls('pagination-simple-pager')}>
+            <input
+              type="text"
+              className={prefixCls('pagination-simple-input')}
+              value={simpleValue}
+              disabled={disabled}
+              onChange={(e) => setSimpleValue(e.target.value)}
+              onBlur={handleSimpleSubmit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSimpleSubmit();
+              }}
+              aria-label={locale.pagination.jumpToAriaLabel}
+            />
+            <span
+              className={prefixCls('pagination-simple-slash')}
+              aria-hidden="true"
+            >
+              /
+            </span>
+            <span className={prefixCls('pagination-simple-total')}>
+              {totalPages}
+            </span>
+          </div>
+        ) : (
+          <div className={prefixCls('pagination-pages')}>
+            {pages.map((page, index) => {
+              if (page === ELLIPSIS_PREV || page === ELLIPSIS_NEXT) {
+                const isPrevJump = page === ELLIPSIS_PREV;
+                const targetPage = isPrevJump
+                  ? Math.max(1, currentPage - 5)
+                  : Math.min(totalPages, currentPage + 5);
+                return (
+                  <button
+                    key={`ellipsis-${isPrevJump ? 'prev' : 'next'}-${index}`}
+                    type="button"
+                    disabled={disabled}
+                    className={classNames(
+                      prefixCls('pagination-ellipsis'),
+                      isPrevJump
+                        ? prefixCls('pagination-jump-prev')
+                        : prefixCls('pagination-jump-next'),
+                      disabled && prefixCls('pagination-ellipsis-disabled'),
+                    )}
+                    onClick={() => goToPage(targetPage)}
+                    aria-label={formatLocaleMessage(
+                      locale.pagination.pageAriaLabel,
+                      { page: targetPage },
+                    )}
+                  >
+                    ...
+                  </button>
+                );
+              }
+              const isActive = page === currentPage;
               return (
-                <span
-                  key={`ellipsis-${index}`}
-                  className={prefixCls('pagination-ellipsis')}
-                  aria-hidden="true"
+                <button
+                  key={page}
+                  type="button"
+                  disabled={disabled}
+                  className={classNames(
+                    prefixCls('pagination-btn'),
+                    isActive && prefixCls('pagination-btn-active'),
+                    disabled && prefixCls('pagination-btn-disabled'),
+                  )}
+                  onClick={() => !isActive && goToPage(page)}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={formatLocaleMessage(
+                    locale.pagination.pageAriaLabel,
+                    { page },
+                  )}
                 >
-                  ...
-                </span>
+                  {page}
+                </button>
               );
-            }
-            const isActive = page === currentPage;
-            return (
-              <button
-                key={page}
-                type="button"
-                className={classNames(
-                  prefixCls('pagination-btn'),
-                  isActive && prefixCls('pagination-btn-active'),
-                )}
-                onClick={() => !isActive && goToPage(page)}
-                aria-current={isActive ? 'page' : undefined}
-                aria-label={formatLocaleMessage(
-                  locale.pagination.pageAriaLabel,
-                  { page },
-                )}
-              >
-                {page}
-              </button>
-            );
-          })}
-        </div>
+            })}
+          </div>
+        )}
 
         {/* 下一页 */}
         <button
@@ -261,11 +356,12 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
           <ChevronRight size={14} />
         </button>
 
-        {/* 每页条数选择器（使用组件库自有的 Select，保证与整体视觉一致） */}
-        {showSizeChanger && (
+        {/* 每页条数选择器 */}
+        {!simple && showSizeChanger && (
           <Select
             className={prefixCls('pagination-size-changer')}
-            size={size}
+            size={resolvedSize}
+            disabled={disabled}
             value={pageSize}
             options={pageSizeOptions.map((option) => ({
               label: formatLocaleMessage(locale.pagination.itemsPerPage, {
@@ -279,7 +375,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
         )}
 
         {/* 快速跳转 */}
-        {showQuickJumper && (
+        {!simple && showQuickJumper && (
           <div className={prefixCls('pagination-jumper')}>
             <span className={prefixCls('pagination-jumper-text')}>
               {locale.pagination.jumpTo}
@@ -287,6 +383,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>(
             <input
               className={prefixCls('pagination-jumper-input')}
               value={jumperValue}
+              disabled={disabled}
               onChange={(e) => setJumperValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleJumperSubmit();

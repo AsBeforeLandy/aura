@@ -104,11 +104,13 @@
   /* Border */
   --aura-border: #e5e7eb;
   --aura-border-hover: #d1d5db;
+  --aura-border-dark: rgba(17, 24, 39, 0.14);
 
   /* Selection — 拖拽选区遮罩底色
    * 主色带透明度的派生色收在令牌层，而非在组件样式中用 color-mix 临时派生：
    * rgba 全浏览器可用，且换主题只需改这一处。 */
   --aura-selection-bg: rgba(124, 58, 237, 0.22);
+  --aura-primary-glow: rgba(124, 58, 237, 0.28);
 
   --aura-shadow-glow: 0 0 20px rgba(124, 58, 237, 0.3);
 
@@ -174,8 +176,10 @@
 
   --aura-border: rgba(139, 92, 246, 0.2);
   --aura-border-hover: rgba(139, 92, 246, 0.4);
+  --aura-border-dark: rgba(0, 0, 0, 0.45);
 
   --aura-selection-bg: rgba(196, 181, 253, 0.22);
+  --aura-primary-glow: rgba(139, 92, 246, 0.36);
 
   --aura-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
@@ -245,8 +249,10 @@
 
   --aura-border: #e2e8f0;
   --aura-border-hover: #cbd5e1;
+  --aura-border-dark: rgba(15, 23, 42, 0.14);
 
   --aura-selection-bg: rgba(37, 99, 235, 0.22);
+  --aura-primary-glow: rgba(37, 99, 235, 0.28);
 
   --aura-shadow-glow: 0 0 20px rgba(37, 99, 235, 0.3);
 
@@ -312,8 +318,10 @@
 
   --aura-border: rgba(96, 165, 250, 0.2);
   --aura-border-hover: rgba(96, 165, 250, 0.4);
+  --aura-border-dark: rgba(0, 0, 0, 0.45);
 
   --aura-selection-bg: rgba(147, 197, 253, 0.22);
+  --aura-primary-glow: rgba(96, 165, 250, 0.36);
 
   --aura-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
@@ -384,8 +392,10 @@
 
   --aura-border: #e7e5e4;
   --aura-border-hover: #d6d3d1;
+  --aura-border-dark: rgba(28, 25, 23, 0.14);
 
   --aura-selection-bg: rgba(234, 88, 12, 0.22);
+  --aura-primary-glow: rgba(234, 88, 12, 0.28);
 
   --aura-shadow-glow: 0 0 20px rgba(234, 88, 12, 0.3);
 
@@ -451,8 +461,10 @@
 
   --aura-border: rgba(251, 146, 60, 0.2);
   --aura-border-hover: rgba(251, 146, 60, 0.4);
+  --aura-border-dark: rgba(0, 0, 0, 0.45);
 
   --aura-selection-bg: rgba(253, 186, 116, 0.22);
+  --aura-primary-glow: rgba(251, 146, 60, 0.36);
 
   --aura-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
   --aura-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);

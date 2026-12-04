@@ -46,5 +46,6 @@ import { Result } from '@aura-react-comp/design';
 | subtitle | 副标题                 | `ReactNode`                                                              | -        |
 | icon     | 自定义图标             | `ReactNode`                                                              | -        |
 | extra    | 附加内容（如操作按钮） | `ReactNode`                                                              | -        |
+| children | 详情扩展区内容         | `ReactNode`                                                              | -        |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

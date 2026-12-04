@@ -45,6 +45,8 @@ import { Slider } from '@aura-react-comp/design';
 | defaultValue     | 默认值                                                   | `number \| [number, number]`                  | `0`     |
 | disabled         | 是否禁用                                                 | `boolean`                                     | `false` |
 | range            | 是否为双滑块区间模式                                     | `boolean`                                     | `false` |
+| vertical         | 是否为垂直方向滑块                                       | `boolean`                                     | `false` |
+| tooltip          | 数值提示气泡配置（支持 `{ formatter, open }`）           | `boolean \| SliderTooltipConfig`              | -       |
 | marks            | 刻度标记，key 为刻度值、value 为展示内容                 | `Record<number, ReactNode>`                   | -       |
 | className        | 自定义类名                                               | `string`                                      | -       |
 | style            | 自定义样式                                               | `CSSProperties`                               | -       |

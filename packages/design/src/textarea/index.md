@@ -34,14 +34,16 @@ import { Textarea } from '@aura-react-comp/design';
 
 ### TextareaProps
 
-| 属性      | 说明             | 类型                                              | 默认值      |
-| --------- | ---------------- | ------------------------------------------------- | ----------- |
-| variant   | 输入框变体       | `'default' \| 'filled' \| 'bordered'`             | `'default'` |
-| size      | 输入框尺寸       | `'sm' \| 'md' \| 'lg'`                            | `'md'`      |
-| autoSize  | 自适应高度       | `boolean \| { minRows: number; maxRows: number }` | `false`     |
-| showCount | 是否显示字数统计 | `boolean`                                         | `false`     |
-| maxLength | 最大字符长度     | `number`                                          | -           |
-| status    | 校验状态         | `'default' \| 'error' \| 'warning'`               | `'default'` |
-| disabled  | 是否禁用         | `boolean`                                         | `false`     |
+| 属性         | 说明                                                    | 类型                                                | 默认值      |
+| ------------ | ------------------------------------------------------- | --------------------------------------------------- | ----------- |
+| variant      | 输入框变体                                              | `'default' \| 'filled' \| 'bordered'`               | `'default'` |
+| size         | 输入框尺寸                                              | `'sm' \| 'md' \| 'lg'`                              | `'md'`      |
+| autoSize     | 自适应高度，支持单边或双边配置                          | `boolean \| { minRows?: number; maxRows?: number }` | `false`     |
+| showCount    | 是否显示字数统计；传对象可用 `formatter` 自定义渲染     | `boolean \| TextareaCountConfig`                    | `false`     |
+| allowClear   | 是否显示一键清除按钮                                    | `boolean`                                           | `false`     |
+| onPressEnter | 按下回车键的回调                                        | `(e: KeyboardEvent<HTMLTextAreaElement>) => void`   | -           |
+| maxLength    | 最大字符长度                                            | `number`                                            | -           |
+| status       | 校验状态（缺省时自动联动所在 `Form.Item` 校验状态）     | `'default' \| 'error' \| 'warning'`                 | `'default'` |
+| disabled     | 是否禁用（缺省时继承 `Form` / `ConfigProvider` 禁用态） | `boolean`                                           | `false`     |
 
 继承 `TextareaHTMLAttributes<HTMLTextAreaElement>`。

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import React from 'react';
+import { LocaleProvider, enUS } from '../locale';
 import { notification, _resetNotificationState } from './index';
 
 describe('Notification', () => {
@@ -333,6 +335,86 @@ describe('Notification', () => {
 
     await waitFor(() => {
       expect(document.querySelectorAll('.aura-notification').length).toBe(0);
+    });
+  });
+
+  // ===== role="status"、防重入关闭、config(maxCount/placement/duration)、pauseOnHover =====
+  it('应包含 role="status"，支持 config 与 pauseOnHover，且重复点击关闭不重入触发多次 onClose', async () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    notification.config({
+      maxCount: 2,
+      placement: 'topLeft',
+      duration: 1000,
+    });
+
+    act(() => {
+      notification.info({ content: '通知1' });
+      notification.info({ content: '通知2', onClose });
+      notification.info({ content: '通知3' });
+      vi.advanceTimersByTime(50);
+    });
+
+    expect(
+      document.querySelector('.aura-notification-container-topLeft'),
+    ).not.toBeNull();
+    const items = document.querySelectorAll('.aura-notification');
+    expect(items.length).toBe(2);
+    expect(items[0].getAttribute('role')).toBe('status');
+
+    // pauseOnHover 悬停暂停关闭
+    fireEvent.mouseEnter(items[0]);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(document.body.textContent).toContain('通知2');
+
+    // 连续点击关闭按钮两次仅触发一次 onClose（防重入）
+    const closeBtn = items[0].querySelector(
+      '.aura-notification-close',
+    ) as HTMLElement;
+    expect(closeBtn.getAttribute('aria-label')).toBe('关闭通知');
+    fireEvent.click(closeBtn);
+    fireEvent.click(closeBtn);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // ===== notification.useNotification() 消费 LocaleProvider =====
+  it('notification.useNotification 应消费 LocaleProvider 渲染国际化关闭按钮', async () => {
+    function Demo() {
+      const [api, contextHolder] = notification.useNotification();
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              api.success({
+                title: 'Done',
+                content: 'Saved successfully',
+                duration: 0,
+              })
+            }
+          >
+            Notify Hook
+          </button>
+          {contextHolder}
+        </>
+      );
+    }
+
+    const { getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Demo />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(getByText('Notify Hook'));
+    await waitFor(() => {
+      const closeBtn = document.querySelector('.aura-notification-close');
+      expect(closeBtn?.getAttribute('aria-label')).toBe('Close notification');
     });
   });
 });

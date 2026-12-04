@@ -194,6 +194,36 @@
       resize: none;
     }
   }
+
+  // ===== 清除按钮 =====
+  &-allow-clear {
+    .aura-textarea-element {
+      padding-right: var(--aura-spacing-6);
+    }
+  }
+
+  &-clear {
+    position: absolute;
+    top: var(--aura-spacing-2);
+    right: var(--aura-spacing-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: var(--aura-font-size-md);
+    line-height: 1;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    border-radius: var(--aura-radius-full);
+    transition: all var(--aura-duration-fast) var(--aura-easing);
+    user-select: none;
+
+    &:hover {
+      color: var(--aura-text-secondary);
+      background: var(--aura-bg-tertiary);
+    }
+  }
 }
 
 // ===== 暗色模式 =====

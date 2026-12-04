@@ -119,6 +119,83 @@
   }
 }
 
+// ===== 数值提示气泡 =====
+.aura-slider-tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--aura-spacing-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-gray-900);
+  color: var(--aura-text-inverse);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--aura-shadow-sm);
+  z-index: 2;
+}
+
+// ===== 垂直方向滑块 =====
+.aura-slider-vertical {
+  display: inline-flex;
+  align-items: stretch;
+  width: auto;
+  height: 100%;
+  min-height: 160px;
+  padding: 0 var(--aura-spacing-3);
+
+  .aura-slider-track {
+    width: 6px;
+    height: 100%;
+    transition: width var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      width: 8px;
+      height: 100%;
+    }
+  }
+
+  .aura-slider-track-selected {
+    top: auto;
+    left: 0;
+    width: 100%;
+    transition:
+      bottom var(--aura-duration-fast) var(--aura-easing),
+      height var(--aura-duration-fast) var(--aura-easing);
+  }
+
+  .aura-slider-handle {
+    top: auto;
+    left: 50%;
+    transform: translate(-50%, 50%);
+
+    &.aura-slider-handle-active {
+      transform: translate(-50%, 50%) scale(1.1);
+    }
+  }
+
+  .aura-slider-tooltip {
+    bottom: auto;
+    left: calc(100% + var(--aura-spacing-2));
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .aura-slider-marks {
+    width: auto;
+    height: 100%;
+    margin-top: 0;
+    margin-left: var(--aura-spacing-3);
+  }
+
+  .aura-slider-mark {
+    left: 0;
+    transform: translateY(50%);
+  }
+}
+
 // ===== 暗色模式 =====
 [data-theme='dark'] {
   .aura-slider-track {

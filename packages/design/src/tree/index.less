@@ -1,0 +1,197 @@
+/* ===== Tree 树形控件样式 ===== */
+
+.aura-tree {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-md);
+  line-height: 1.5;
+  color: var(--aura-text);
+  background: var(--aura-bg);
+
+  &-empty {
+    padding: var(--aura-spacing-4);
+    text-align: center;
+    font-size: var(--aura-font-size-sm);
+    color: var(--aura-text-tertiary);
+  }
+
+  &-node {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 2px var(--aura-spacing-1);
+    border-radius: var(--aura-radius-sm);
+    outline: none;
+    transition: background var(--aura-duration-fast) var(--aura-easing);
+
+    &:focus-visible {
+      box-shadow: 0 0 0 2px var(--aura-primary-200);
+    }
+
+    &-disabled {
+      color: var(--aura-text-tertiary);
+      opacity: 0.6;
+    }
+
+    &-filtered {
+      .aura-tree-title {
+        color: var(--aura-primary-700);
+        font-weight: 600;
+      }
+    }
+  }
+
+  &-indent {
+    display: inline-flex;
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+
+  &-indent-unit {
+    position: relative;
+    display: inline-block;
+    width: 22px;
+    flex-shrink: 0;
+  }
+
+  &-switcher {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    color: var(--aura-text-secondary);
+    cursor: pointer;
+    border-radius: var(--aura-radius-sm);
+    user-select: none;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-text);
+    }
+
+    &-noop {
+      cursor: default;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  &-switcher-icon {
+    transition: transform var(--aura-duration-fast) var(--aura-easing);
+  }
+
+  &-switcher-open &-switcher-icon {
+    transform: rotate(90deg);
+  }
+
+  &-checkbox-wrapper {
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--aura-spacing-1);
+    flex-shrink: 0;
+  }
+
+  &-node-content {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    min-height: 26px;
+    padding: 2px var(--aura-spacing-2);
+    border-radius: var(--aura-radius-sm);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-secondary);
+    }
+
+    &-selected {
+      background: var(--aura-primary-100);
+      color: var(--aura-primary-700);
+      font-weight: 500;
+
+      &:hover {
+        background: var(--aura-primary-100);
+      }
+    }
+
+    &-unselectable {
+      cursor: default;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--aura-text-secondary);
+    flex-shrink: 0;
+  }
+
+  &-node-content-selected &-icon {
+    color: var(--aura-primary-700);
+  }
+
+  &-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 整行占满模式 */
+  &-block-node &-node-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* 连接线模式 */
+  &-show-line {
+    .aura-tree-indent-unit-line::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 10px;
+      border-inline-start: 1px solid var(--aura-border);
+    }
+
+    .aura-tree-indent-unit-end::before {
+      bottom: 50%;
+    }
+
+    .aura-tree-indent-unit-end::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      width: 10px;
+      border-top: 1px solid var(--aura-border);
+    }
+  }
+
+  /* 整体禁用态 */
+  &-disabled {
+    .aura-tree-node-content {
+      cursor: not-allowed;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+}

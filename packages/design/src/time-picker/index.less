@@ -1,0 +1,325 @@
+/* ===== TimePicker 时间选择器样式 ===== */
+
+.aura-time-picker {
+  position: relative;
+  display: inline-block;
+  width: 176px;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+
+  &-input-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    transition:
+      border-color var(--aura-duration-normal) var(--aura-easing),
+      box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+    &:hover {
+      border-color: var(--aura-primary-400);
+    }
+
+    &:focus-within {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-open {
+    .aura-time-picker-input-wrap {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+    padding: 0 var(--aura-spacing-2) 0 var(--aura-spacing-3);
+
+    &::placeholder {
+      color: var(--aura-text-tertiary);
+    }
+  }
+
+  &-suffix {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    padding-right: var(--aura-spacing-2);
+    flex-shrink: 0;
+    color: var(--aura-text-secondary);
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--aura-text-secondary);
+  }
+
+  &-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-full);
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    font-size: var(--aura-font-size-sm);
+
+    .aura-time-picker-input-wrap {
+      height: 28px;
+      border-radius: var(--aura-radius-sm);
+    }
+
+    .aura-time-picker-input {
+      padding: 0 var(--aura-spacing-2);
+    }
+  }
+
+  &-md {
+    font-size: var(--aura-font-size-md);
+
+    .aura-time-picker-input-wrap {
+      height: 36px;
+    }
+  }
+
+  &-lg {
+    font-size: var(--aura-font-size-lg);
+
+    .aura-time-picker-input-wrap {
+      height: 44px;
+      border-radius: var(--aura-radius-lg);
+    }
+
+    .aura-time-picker-input {
+      padding: 0 var(--aura-spacing-2) 0 var(--aura-spacing-4);
+    }
+  }
+
+  // ===== 校验状态 =====
+  &-error {
+    .aura-time-picker-input-wrap {
+      border-color: var(--aura-error);
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-error);
+        box-shadow: 0 0 0 2px var(--aura-error-light);
+      }
+    }
+  }
+
+  &-warning {
+    .aura-time-picker-input-wrap {
+      border-color: var(--aura-warning);
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-warning);
+        box-shadow: 0 0 0 2px var(--aura-warning-light);
+      }
+    }
+  }
+
+  // ===== 禁用 =====
+  &-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    .aura-time-picker-input-wrap {
+      background: var(--aura-bg-secondary);
+      cursor: not-allowed;
+
+      &:hover,
+      &:focus-within {
+        border-color: var(--aura-border);
+        box-shadow: none;
+      }
+    }
+
+    .aura-time-picker-input {
+      cursor: not-allowed;
+    }
+  }
+}
+
+// ===== Portal 弹出面板 =====
+.aura-time-picker-panel {
+  z-index: 1050;
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  box-shadow: var(--aura-shadow-lg);
+  color: var(--aura-text);
+  overflow: hidden;
+  min-width: 168px;
+}
+
+.aura-time-picker-columns {
+  display: flex;
+  align-items: stretch;
+}
+
+.aura-time-picker-column {
+  display: flex;
+  flex-direction: column;
+  width: 60px;
+  border-right: 1px solid var(--aura-border);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.aura-time-picker-column-header {
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  color: var(--aura-text-secondary);
+  text-align: center;
+  border-bottom: 1px solid var(--aura-border);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-time-picker-column-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 204px;
+  padding: var(--aura-spacing-1);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.aura-time-picker-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 28px;
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text);
+  font-family: inherit;
+  font-size: var(--aura-font-size-sm);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    background: var(--aura-bg-tertiary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: -2px;
+  }
+
+  &-selected {
+    background: var(--aura-primary-100);
+    color: var(--aura-primary-700);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: var(--aura-primary-200);
+    }
+  }
+
+  &-disabled {
+    color: var(--aura-text-tertiary);
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.aura-time-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-top: 1px solid var(--aura-border);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-time-picker-now-btn {
+  border: none;
+  background: transparent;
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  border-radius: var(--aura-radius-sm);
+  color: var(--aura-primary-700);
+  font-family: inherit;
+  font-size: var(--aura-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    background: var(--aura-primary-50);
+  }
+
+  &:disabled {
+    color: var(--aura-text-tertiary);
+    cursor: not-allowed;
+  }
+}
+
+.aura-time-picker-ok-btn {
+  border: none;
+  background: var(--aura-primary-700);
+  color: var(--aura-text-inverse);
+  padding: var(--aura-spacing-1) var(--aura-spacing-3);
+  border-radius: var(--aura-radius-sm);
+  font-family: inherit;
+  font-size: var(--aura-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    background: var(--aura-primary-600);
+  }
+}

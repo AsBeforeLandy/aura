@@ -143,6 +143,38 @@
     }
   }
 
+  // ===== 变体 =====
+  &-filled {
+    border-color: transparent;
+    background: var(--aura-bg-tertiary);
+    border-bottom: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-sm) var(--aura-radius-sm) 0 0;
+
+    &:hover {
+      background: var(--aura-bg-secondary);
+      border-bottom-color: var(--aura-primary-400);
+    }
+
+    &:focus-within {
+      background: var(--aura-bg-secondary);
+      border-bottom-color: var(--aura-primary-500);
+      box-shadow: none;
+    }
+  }
+
+  &-bordered {
+    border: 2px solid var(--aura-border);
+
+    &:hover {
+      border-color: var(--aura-primary-400);
+    }
+
+    &:focus-within {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 2px var(--aura-primary-100);
+    }
+  }
+
   // ===== 校验状态 =====
   &-error {
     border-color: var(--aura-error);
@@ -154,6 +186,12 @@
     &:focus-within {
       border-color: var(--aura-error);
       box-shadow: 0 0 0 2px var(--aura-error-light);
+    }
+
+    &.aura-input-number-filled {
+      border-color: transparent;
+      border-bottom-color: var(--aura-error);
+      box-shadow: none;
     }
   }
 
@@ -167,6 +205,12 @@
     &:focus-within {
       border-color: var(--aura-warning);
       box-shadow: 0 0 0 2px var(--aura-warning-light);
+    }
+
+    &.aura-input-number-filled {
+      border-color: transparent;
+      border-bottom-color: var(--aura-warning);
+      box-shadow: none;
     }
   }
 
@@ -184,6 +228,72 @@
     &:focus-within {
       border-color: var(--aura-border);
       box-shadow: none;
+    }
+  }
+}
+
+/* ===== 前后置 addon 包裹层 ===== */
+.aura-input-number-group-wrapper {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+
+  .aura-input-number {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &-sm .aura-input-number-addon {
+    padding: 0 var(--aura-spacing-2);
+    font-size: var(--aura-font-size-sm);
+    border-radius: var(--aura-radius-sm);
+  }
+
+  &-lg .aura-input-number-addon {
+    padding: 0 var(--aura-spacing-4);
+    font-size: var(--aura-font-size-lg);
+    border-radius: var(--aura-radius-lg);
+  }
+
+  .aura-input-number-addon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 var(--aura-spacing-3);
+    background: var(--aura-bg-secondary);
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    color: var(--aura-text-secondary);
+    font-size: var(--aura-font-size-md);
+    white-space: nowrap;
+
+    &:first-child {
+      border-right: none;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    &:last-child {
+      border-left: none;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+
+  &.aura-input-number-group-has-before .aura-input-number {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  &.aura-input-number-group-has-after .aura-input-number {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  &-disabled {
+    .aura-input-number-addon {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 }

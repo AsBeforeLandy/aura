@@ -37,23 +37,28 @@ import { Collapse } from '@aura-react-comp/design';
 
 ### CollapseProps
 
-| 属性               | 说明                                                  | 类型                       | 默认值  |
-| ------------------ | ----------------------------------------------------- | -------------------------- | ------- |
-| accordion          | 是否手风琴模式                                        | `boolean`                  | `false` |
-| defaultActiveKey   | 默认展开的面板 key                                    | `string \| string[]`       | `[]`    |
-| activeKey          | 当前展开的面板 key（受控）                            | `string \| string[]`       | -       |
-| expandIconPosition | 展开图标位置                                          | `'start' \| 'end'`         | `'end'` |
-| ghost              | 是否为极简样式（去边框与背景，适合嵌在卡片 / 弹窗内） | `boolean`                  | `false` |
-| onChange           | 展开变化回调                                          | `(keys: string[]) => void` | -       |
+| 属性                 | 说明                                                  | 类型                               | 默认值     |
+| -------------------- | ----------------------------------------------------- | ---------------------------------- | ---------- |
+| accordion            | 是否手风琴模式                                        | `boolean`                          | `false`    |
+| defaultActiveKey     | 默认展开的面板 key                                    | `string \| string[]`               | `[]`       |
+| activeKey            | 当前展开的面板 key（受控）                            | `string \| string[]`               | -          |
+| items                | 数据驱动模式的面板配置列表                            | `CollapseItemType[]`               | -          |
+| collapsible          | 触发折叠的区域类型                                    | `'header' \| 'icon' \| 'disabled'` | `'header'` |
+| destroyInactivePanel | 折叠后是否销毁面板内容                                | `boolean`                          | `false`    |
+| expandIconPosition   | 展开图标位置                                          | `'start' \| 'end'`                 | `'end'`    |
+| ghost                | 是否为极简样式（去边框与背景，适合嵌在卡片 / 弹窗内） | `boolean`                          | `false`    |
+| onChange             | 展开变化回调                                          | `(keys: string[]) => void`         | -          |
 
-继承 `HTMLAttributes<HTMLDivElement>`。
+继承 `Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>`。
 
 ### CollapseItemProps
 
-| 属性     | 说明         | 类型        | 默认值  |
-| -------- | ------------ | ----------- | ------- |
-| itemKey  | 面板唯一标识 | `string`    | -       |
-| title    | 面板标题     | `ReactNode` | -       |
-| disabled | 是否禁用     | `boolean`   | `false` |
+| 属性        | 说明               | 类型                               | 默认值     |
+| ----------- | ------------------ | ---------------------------------- | ---------- |
+| itemKey     | 面板唯一标识       | `string`                           | -          |
+| title       | 面板标题           | `ReactNode`                        | -          |
+| extra       | 标题栏右侧扩展内容 | `ReactNode`                        | -          |
+| disabled    | 是否禁用           | `boolean`                          | `false`    |
+| collapsible | 触发折叠区域类型   | `'header' \| 'icon' \| 'disabled'` | `'header'` |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

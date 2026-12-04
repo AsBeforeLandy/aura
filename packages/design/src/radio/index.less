@@ -125,6 +125,83 @@
   }
 }
 
+/* ===== Radio.Button ===== */
+.aura-radio-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--aura-spacing-3);
+  height: 36px;
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-border);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color var(--aura-duration-fast) var(--aura-easing),
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+
+  &-input {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  &-sm {
+    height: 28px;
+    padding: 0 var(--aura-spacing-2);
+    font-size: var(--aura-font-size-sm);
+  }
+
+  &-md {
+    height: 36px;
+    padding: 0 var(--aura-spacing-3);
+    font-size: var(--aura-font-size-md);
+  }
+
+  &-lg {
+    height: 44px;
+    padding: 0 var(--aura-spacing-4);
+    font-size: var(--aura-font-size-lg);
+  }
+
+  &:hover:not(.aura-radio-button-disabled) {
+    color: var(--aura-primary-700);
+  }
+
+  &:has(.aura-radio-button-input:focus-visible) {
+    z-index: 2;
+    box-shadow: 0 0 0 2px var(--aura-primary-200);
+  }
+
+  &&-checked.aura-radio-button-outline {
+    z-index: 1;
+    color: var(--aura-primary-700);
+    background: var(--aura-primary-50);
+    border-color: var(--aura-primary-700);
+  }
+
+  &&-checked.aura-radio-button-solid {
+    z-index: 1;
+    color: var(--aura-text-inverse);
+    background: var(--aura-primary-700);
+    border-color: var(--aura-primary-700);
+  }
+
+  &&-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    color: var(--aura-text-tertiary);
+    background: var(--aura-bg-secondary);
+  }
+}
+
 /* ===== Radio.Group ===== */
 .aura-radio-group {
   display: flex;
@@ -136,6 +213,47 @@
   }
   &&-vertical {
     flex-direction: column;
+  }
+
+  &:has(.aura-radio-button),
+  &&-button {
+    gap: 0;
+
+    .aura-radio-button {
+      border-radius: 0;
+
+      &:first-child {
+        border-top-left-radius: var(--aura-radius-md);
+        border-bottom-left-radius: var(--aura-radius-md);
+      }
+
+      &:last-child {
+        border-top-right-radius: var(--aura-radius-md);
+        border-bottom-right-radius: var(--aura-radius-md);
+      }
+
+      & + .aura-radio-button {
+        margin-left: -1px;
+      }
+    }
+  }
+
+  &&-vertical:has(.aura-radio-button),
+  &&-vertical.aura-radio-group-button {
+    .aura-radio-button {
+      &:first-child {
+        border-radius: var(--aura-radius-md) var(--aura-radius-md) 0 0;
+      }
+
+      &:last-child {
+        border-radius: 0 0 var(--aura-radius-md) var(--aura-radius-md);
+      }
+
+      & + .aura-radio-button {
+        margin-left: 0;
+        margin-top: -1px;
+      }
+    }
   }
 }
 

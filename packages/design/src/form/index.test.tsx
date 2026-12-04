@@ -7,7 +7,9 @@ import {
   act,
 } from '@testing-library/react';
 import React from 'react';
-import { Form } from './index';
+import { Form, type FormInstance } from './index';
+import { useFormItemStatus } from './statusContext';
+import { Input } from '../input';
 
 const FormComponent = Form as unknown as React.FC<any> & { Item: any };
 
@@ -1247,5 +1249,215 @@ describe('Form 三期', () => {
       );
     });
     void container;
+  });
+});
+
+describe('Form 核心修复与状态上下文联动', () => {
+  it('validateTrigger="onBlur" 时输入应持续同步值，且仅在 blur 时触发校验', async () => {
+    const holder: { current: FormInstance | null } = { current: null };
+    const Demo: React.FC = () => {
+      const [form] = Form.useForm();
+      holder.current = form;
+      return (
+        <Form form={form}>
+          <Form.Item
+            name="email"
+            label="邮箱"
+            validateTrigger="onBlur"
+            rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+          >
+            <input data-testid="blur-email" />
+          </Form.Item>
+        </Form>
+      );
+    };
+    const { container } = render(<Demo />);
+    const input = screen.getByTestId('blur-email') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { value: 'invalid' } });
+    // 值已同步进 store，但未 blur 前不报校验错误
+    expect(holder.current?.getFieldValue('email')).toBe('invalid');
+    expect(input.value).toBe('invalid');
+    expect(container.textContent).not.toContain('邮箱格式不正确');
+
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(container.textContent).toContain('邮箱格式不正确');
+    });
+
+    fireEvent.change(input, { target: { value: 'a@b.com' } });
+    expect(holder.current?.getFieldValue('email')).toBe('a@b.com');
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(container.textContent).not.toContain('邮箱格式不正确');
+    });
+  });
+
+  it('Form.Item 应提供 FormItemStatusContext 使嵌套控件自动联动红/黄框', async () => {
+    const NestedControl: React.FC = () => {
+      const { status, isFormItemInput, hasFeedback } = useFormItemStatus();
+      return (
+        <div
+          data-testid="status-probe"
+          data-status={status}
+          data-in-item={String(isFormItemInput)}
+          data-feedback={String(hasFeedback)}
+        >
+          <Input placeholder="嵌套输入框" />
+        </div>
+      );
+    };
+
+    const { container } = render(
+      <Form>
+        <Form.Item
+          name="nested"
+          hasFeedback
+          rules={[{ required: true, message: '必填项' }]}
+        >
+          <NestedControl />
+        </Form.Item>
+        <Form.Item validateStatus="warning">
+          <Input placeholder="警告输入框" />
+        </Form.Item>
+        <button type="submit">提交</button>
+      </Form>,
+    );
+
+    const warnInputWrap = container.querySelectorAll('.aura-input')[1];
+    expect(warnInputWrap.classList.contains('aura-input-warning')).toBe(true);
+
+    fireEvent.click(screen.getByText('提交'));
+    await waitFor(() => {
+      const probe = screen.getByTestId('status-probe');
+      expect(probe.getAttribute('data-status')).toBe('error');
+      expect(probe.getAttribute('data-in-item')).toBe('true');
+      expect(probe.getAttribute('data-feedback')).toBe('true');
+      const errInputWrap = container.querySelectorAll('.aura-input')[0];
+      expect(errInputWrap.classList.contains('aura-input-error')).toBe(true);
+      expect(
+        errInputWrap.querySelector('input')?.getAttribute('aria-invalid'),
+      ).toBe('true');
+    });
+  });
+
+  it('非字符串控件在 store 值为 undefined 时不应被注入空字符串', () => {
+    const receivedValues: unknown[] = [];
+    const CustomMultiSelect: React.FC<{ value?: string[] }> = ({ value }) => {
+      receivedValues.push(value);
+      return (
+        <div data-testid="multi">
+          {Array.isArray(value) ? value.length : 'empty'}
+        </div>
+      );
+    };
+    CustomMultiSelect.displayName = 'Select';
+
+    render(
+      <Form>
+        <Form.Item name="tags">
+          <CustomMultiSelect />
+        </Form.Item>
+      </Form>,
+    );
+    expect(receivedValues[0]).toBeUndefined();
+    expect(screen.getByTestId('multi').textContent).toBe('empty');
+  });
+
+  it('Form.List 在外部调用 setFieldsValue / resetFields 变更数组长度时 keys 应同步', () => {
+    const holder: { current: FormInstance | null } = { current: null };
+    const Demo: React.FC = () => {
+      const [form] = Form.useForm();
+      holder.current = form;
+      return (
+        <Form form={form} initialValues={{ items: [{ text: 'init-1' }] }}>
+          <Form.List name="items">
+            {(fields) => (
+              <div data-testid="list-wrap">
+                {fields.map((field) => (
+                  <Form.Item key={field.key} name={`items.${field.name}.text`}>
+                    <input />
+                  </Form.Item>
+                ))}
+              </div>
+            )}
+          </Form.List>
+        </Form>
+      );
+    };
+
+    const { container } = render(<Demo />);
+    expect(container.querySelectorAll('input').length).toBe(1);
+
+    act(() => {
+      holder.current?.setFieldsValue({
+        items: [{ text: 'a' }, { text: 'b' }, { text: 'c' }],
+      });
+    });
+    const afterSet = container.querySelectorAll('input');
+    expect(afterSet.length).toBe(3);
+    expect(afterSet[2].value).toBe('c');
+
+    act(() => {
+      holder.current?.resetFields();
+    });
+    const afterReset = container.querySelectorAll('input');
+    expect(afterReset.length).toBe(1);
+    expect(afterReset[0].value).toBe('init-1');
+  });
+
+  it('scrollToField 与 scrollToFirstError 应优先限定在当前表单内查找', async () => {
+    const holder: { current: FormInstance | null } = { current: null };
+    const Demo: React.FC = () => {
+      const [form2] = Form.useForm();
+      holder.current = form2;
+      return (
+        <div>
+          <Form name="first">
+            <Form.Item name="shared" validateStatus="error">
+              <input data-testid="f1-input" />
+            </Form.Item>
+          </Form>
+          <Form form={form2} name="second" scrollToFirstError>
+            <Form.Item
+              name="shared"
+              rules={[{ required: true, message: '表单二必填' }]}
+            >
+              <input data-testid="f2-input" />
+            </Form.Item>
+            <button type="submit">提交表单二</button>
+          </Form>
+        </div>
+      );
+    };
+
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb) => {
+        cb(0);
+        return 1;
+      });
+
+    const { container } = render(<Demo />);
+    const items = container.querySelectorAll<HTMLElement>(
+      '.aura-form-item[data-field-name="shared"]',
+    );
+    const scroll1 = vi.fn();
+    const scroll2 = vi.fn();
+    items[0].scrollIntoView = scroll1;
+    items[1].scrollIntoView = scroll2;
+
+    holder.current?.scrollToField('shared');
+    expect(scroll1).not.toHaveBeenCalled();
+    expect(scroll2).toHaveBeenCalledTimes(1);
+
+    scroll2.mockClear();
+    fireEvent.click(screen.getByText('提交表单二'));
+    await waitFor(() => {
+      expect(scroll2).toHaveBeenCalledTimes(1);
+    });
+    expect(scroll1).not.toHaveBeenCalled();
+
+    rafSpy.mockRestore();
   });
 });

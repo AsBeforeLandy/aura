@@ -11,6 +11,10 @@ import React, {
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { FormDisabledContext } from './disabledContext';
+import {
+  FormItemStatusContext,
+  type FormItemStatusContextValue,
+} from './statusContext';
 import { FormStore, type FormError, type Values } from './formStore';
 import type { RuleType } from './rules';
 import { useLocale } from '../locale';
@@ -58,6 +62,8 @@ export interface FormInstance {
 
 /** FormInstance → store 注册表 */
 const instanceStore = new WeakMap<FormInstance, FormStore>();
+/** FormInstance → 对应 <form> DOM 元素注册表（用于将滚动查找限定在当前表单内） */
+const instanceFormElement = new WeakMap<FormInstance, HTMLFormElement | null>();
 
 const noopSubscribe = () => () => {};
 
@@ -99,7 +105,8 @@ function createFormInstance(storeArg?: FormStore): FormInstance {
   instance.isFieldTouched = (name) => boundStore(instance).isFieldTouched(name);
   instance.isFieldsTouched = (names) =>
     boundStore(instance).isFieldsTouched(names);
-  instance.scrollToField = (name) => scrollToFormItem(name);
+  instance.scrollToField = (name) =>
+    scrollToFormItem(name, instanceFormElement.get(instance));
   return instance;
 }
 
@@ -114,13 +121,21 @@ function boundStore(instance: FormInstance): FormStore {
   return store;
 }
 
-function scrollToFormItem(name: string) {
+function escapeFieldSelector(name: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+    return CSS.escape(name);
+  }
+  return name.replace(/["\\]/g, '\\$&');
+}
+
+function scrollToFormItem(name: string, formEl?: HTMLFormElement | null) {
   requestAnimationFrame(() => {
-    const items = document.querySelectorAll<HTMLElement>(
-      `.${prefixCls('form-item')}[data-field-name="${name}"]`,
-    );
+    const selector = `.${prefixCls('form-item')}[data-field-name="${escapeFieldSelector(name)}"]`;
+    const target =
+      formEl?.querySelector<HTMLElement>(selector) ??
+      document.querySelector<HTMLElement>(selector);
     // jsdom 等测试环境没有 scrollIntoView
-    items[0]?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   });
 }
 
@@ -229,6 +244,8 @@ export interface FormItemProps {
   extra?: React.ReactNode;
   /** 手动指定校验状态，优先级高于自动推导 */
   validateStatus?: 'success' | 'warning' | 'error' | 'validating';
+  /** 是否展示校验状态反馈标识 */
+  hasFeedback?: boolean;
   /** message 占位符变量（message 里 {{key}} 会被替换；label 自动注入） */
   messageVariables?: Record<string, string>;
   /** 标签栅格（horizontal 模式，共 24 栏），覆盖 Form 级别 */
@@ -287,6 +304,7 @@ const FormItem: React.FC<FormItemProps> = ({
   help,
   extra,
   validateStatus,
+  hasFeedback = false,
   messageVariables,
   labelCol: itemLabelCol,
   wrapperCol: itemWrapperCol,
@@ -492,6 +510,15 @@ const FormItem: React.FC<FormItemProps> = ({
           ? 'warning'
           : undefined);
 
+  const statusContextValue = useMemo<FormItemStatusContextValue>(
+    () => ({
+      status: status ?? '',
+      hasFeedback,
+      isFormItemInput: true,
+    }),
+    [status, hasFeedback],
+  );
+
   const effectiveLayout = itemLayout ?? ctx?.layout ?? 'vertical';
 
   const itemCls = classNames(
@@ -544,6 +571,20 @@ const FormItem: React.FC<FormItemProps> = ({
           childType === 'input' &&
           childProps.type === 'checkbox');
 
+      const isTextControl =
+        (typeof childType === 'string' &&
+          ((childType === 'input' &&
+            childProps.type !== 'checkbox' &&
+            childProps.type !== 'radio') ||
+            childType === 'textarea' ||
+            childType === 'select')) ||
+        displayName === 'Input' ||
+        displayName === 'Input.Password' ||
+        displayName === 'Input.Search' ||
+        displayName === 'Textarea' ||
+        displayName === 'AutoComplete' ||
+        displayName === 'Mentions';
+
       const propName =
         valuePropName ?? (isSwitchOrCheckbox ? 'checked' : 'value');
 
@@ -560,24 +601,29 @@ const FormItem: React.FC<FormItemProps> = ({
         });
       }
 
-      const value = store.getValue(name) ?? (isSwitchOrCheckbox ? false : '');
+      const rawStoreValue = store.getValue(name);
+      // 仅对布尔开关回退 false、对文本输入控件回退 ''，避免破坏 Select multiple / Slider / Rate / InputNumber / Upload 等非字符串控件
+      const value =
+        rawStoreValue !== undefined
+          ? rawStoreValue
+          : isSwitchOrCheckbox || propName === 'checked'
+            ? false
+            : isTextControl
+              ? ''
+              : undefined;
 
-      const injectOnChange = triggers.includes('onchange');
       const injectOnBlur = triggers.includes('onblur');
 
       return React.cloneElement(child, {
         ...idProps,
         [propName]: value,
-        ...(injectOnChange
-          ? {
-              onChange: (...args: unknown[]) => {
-                void handleValueChange(extractValue(args));
-                const childOnChange = childProps.onChange as
-                  ((...ev: unknown[]) => void) | undefined;
-                childOnChange?.(...args);
-              },
-            }
-          : {}),
+        // 始终注入 onChange 同步值；是否触发校验由 handleValueChange 按 triggers 决定
+        onChange: (...args: unknown[]) => {
+          void handleValueChange(extractValue(args));
+          const childOnChange = childProps.onChange as
+            ((...ev: unknown[]) => void) | undefined;
+          childOnChange?.(...args);
+        },
         ...(injectOnBlur
           ? {
               onBlur: (...args: unknown[]) => {
@@ -632,7 +678,12 @@ const FormItem: React.FC<FormItemProps> = ({
   if (!name) {
     const content =
       typeof children === 'function' ? shouldUpdateRender() : renderChildren();
-    if (noStyle) return <>{content}</>;
+    const wrappedContent = (
+      <FormItemStatusContext.Provider value={statusContextValue}>
+        {content}
+      </FormItemStatusContext.Provider>
+    );
+    if (noStyle) return wrappedContent;
     return (
       <ItemReportContext.Provider value={reportValue}>
         <div className={itemCls} style={style}>
@@ -660,7 +711,7 @@ const FormItem: React.FC<FormItemProps> = ({
             </label>
           )}
           <div className={prefixCls('form-item-control')}>
-            <div className={prefixCls('form-item-input')}>{content}</div>
+            <div className={prefixCls('form-item-input')}>{wrappedContent}</div>
             {showErrors || allWarnings.length > 0 ? (
               <div className={prefixCls('form-item-errors')} role="alert">
                 {fieldErrors.map((error, index) => (
@@ -687,9 +738,13 @@ const FormItem: React.FC<FormItemProps> = ({
     );
   }
 
-  // noStyle 模式：只注入 value/onChange/disabled，不渲染外层结构和标签
+  // noStyle 模式：只注入 value/onChange/disabled 与校验状态上下文，不渲染外层结构和标签
   if (noStyle) {
-    return <>{renderChildren()}</>;
+    return (
+      <FormItemStatusContext.Provider value={statusContextValue}>
+        {renderChildren()}
+      </FormItemStatusContext.Provider>
+    );
   }
 
   // 星号语义：requiredMark=false 不显示；'optional' 时非必填项标注「可选」
@@ -734,7 +789,11 @@ const FormItem: React.FC<FormItemProps> = ({
           </label>
         )}
         <div className={prefixCls('form-item-control')} style={controlStyle}>
-          <div className={prefixCls('form-item-input')}>{renderChildren()}</div>
+          <div className={prefixCls('form-item-input')}>
+            <FormItemStatusContext.Provider value={statusContextValue}>
+              {renderChildren()}
+            </FormItemStatusContext.Provider>
+          </div>
           {showHelp !== null ? (
             <div className={prefixCls('form-item-help')}>{showHelp}</div>
           ) : showErrors || allWarnings.length > 0 ? (
@@ -792,19 +851,42 @@ const FormList: React.FC<FormListProps> = ({
 }) => {
   const ctx = useFormContext();
   const store = ctx?.store;
-  // keys 与 values 数组同长度：同步惰性初始化（Form 已在 render 阶段
-  // 播种 initialValues，此处一定读得到）
-  const [keys, setKeys] = useState<number[]>(() => {
+  // 订阅 store 变化，确保外部 setFieldsValue / resetFields 改动数组长度时及时同步
+  const snapshot = useSyncExternalStore(
+    store?.subscribe ?? noopSubscribe,
+    store?.getSnapshot ?? (() => 0),
+    () => 0,
+  );
+  void snapshot;
+
+  const [, forceUpdate] = useState(0);
+  const keysRef = useRef<number[] | null>(null);
+  if (keysRef.current === null) {
     const val = store?.getValue(name);
     const arr = Array.isArray(val) ? val : [];
-    return arr.map(() => ++listKeyCounter);
-  });
+    keysRef.current = arr.map(() => ++listKeyCounter);
+  }
 
   const getArray = useCallback((): unknown[] => {
     if (!store) return [];
     const val = store.getValue(name);
     return Array.isArray(val) ? val : [];
   }, [store, name]);
+
+  // 与 store 中数组最新长度对齐（支持外部 resetFields / setFieldsValue 增删项）
+  if (store) {
+    const targetLen = getArray().length;
+    const currentKeys = keysRef.current;
+    if (currentKeys.length < targetLen) {
+      const next = [...currentKeys];
+      while (next.length < targetLen) {
+        next.push(++listKeyCounter);
+      }
+      keysRef.current = next;
+    } else if (currentKeys.length > targetLen) {
+      keysRef.current = currentKeys.slice(0, targetLen);
+    }
+  }
 
   const setArray = useCallback(
     (next: unknown[]) => {
@@ -816,15 +898,14 @@ const FormList: React.FC<FormListProps> = ({
   const add = useCallback(
     (defaultValue?: Record<string, unknown>, insertIndex?: number) => {
       const newKey = ++listKeyCounter;
-      setKeys((prev) => {
-        const next = [...prev];
-        if (insertIndex === undefined || insertIndex >= prev.length) {
-          next.push(newKey);
-        } else {
-          next.splice(Math.max(0, insertIndex), 0, newKey);
-        }
-        return next;
-      });
+      const prev = keysRef.current ?? [];
+      const nextKeys = [...prev];
+      if (insertIndex === undefined || insertIndex >= prev.length) {
+        nextKeys.push(newKey);
+      } else {
+        nextKeys.splice(Math.max(0, insertIndex), 0, newKey);
+      }
+      keysRef.current = nextKeys;
       if (store) {
         const arr = getArray();
         const next = [...arr];
@@ -835,6 +916,8 @@ const FormList: React.FC<FormListProps> = ({
           next.splice(Math.max(0, insertIndex), 0, item);
         }
         setArray(next);
+      } else {
+        forceUpdate((c) => c + 1);
       }
     },
     [store, getArray, setArray],
@@ -843,9 +926,13 @@ const FormList: React.FC<FormListProps> = ({
   const remove = useCallback(
     (index: number | number[]) => {
       const indices = new Set(Array.isArray(index) ? index : [index]);
-      setKeys((prev) => prev.filter((_, i) => !indices.has(i)));
+      keysRef.current = (keysRef.current ?? []).filter(
+        (_, i) => !indices.has(i),
+      );
       if (store) {
         setArray(getArray().filter((_, i) => !indices.has(i)));
+      } else {
+        forceUpdate((c) => c + 1);
       }
     },
     [store, getArray, setArray],
@@ -853,23 +940,23 @@ const FormList: React.FC<FormListProps> = ({
 
   const move = useCallback(
     (from: number, to: number) => {
-      setKeys((prev) => {
-        const next = [...prev];
-        const [moved] = next.splice(from, 1);
-        if (moved !== undefined) next.splice(to, 0, moved);
-        return next;
-      });
+      const nextKeys = [...(keysRef.current ?? [])];
+      const [movedKey] = nextKeys.splice(from, 1);
+      if (movedKey !== undefined) nextKeys.splice(to, 0, movedKey);
+      keysRef.current = nextKeys;
       if (store) {
         const arr = [...getArray()];
         const [moved] = arr.splice(from, 1);
         if (moved !== undefined) arr.splice(to, 0, moved);
         setArray(arr);
+      } else {
+        forceUpdate((c) => c + 1);
       }
     },
     [store, getArray, setArray],
   );
 
-  const fields: FormListFieldData[] = keys.map((key, index) => ({
+  const fields: FormListFieldData[] = keysRef.current.map((key, index) => ({
     key,
     name: index,
   }));
@@ -1130,6 +1217,26 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
       // instance 变化时重新注册
     }, [formName, providerCtx, instance, store]);
 
+    const formElementRef = useRef<HTMLFormElement | null>(null);
+    const setFormRef = useCallback(
+      (node: HTMLFormElement | null) => {
+        formElementRef.current = node;
+        instanceFormElement.set(instance, node);
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [instance, ref],
+    );
+
+    useEffect(() => {
+      instanceFormElement.set(instance, formElementRef.current);
+      return () => {
+        if (instanceFormElement.get(instance) === formElementRef.current) {
+          instanceFormElement.delete(instance);
+        }
+      };
+    }, [instance]);
+
     const handleSubmit = useCallback(
       async (e: React.FormEvent) => {
         e.preventDefault();
@@ -1142,9 +1249,11 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
           onFinishFailedRef.current?.(errors as FormError[]);
           if (scrollToFirstError) {
             requestAnimationFrame(() => {
-              document
-                .querySelector(`.${prefixCls('form-item-error')}`)
-                ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+              const selector = `.${prefixCls('form-item-error')}`;
+              const target =
+                formElementRef.current?.querySelector<HTMLElement>(selector) ??
+                document.querySelector<HTMLElement>(selector);
+              target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
             });
           }
         }
@@ -1193,7 +1302,7 @@ const FormBase = forwardRef<HTMLFormElement, FormProps>(
       <FormDisabledContext.Provider value={disabled}>
         <FormContext.Provider value={ctxValue}>
           <form
-            ref={ref}
+            ref={setFormRef}
             className={formCls}
             style={style}
             onSubmit={handleSubmit}

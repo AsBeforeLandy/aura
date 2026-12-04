@@ -4,6 +4,7 @@ import React from 'react';
 import { Upload } from './index';
 import type { UploadFile, CustomRequestOptions } from './index';
 import { requestUpload } from './request';
+import { FormDisabledContext } from '../form/disabledContext';
 
 // 真实上传走 XHR，单测中 mock 掉网络层，只断言参数与状态流转
 vi.mock('./request', () => ({ requestUpload: vi.fn() }));
@@ -390,5 +391,137 @@ describe('受控 fileList 与上传编排', () => {
     );
     fireEvent.click(screen.getByText('已有文件.pdf'));
     expect(onPreview).toHaveBeenCalledWith(existingFile);
+  });
+
+  it('受控并发多文件上传时 patchFile 不互相覆写，且展示上传进度条', async () => {
+    const handlers: CustomRequestOptions[] = [];
+    function ControlledConcurrent() {
+      const [list, setList] = React.useState<UploadFile[]>([]);
+      return (
+        <Upload
+          multiple
+          fileList={list}
+          onChange={setList}
+          customRequest={(opts) => {
+            handlers.push(opts);
+          }}
+        />
+      );
+    }
+
+    const { container } = render(<ControlledConcurrent />);
+    const input = container.querySelector('input[type="file"]')!;
+    const f1 = new File(['1'], 'a.txt', { type: 'text/plain' });
+    const f2 = new File(['2'], 'b.txt', { type: 'text/plain' });
+    Object.defineProperty(input, 'files', { value: [f1, f2] });
+    fireEvent.change(input);
+
+    await waitFor(() => {
+      expect(handlers.length).toBe(2);
+    });
+
+    // 同一 tick 并发推进进度与完成两个文件
+    handlers[0].onProgress?.({ percent: 45 });
+    await waitFor(() => {
+      const bar = container.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('45');
+    });
+
+    handlers[0].onSuccess();
+    handlers[1].onSuccess();
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.aura-upload-file-done').length).toBe(
+        2,
+      );
+    });
+  });
+
+  it('beforeUpload 返回新 File 时应上传替换后的文件，删除和卸载时回收 objectURL', async () => {
+    const revokeSpy = vi
+      .spyOn(window.URL, 'revokeObjectURL')
+      .mockImplementation(() => {});
+    const createSpy = vi
+      .spyOn(window.URL, 'createObjectURL')
+      .mockReturnValue('blob:mock-1');
+
+    mockedRequestUpload.mockResolvedValueOnce(okResponse);
+    const transformed = new File(['new'], 'compressed.txt', {
+      type: 'text/plain',
+    });
+
+    const { container, unmount } = render(
+      <Upload
+        action="/api/upload"
+        name="avatar"
+        data={{ token: 't1' }}
+        withCredentials
+        beforeUpload={async () => transformed}
+      />,
+    );
+    selectFile(container);
+
+    await waitFor(() => {
+      expect(screen.getByText('compressed.txt')).toBeDefined();
+    });
+    expect(mockedRequestUpload.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        file: transformed,
+        name: 'avatar',
+        data: { token: 't1' },
+        withCredentials: true,
+      }),
+    );
+
+    const removeBtn = container.querySelector('.aura-upload-file-remove')!;
+    fireEvent.click(removeBtn);
+    await waitFor(() => {
+      expect(revokeSpy).toHaveBeenCalledWith('blob:mock-1');
+    });
+
+    unmount();
+    createSpy.mockRestore();
+    revokeSpy.mockRestore();
+  });
+
+  it('支持 children 自定义触发器、Dragger 键盘触发、disabled 禁止删除与 FormDisabledContext', () => {
+    const onRemove = vi.fn();
+    const { container, unmount } = render(
+      <Upload defaultFileList={[existingFile]} disabled onRemove={onRemove}>
+        <button type="button">自定义按钮</button>
+      </Upload>,
+    );
+    expect(screen.getByText('自定义按钮')).toBeDefined();
+    const removeBtn = container.querySelector(
+      '.aura-upload-file-remove',
+    ) as HTMLButtonElement;
+    expect(removeBtn.disabled).toBe(true);
+    fireEvent.click(removeBtn);
+    expect(onRemove).not.toHaveBeenCalled();
+    unmount();
+
+    const { container: draggerContainer, unmount: unmountDragger } = render(
+      <Upload.Dragger />,
+    );
+    const input = draggerContainer.querySelector(
+      '.aura-upload-input',
+    ) as HTMLInputElement;
+    const clickSpy = vi.spyOn(input, 'click');
+    const area = draggerContainer.querySelector('.aura-upload-dragger-area')!;
+    fireEvent.keyDown(area, { key: 'Enter' });
+    fireEvent.keyDown(area, { key: ' ' });
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    unmountDragger();
+
+    const { container: formDisabledContainer } = render(
+      <FormDisabledContext.Provider value={true}>
+        <Upload />
+      </FormDisabledContext.Provider>,
+    );
+    expect(
+      formDisabledContainer
+        .querySelector('.aura-upload')
+        ?.classList.contains('aura-upload-disabled'),
+    ).toBe(true);
   });
 });

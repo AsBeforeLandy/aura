@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import React from 'react';
 import { message, _resetMessageState } from './index';
 
 describe('Message', () => {
@@ -263,6 +264,96 @@ describe('Message', () => {
       expect(
         document.querySelector('[data-testid="custom-icon"]'),
       ).not.toBeNull();
+    });
+  });
+
+  // ===== config(maxCount / duration / top)、返回销毁句柄与 pauseOnHover =====
+  it('message.config 应生效 maxCount 裁剪与 top 偏移，调用应返回关闭句柄，并支持 pauseOnHover', async () => {
+    vi.useFakeTimers();
+    message.config({ maxCount: 2, duration: 1000, top: 48 });
+
+    let closeThird!: () => void;
+    act(() => {
+      message.info('第1条');
+      message.info('第2条');
+      closeThird = message.info('第3条');
+      vi.advanceTimersByTime(50);
+    });
+
+    const container = document.querySelector(
+      '.aura-message-container',
+    ) as HTMLElement;
+    expect(container.style.top).toBe('48px');
+    const items = document.querySelectorAll('.aura-message');
+    expect(items.length).toBe(2);
+    expect(items[0].textContent).toContain('第2条');
+    expect(items[1].textContent).toContain('第3条');
+
+    // pauseOnHover：悬停暂停倒计时，移出恢复
+    fireEvent.mouseEnter(items[0]);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    // 第2条因为悬停仍在，第3条已被自动关闭或手动关闭
+    expect(document.body.textContent).toContain('第2条');
+
+    fireEvent.mouseLeave(items[0]);
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
+    expect(document.querySelector('.aura-message')).toBeNull();
+
+    // 返回的销毁句柄可立即关闭对应消息
+    act(() => {
+      closeThird = message.success({ content: '待句柄关闭', duration: 0 });
+      vi.advanceTimersByTime(50);
+    });
+    expect(document.querySelector('.aura-message')).not.toBeNull();
+    act(() => {
+      closeThird();
+    });
+    expect(document.querySelector('.aura-message')).toBeNull();
+  });
+
+  // ===== message.useMessage() =====
+  it('message.useMessage 应返回 [api, contextHolder] 并消费 React 上下文', async () => {
+    const CustomContext = React.createContext('default');
+    function ContextText() {
+      const value = React.useContext(CustomContext);
+      return <span data-testid="ctx-msg">{value}</span>;
+    }
+
+    function Demo() {
+      const [api, contextHolder] = message.useMessage({ maxCount: 2 });
+      return (
+        <>
+          <button type="button" onClick={() => api.success(<ContextText />, 0)}>
+            Trigger Hook Message
+          </button>
+          <button type="button" onClick={() => api.destroy()}>
+            Clear Hook Message
+          </button>
+          {contextHolder}
+        </>
+      );
+    }
+
+    const { getByText } = render(
+      <CustomContext.Provider value="from-provider">
+        <Demo />
+      </CustomContext.Provider>,
+    );
+
+    fireEvent.click(getByText('Trigger Hook Message'));
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-testid="ctx-msg"]')?.textContent,
+      ).toBe('from-provider');
+    });
+
+    fireEvent.click(getByText('Clear Hook Message'));
+    await waitFor(() => {
+      expect(document.querySelector('[data-testid="ctx-msg"]')).toBeNull();
     });
   });
 });

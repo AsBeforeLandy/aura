@@ -37,11 +37,19 @@ import { Space } from '@aura-react-comp/design';
 
 ### SpaceProps
 
-| 属性      | 说明                           | 类型                                         | 默认值         |
-| --------- | ------------------------------ | -------------------------------------------- | -------------- |
-| direction | 排列方向                       | `'horizontal' \| 'vertical'`                 | `'horizontal'` |
-| size      | 间距大小                       | `'sm' \| 'md' \| 'lg' \| number`             | `'md'`         |
-| wrap      | 是否自动换行（仅水平方向有效） | `boolean`                                    | `false`        |
-| align     | 对齐方式                       | `'start' \| 'center' \| 'end' \| 'baseline'` | `'start'`      |
+| 属性      | 说明                           | 类型                                                       | 默认值         |
+| --------- | ------------------------------ | ---------------------------------------------------------- | -------------- |
+| direction | 排列方向                       | `'horizontal' \| 'vertical'`                               | `'horizontal'` |
+| size      | 间距大小（支持双轴元组）       | `'sm' \| 'md' \| 'lg' \| number \| [SpaceSize, SpaceSize]` | `'md'`         |
+| wrap      | 是否自动换行（仅水平方向有效） | `boolean`                                                  | `false`        |
+| align     | 对齐方式                       | `'start' \| 'center' \| 'end' \| 'baseline'`               | `'start'`      |
+| split     | 相邻子元素之间的分隔符         | `ReactNode`                                                | -              |
+
+### Space.Compact
+
+| 属性      | 说明           | 类型                         | 默认值         |
+| --------- | -------------- | ---------------------------- | -------------- |
+| direction | 紧凑排列方向   | `'horizontal' \| 'vertical'` | `'horizontal'` |
+| block     | 是否撑满父容器 | `boolean`                    | `false`        |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

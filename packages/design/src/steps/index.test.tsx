@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
+import { ConfigProvider } from '../config-provider';
+import { enUS } from '../locale';
 import { Steps } from './index';
 
 const StepsDemo = Steps as unknown as React.FC<any> & {
@@ -271,5 +273,67 @@ describe('Steps', () => {
     const steps2 = container2.querySelectorAll('.aura-steps-step');
     fireEvent.click(steps2[1].querySelector('.aura-steps-step-header')!);
     expect(steps2[1].classList.contains('aura-steps-step-active')).toBe(false);
+  });
+
+  // ===== 未传 onChange 不可点击，传入 onChange 才启用 role="button" =====
+  it('未传 onChange 时不应误切换步骤也不应添加 role="button"', () => {
+    const { container } = render(
+      <Steps defaultCurrent={0}>
+        <Steps.Step title="步骤一" />
+        <Steps.Step title="步骤二" />
+      </Steps>,
+    );
+    const stepNodes = container.querySelectorAll('.aura-steps-step');
+    const secondHeader = stepNodes[1].querySelector('.aura-steps-step-header')!;
+    expect(secondHeader.getAttribute('role')).toBeNull();
+    fireEvent.click(secondHeader);
+    expect(stepNodes[0].classList.contains('aura-steps-step-active')).toBe(
+      true,
+    );
+    expect(stepNodes[1].classList.contains('aura-steps-step-active')).toBe(
+      false,
+    );
+  });
+
+  // ===== items / percent / status / labelPlacement / ConfigProvider size & locale =====
+  it('支持 items、percent 进度环、status、labelPlacement 与 ConfigProvider size/locale', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <ConfigProvider size="sm" locale={enUS}>
+        <Steps
+          current={1}
+          percent={60}
+          status="process"
+          labelPlacement="horizontal"
+          onChange={onChange}
+          items={[
+            { title: 'Step 1', description: 'Done' },
+            { title: 'Step 2', description: 'In Progress' },
+            { title: 'Step 3', description: 'Waiting' },
+          ]}
+        />
+      </ConfigProvider>,
+    );
+    const root = container.firstChild as HTMLElement;
+    expect(root.getAttribute('aria-label')).toBe('Steps');
+    expect(root.classList.contains('aura-steps-sm')).toBe(true);
+    expect(root.classList.contains('aura-steps-label-horizontal')).toBe(true);
+    expect(container.querySelector('.aura-steps-icon-progress')).not.toBeNull();
+
+    const headers = container.querySelectorAll('.aura-steps-step-header');
+    expect(headers[0].getAttribute('role')).toBe('button');
+    fireEvent.click(headers[2]);
+    expect(onChange).toHaveBeenCalledWith(2);
+
+    // 整体 status="error"
+    const { container: errContainer } = render(
+      <Steps
+        current={1}
+        status="error"
+        items={[{ title: '一' }, { title: '二' }]}
+      />,
+    );
+    const errSteps = errContainer.querySelectorAll('.aura-steps-step');
+    expect(errSteps[1].classList.contains('aura-steps-step-error')).toBe(true);
   });
 });

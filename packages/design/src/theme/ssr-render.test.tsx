@@ -29,6 +29,14 @@ import {
   Progress,
   Table,
   DatePicker,
+  RangePicker,
+  Row,
+  Col,
+  Descriptions,
+  TimePicker,
+  Tree,
+  TreeSelect,
+  Cascader,
 } from '../index';
 
 /**
@@ -97,8 +105,16 @@ describe('design 包 SSR 渲染', () => {
         <Drawer open title="SSR 原地抽屉" getContainer={false}>
           原地渲染抽屉
         </Drawer>
-        <Popover defaultOpen title="SSR 气泡" content="气泡内容">
+        <Popover defaultOpen title="SSR Portal 气泡" content="Portal 跳过">
           <Button>触发</Button>
+        </Popover>
+        <Popover
+          defaultOpen
+          title="SSR 原地气泡"
+          content="气泡内容"
+          getPopupContainer={false}
+        >
+          <Button>原地触发</Button>
         </Popover>
         <Skeleton avatar round />
         <Skeleton.Button />
@@ -118,7 +134,41 @@ describe('design 包 SSR 渲染', () => {
           rowSelection={{ defaultSelectedRowKeys: ['1'] }}
           pagination={{ pageSize: 10 }}
         />
-        <DatePicker aria-label="SSR 日期" defaultValue="2026-05-10" open />
+        <DatePicker
+          aria-label="SSR 日期"
+          defaultValue="2026-05-10"
+          open
+          getPopupContainer={false}
+        />
+        <RangePicker
+          defaultValue={[new Date(2026, 4, 1), new Date(2026, 4, 10)]}
+        />
+        <Row gutter={16}>
+          <Col span={12}>SSR 栅格</Col>
+        </Row>
+        <Descriptions
+          title="SSR 描述"
+          items={[{ key: '1', label: '版本', children: '0.6.0' }]}
+        />
+        <TimePicker aria-label="SSR 时间" defaultValue="09:30:00" />
+        <Tree
+          defaultExpandAll
+          treeData={[
+            {
+              key: 'r',
+              title: 'SSR 树节点',
+              children: [{ key: 'c', title: '子节点' }],
+            },
+          ]}
+        />
+        <TreeSelect
+          aria-label="SSR 树选择"
+          treeData={[{ key: 'r', title: '总部' }]}
+        />
+        <Cascader
+          aria-label="SSR 级联"
+          options={[{ value: 'zj', label: '浙江' }]}
+        />
       </ThemeProvider>,
     );
 
@@ -131,6 +181,10 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('role="spinbutton"');
     expect(html).toContain('SSR 表格');
     expect(html).toContain('2026-05-10');
+    expect(html).toContain('SSR 栅格');
+    expect(html).toContain('SSR 描述');
+    expect(html).toContain('09:30:00');
+    expect(html).toContain('SSR 树节点');
     expect(html).toContain('role="dialog"');
   });
 
@@ -146,7 +200,11 @@ describe('design 包 SSR 渲染', () => {
           ]}
           dataSource={[]}
         />
-        <DatePicker aria-label="SSR DatePicker" open />
+        <DatePicker
+          aria-label="SSR DatePicker"
+          open
+          getPopupContainer={false}
+        />
         <Empty />
       </ConfigProvider>,
     );

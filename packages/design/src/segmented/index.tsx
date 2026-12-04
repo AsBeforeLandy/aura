@@ -1,12 +1,14 @@
 import React, {
   forwardRef,
   useCallback,
+  useContext,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { useComponentSize } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 import './index.less';
 
 /** Segmented 选项值类型 */
@@ -51,6 +53,11 @@ export interface SegmentedProps extends Omit<
    * @default false
    */
   block?: boolean;
+  /**
+   * 是否垂直排列
+   * @default false
+   */
+  vertical?: boolean;
   /**
    * 是否禁用全部选项
    * @default false
@@ -100,7 +107,8 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
       onChange,
       size,
       block = false,
-      disabled = false,
+      vertical = false,
+      disabled,
       name,
       className,
       style,
@@ -109,7 +117,9 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
     ref,
   ) => {
     const configSize = useComponentSize();
+    const formDisabled = useContext(FormDisabledContext);
     const resolvedSize = size ?? configSize ?? 'md';
+    const isDisabled = disabled ?? formDisabled ?? false;
 
     const normalizedOptions = useMemo(
       () => normalizeOptions(options),
@@ -129,29 +139,29 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
 
     const selectOption = useCallback(
       (opt: SegmentedOption) => {
-        if (disabled || opt.disabled) return;
+        if (isDisabled || opt.disabled) return;
         if (Object.is(currentValue, opt.value)) return;
         if (!isControlled) {
           setInternalValue(opt.value);
         }
         onChange?.(opt.value);
       },
-      [disabled, currentValue, isControlled, onChange],
+      [isDisabled, currentValue, isControlled, onChange],
     );
 
     // Roving tabIndex：优先让当前已选中且可用项获得 tabIndex=0，否则取首个可用项
     const focusableIndex = useMemo(() => {
-      if (disabled) return -1;
+      if (isDisabled) return -1;
       const selectedIdx = normalizedOptions.findIndex(
         (opt) => !opt.disabled && Object.is(opt.value, currentValue),
       );
       if (selectedIdx >= 0) return selectedIdx;
       return normalizedOptions.findIndex((opt) => !opt.disabled);
-    }, [disabled, normalizedOptions, currentValue]);
+    }, [isDisabled, normalizedOptions, currentValue]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-        if (disabled) return;
+        if (isDisabled) return;
         let targetIndex = -1;
 
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -159,14 +169,14 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
             normalizedOptions,
             currentIndex,
             1,
-            disabled,
+            isDisabled,
           );
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
           targetIndex = findNextEnabledIndex(
             normalizedOptions,
             currentIndex,
             -1,
-            disabled,
+            isDisabled,
           );
         } else if (e.key === 'Home') {
           targetIndex = normalizedOptions.findIndex((opt) => !opt.disabled);
@@ -187,14 +197,15 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
           selectOption(normalizedOptions[targetIndex]);
         }
       },
-      [disabled, normalizedOptions, selectOption],
+      [isDisabled, normalizedOptions, selectOption],
     );
 
     const rootCls = classNames(
       prefixCls('segmented'),
       prefixCls(`segmented-${resolvedSize}`),
       block && prefixCls('segmented-block'),
-      disabled && prefixCls('segmented-disabled'),
+      vertical && prefixCls('segmented-vertical'),
+      isDisabled && prefixCls('segmented-disabled'),
       className,
     );
 
@@ -204,7 +215,8 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
         className={rootCls}
         style={style}
         role="radiogroup"
-        aria-disabled={disabled || undefined}
+        aria-orientation={vertical ? 'vertical' : 'horizontal'}
+        aria-disabled={isDisabled || undefined}
         {...rest}
       >
         {name && (
@@ -216,7 +228,7 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(
         )}
         {normalizedOptions.map((opt, index) => {
           const selected = Object.is(currentValue, opt.value);
-          const itemDisabled = disabled || Boolean(opt.disabled);
+          const itemDisabled = isDisabled || Boolean(opt.disabled);
           const itemCls = classNames(
             prefixCls('segmented-item'),
             selected && prefixCls('segmented-item-selected'),

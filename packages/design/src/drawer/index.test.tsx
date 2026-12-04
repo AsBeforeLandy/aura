@@ -158,4 +158,50 @@ describe('Drawer', () => {
     }).not.toThrow();
     document.body.removeChild(el);
   });
+
+  // ── zIndex / mask=false / 嵌套 DrawerPushContext 推开 ────
+  it('should support zIndex, mask=false and nested drawer push transform', () => {
+    const { container, rerender } = render(
+      <Drawer
+        open
+        title="父抽屉"
+        zIndex={1200}
+        mask={false}
+        push={{ distance: 120 }}
+        getContainer={false}
+      >
+        <Drawer open title="子抽屉" zIndex={1210} getContainer={false}>
+          子内容
+        </Drawer>
+      </Drawer>,
+    );
+
+    const roots = container.querySelectorAll('.aura-drawer-root');
+    expect((roots[0] as HTMLElement).style.zIndex).toBe('1200');
+    expect(roots[0].classList.contains('aura-drawer-root-no-mask')).toBe(true);
+    // 父抽屉无 mask，子抽屉有 mask
+    expect(container.querySelectorAll('.aura-drawer-mask').length).toBe(1);
+
+    const panels = container.querySelectorAll('.aura-drawer');
+    expect((panels[0] as HTMLElement).style.transform).toBe(
+      'translateX(-120px)',
+    );
+
+    // 子抽屉关闭后父抽屉恢复原位
+    rerender(
+      <Drawer
+        open
+        title="父抽屉"
+        zIndex={1200}
+        mask={false}
+        push={{ distance: 120 }}
+        getContainer={false}
+      >
+        <Drawer open={false} title="子抽屉" zIndex={1210} getContainer={false}>
+          子内容
+        </Drawer>
+      </Drawer>,
+    );
+    expect((panels[0] as HTMLElement).style.transform).toBe('');
+  });
 });

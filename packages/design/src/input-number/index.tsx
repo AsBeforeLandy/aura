@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from '@aura-react-comp/icons';
 import { useLocale } from '../locale';
 import { useComponentSize } from '../config-provider';
 import { FormDisabledContext } from '../form/disabledContext';
+import { useFormItemStatus, resolveControlStatus } from '../form/statusContext';
 import {
   addNumbers,
   clampNumber,
@@ -65,16 +66,30 @@ export interface InputNumberProps extends Omit<
    */
   keyboard?: boolean;
   /**
+   * 输入框变体样式
+   * @default 'default'
+   */
+  variant?: 'default' | 'filled' | 'bordered';
+  /**
    * 输入框尺寸
    * @default 'md'
    */
   size?: 'sm' | 'md' | 'lg';
   /** 校验状态 */
-  status?: 'error' | 'warning';
+  status?: 'default' | 'error' | 'warning';
   /** 前缀图标或文案 */
   prefix?: React.ReactNode;
   /** 后缀图标或文案 */
   suffix?: React.ReactNode;
+  /** 前置附加标签（渲染在边框外） */
+  addonBefore?: React.ReactNode;
+  /** 后置附加标签（渲染在边框外） */
+  addonAfter?: React.ReactNode;
+  /**
+   * 是否允许鼠标滚轮增减数值
+   * @default false
+   */
+  changeOnWheel?: boolean;
   /** 占位提示文案 */
   placeholder?: string;
   /** 是否禁用 */
@@ -113,10 +128,14 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
       parser,
       controls = true,
       keyboard = true,
+      variant = 'default',
       size,
       status,
       prefix: prefixNode,
       suffix: suffixNode,
+      addonBefore,
+      addonAfter,
+      changeOnWheel = false,
       placeholder,
       disabled: disabledProp,
       readOnly = false,
@@ -124,6 +143,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
       onFocus,
       onBlur,
       onKeyDown,
+      onWheel,
       className,
       style,
       ...rest
@@ -133,9 +153,11 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
     const locale = useLocale();
     const configSize = useComponentSize();
     const formDisabled = useContext(FormDisabledContext);
+    const { status: contextStatus } = useFormItemStatus();
 
     const resolvedSize = size ?? configSize ?? 'md';
     const disabled = disabledProp ?? formDisabled ?? false;
+    const mergedStatus = resolveControlStatus(status, contextStatus);
     const safeStep = resolveSafeStep(step);
     const isControlled = value !== undefined;
 
@@ -290,6 +312,17 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
       [keyboard, disabled, readOnly, handleStep, onKeyDown],
     );
 
+    const handleWheel = useCallback(
+      (e: React.WheelEvent<HTMLInputElement>) => {
+        if (changeOnWheel && !disabled && !readOnly && e.deltaY !== 0) {
+          e.preventDefault();
+          handleStep(e.deltaY < 0 ? 'up' : 'down');
+        }
+        onWheel?.(e);
+      },
+      [changeOnWheel, disabled, readOnly, handleStep, onWheel],
+    );
+
     const isUpDisabled =
       disabled ||
       readOnly ||
@@ -306,18 +339,21 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
         currentValue !== null &&
         currentValue <= min);
 
-    const rootCls = classNames(
+    const hasAddon = Boolean(addonBefore) || Boolean(addonAfter);
+
+    const innerCls = classNames(
       prefixCls('input-number'),
+      variant !== 'default' && prefixCls(`input-number-${variant}`),
       prefixCls(`input-number-${resolvedSize}`),
-      status && prefixCls(`input-number-${status}`),
+      mergedStatus && prefixCls(`input-number-${mergedStatus}`),
       disabled && prefixCls('input-number-disabled'),
       readOnly && prefixCls('input-number-readonly'),
       !controls && prefixCls('input-number-no-controls'),
-      className,
+      !hasAddon && className,
     );
 
-    return (
-      <div className={rootCls} style={style}>
+    const innerContent = (
+      <div className={innerCls} style={hasAddon ? undefined : style}>
         {prefixNode && (
           <span className={prefixCls('input-number-prefix')}>{prefixNode}</span>
         )}
@@ -330,7 +366,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
           aria-valuenow={currentValue ?? undefined}
           aria-valuemin={min}
           aria-valuemax={max}
-          aria-invalid={status === 'error' || undefined}
+          aria-invalid={mergedStatus === 'error' || undefined}
           value={displayValue}
           placeholder={placeholder}
           disabled={disabled}
@@ -339,6 +375,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
+          onWheel={handleWheel}
           {...rest}
         />
         {suffixNode && (
@@ -378,6 +415,34 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
         )}
       </div>
     );
+
+    if (hasAddon) {
+      const wrapperCls = classNames(
+        prefixCls('input-number-group-wrapper'),
+        prefixCls(`input-number-group-wrapper-${resolvedSize}`),
+        disabled && prefixCls('input-number-group-wrapper-disabled'),
+        Boolean(addonBefore) && prefixCls('input-number-group-has-before'),
+        Boolean(addonAfter) && prefixCls('input-number-group-has-after'),
+        className,
+      );
+      return (
+        <div className={wrapperCls} style={style}>
+          {addonBefore && (
+            <span className={prefixCls('input-number-addon')}>
+              {addonBefore}
+            </span>
+          )}
+          {innerContent}
+          {addonAfter && (
+            <span className={prefixCls('input-number-addon')}>
+              {addonAfter}
+            </span>
+          )}
+        </div>
+      );
+    }
+
+    return innerContent;
   },
 );
 

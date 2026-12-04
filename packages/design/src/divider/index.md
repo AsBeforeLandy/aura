@@ -27,7 +27,7 @@ import { Divider } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="默认为水平分割线，支持实线和虚线两种样式。">水平分割线</code>
 <code src="./demo/text.tsx" description="分割线中可以嵌入文字，通过 `orientation` 控制文字位置。">带文字的分割线</code>
-<code src="./demo/vertical.tsx" description="设置 `direction=">垂直分割线</code>
+<code src="./demo/vertical.tsx" description="设置 `direction='vertical'` 可创建行内垂直分割线。">垂直分割线</code>
 
 ## API
 
@@ -38,5 +38,6 @@ import { Divider } from '@aura-react-comp/design';
 | direction   | 分割线方向                             | `'horizontal' \| 'vertical'`    | `'horizontal'` |
 | variant     | 样式变体                               | `'default' \| 'dashed'`         | `'default'`    |
 | orientation | 文字位置（仅水平且有 children 时生效） | `'left' \| 'center' \| 'right'` | `'center'`     |
+| plain       | 文字是否显示为普通正文样式             | `boolean`                       | `false`        |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

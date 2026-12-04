@@ -30,6 +30,35 @@
     transition: width var(--aura-duration-normal) var(--aura-easing);
   }
 
+  &-success-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-success);
+    transition: width var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-steps {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: var(--aura-spacing-1);
+  }
+
+  &-steps-item {
+    flex: 1;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg-tertiary);
+    transition: background var(--aura-duration-normal) var(--aura-easing);
+
+    &-active {
+      background: var(--aura-primary-600);
+    }
+  }
+
   &-text {
     display: inline-flex;
     align-items: center;
@@ -61,6 +90,11 @@
     transition:
       stroke-dasharray var(--aura-duration-normal) var(--aura-easing),
       stroke var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-circle-success {
+    stroke: var(--aura-success);
+    transition: stroke-dasharray var(--aura-duration-normal) var(--aura-easing);
   }
 
   &-circle-info {

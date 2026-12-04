@@ -46,26 +46,30 @@ import { Steps } from '@aura-react-comp/design';
 
 ### StepsProps
 
-| 属性           | 说明                                                     | 类型                                 | 默认值         |
-| -------------- | -------------------------------------------------------- | ------------------------------------ | -------------- |
-| current        | 当前步骤索引（受控，点击步骤仅触发 onChange 不自行更新） | `number`                             | `0`            |
-| defaultCurrent | 默认当前步骤索引（非受控）                               | `number`                             | `0`            |
-| variant        | 变体                                                     | `'default' \| 'dot' \| 'navigation'` | `'default'`    |
-| size           | 尺寸                                                     | `'sm' \| 'md'`                       | `'md'`         |
-| direction      | 方向                                                     | `'horizontal' \| 'vertical'`         | `'horizontal'` |
-| className      | 自定义类名                                               | `string`                             | -              |
-| style          | 自定义样式                                               | `CSSProperties`                      | -              |
-| onChange       | 步骤切换回调                                             | `(current: number) => void`          | -              |
+| 属性           | 说明                                                     | 类型                                         | 默认值         |
+| -------------- | -------------------------------------------------------- | -------------------------------------------- | -------------- |
+| current        | 当前步骤索引（受控，点击步骤仅触发 onChange 不自行更新） | `number`                                     | `0`            |
+| defaultCurrent | 默认当前步骤索引（非受控）                               | `number`                                     | `0`            |
+| status         | 当前步骤状态                                             | `'wait' \| 'process' \| 'finish' \| 'error'` | `'process'`    |
+| percent        | 当前进行中步骤的环形进度百分比（0 - 100）                | `number`                                     | -              |
+| items          | 数据驱动步骤项列表                                       | `StepItemConfig[]`                           | -              |
+| labelPlacement | 标签放置位置（水平模式下生效）                           | `'horizontal' \| 'vertical'`                 | `'vertical'`   |
+| variant        | 变体                                                     | `'default' \| 'dot' \| 'navigation'`         | `'default'`    |
+| size           | 尺寸（未传入时继承 ConfigProvider）                      | `'sm' \| 'md'`                               | `'md'`         |
+| direction      | 方向                                                     | `'horizontal' \| 'vertical'`                 | `'horizontal'` |
+| className      | 自定义类名                                               | `string`                                     | -              |
+| style          | 自定义样式                                               | `CSSProperties`                              | -              |
+| onChange       | 步骤切换回调（传入后步骤才可点击切换）                   | `(current: number) => void`                  | -              |
 
 ### StepProps
 
-| 属性        | 说明                                       | 类型            | 默认值  |
-| ----------- | ------------------------------------------ | --------------- | ------- |
-| title       | 步骤标题                                   | `ReactNode`     | -       |
-| subTitle    | 步骤副标题（显示在标题旁）                 | `ReactNode`     | -       |
-| status      | 覆盖步骤状态；目前支持 `'error'`（出错态） | `'error'`       | -       |
-| description | 步骤描述                                   | `ReactNode`     | -       |
-| icon        | 自定义图标                                 | `ReactNode`     | -       |
-| disabled    | 是否禁用                                   | `boolean`       | `false` |
-| className   | 自定义类名                                 | `string`        | -       |
-| style       | 自定义样式                                 | `CSSProperties` | -       |
+| 属性        | 说明                       | 类型                                         | 默认值  |
+| ----------- | -------------------------- | -------------------------------------------- | ------- |
+| title       | 步骤标题                   | `ReactNode`                                  | -       |
+| subTitle    | 步骤副标题（显示在标题旁） | `ReactNode`                                  | -       |
+| status      | 覆盖单步状态               | `'wait' \| 'process' \| 'finish' \| 'error'` | -       |
+| description | 步骤描述                   | `ReactNode`                                  | -       |
+| icon        | 自定义图标                 | `ReactNode`                                  | -       |
+| disabled    | 是否禁用                   | `boolean`                                    | `false` |
+| className   | 自定义类名                 | `string`                                     | -       |
+| style       | 自定义样式                 | `CSSProperties`                              | -       |

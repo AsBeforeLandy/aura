@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
+import { ConfigProvider } from '../config-provider';
+import { enUS } from '../locale';
 import { Breadcrumb } from './index';
 
 const BreadcrumbDemo = Breadcrumb as unknown as React.FC<any> & {
@@ -135,5 +137,46 @@ describe('Breadcrumb', () => {
 
     const separators = container.querySelectorAll('.aura-breadcrumb-separator');
     expect(separators[0].getAttribute('aria-hidden')).toBe('true');
+
+    // 末项应有 aria-current="page"
+    const items = container.querySelectorAll('.aura-breadcrumb-item');
+    expect(items[0].getAttribute('aria-current')).toBeNull();
+    expect(items[1].getAttribute('aria-current')).toBe('page');
+  });
+
+  // ===== items 数据驱动、itemRender 与国际化 =====
+  it('支持 items 数据驱动、itemRender 与 useLocale().breadcrumb', () => {
+    const onItemClick = vi.fn();
+    const { container, getByText } = render(
+      <ConfigProvider locale={enUS}>
+        <Breadcrumb
+          items={[
+            { key: 'home', title: 'Home', href: '/' },
+            { key: 'list', title: 'List', onClick: onItemClick },
+            { key: 'detail', title: 'Detail' },
+          ]}
+        />
+      </ConfigProvider>,
+    );
+    const nav = container.firstChild as HTMLElement;
+    expect(nav.getAttribute('aria-label')).toBe('Breadcrumb');
+    expect(
+      container.querySelectorAll('.aura-breadcrumb-separator').length,
+    ).toBe(2);
+    fireEvent.click(getByText('List'));
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+    expect(getByText('Detail').getAttribute('aria-current')).toBe('page');
+
+    const { getByTestId } = render(
+      <Breadcrumb
+        items={[{ title: '首页' }, { title: '当前页' }]}
+        itemRender={(item, _idx, _all, isLast) => (
+          <strong data-testid={isLast ? 'last-item' : 'normal-item'}>
+            {item.title}
+          </strong>
+        )}
+      />,
+    );
+    expect(getByTestId('last-item').textContent).toBe('当前页');
   });
 });

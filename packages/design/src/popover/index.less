@@ -6,36 +6,14 @@
 }
 
 .aura-popover {
-  position: absolute;
+  position: fixed;
   z-index: 1060;
   width: max-content;
   max-width: 320px;
   pointer-events: auto;
+  box-sizing: border-box;
+  font-family: inherit;
   animation: aura-popover-in var(--aura-duration-fast) var(--aura-easing);
-
-  &-top {
-    bottom: calc(100% + var(--aura-spacing-2));
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  &-bottom {
-    top: calc(100% + var(--aura-spacing-2));
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  &-left {
-    right: calc(100% + var(--aura-spacing-2));
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  &-right {
-    left: calc(100% + var(--aura-spacing-2));
-    top: 50%;
-    transform: translateY(-50%);
-  }
 }
 
 .aura-popover-inner {
@@ -73,36 +51,92 @@
   border: 1px solid var(--aura-border);
   transform: rotate(45deg);
 
-  .aura-popover-top & {
+  // 上方弹出 → 箭头在底部
+  .aura-popover-top &,
+  .aura-popover-topLeft &,
+  .aura-popover-topRight & {
     bottom: -5px;
-    left: 50%;
-    margin-left: -4px;
     border-top: none;
     border-left: none;
+  }
+
+  .aura-popover-top & {
+    left: 50%;
+    margin-left: -4px;
+  }
+
+  .aura-popover-topLeft & {
+    left: 16px;
+  }
+
+  .aura-popover-topRight & {
+    right: 16px;
+  }
+
+  // 下方弹出 → 箭头在顶部
+  .aura-popover-bottom &,
+  .aura-popover-bottomLeft &,
+  .aura-popover-bottomRight & {
+    top: -5px;
+    border-bottom: none;
+    border-right: none;
   }
 
   .aura-popover-bottom & {
-    top: -5px;
     left: 50%;
     margin-left: -4px;
-    border-bottom: none;
-    border-right: none;
   }
 
-  .aura-popover-left & {
+  .aura-popover-bottomLeft & {
+    left: 16px;
+  }
+
+  .aura-popover-bottomRight & {
+    right: 16px;
+  }
+
+  // 左侧弹出 → 箭头在右侧
+  .aura-popover-left &,
+  .aura-popover-leftTop &,
+  .aura-popover-leftBottom & {
     right: -5px;
-    top: 50%;
-    margin-top: -4px;
     border-bottom: none;
     border-left: none;
   }
 
-  .aura-popover-right & {
-    left: -5px;
+  .aura-popover-left & {
     top: 50%;
     margin-top: -4px;
+  }
+
+  .aura-popover-leftTop & {
+    top: 12px;
+  }
+
+  .aura-popover-leftBottom & {
+    bottom: 12px;
+  }
+
+  // 右侧弹出 → 箭头在左侧
+  .aura-popover-right &,
+  .aura-popover-rightTop &,
+  .aura-popover-rightBottom & {
+    left: -5px;
     border-top: none;
     border-right: none;
+  }
+
+  .aura-popover-right & {
+    top: 50%;
+    margin-top: -4px;
+  }
+
+  .aura-popover-rightTop & {
+    top: 12px;
+  }
+
+  .aura-popover-rightBottom & {
+    bottom: 12px;
   }
 }
 

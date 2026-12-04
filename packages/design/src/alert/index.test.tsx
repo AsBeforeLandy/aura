@@ -124,9 +124,39 @@ describe('Alert', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('banner 应渲染通栏样式类', () => {
-    const { getByRole } = render(<Alert banner>系统维护通知</Alert>);
+  it('banner 应渲染通栏样式类并默认显示图标（支持 showIcon=false 覆盖）', () => {
+    const { getByRole, rerender } = render(<Alert banner>系统维护通知</Alert>);
     const alert = getByRole('alert') as HTMLDivElement;
     expect(alert.classList.contains('aura-alert-banner')).toBe(true);
+    expect(alert.classList.contains('aura-alert-with-icon')).toBe(true);
+    expect(alert.querySelector('.aura-alert-icon')).not.toBeNull();
+
+    rerender(
+      <Alert banner showIcon={false}>
+        系统维护通知
+      </Alert>,
+    );
+    expect(alert.querySelector('.aura-alert-icon')).toBeNull();
+  });
+
+  it('should support custom closeIcon and afterClose callback', () => {
+    const onClose = vi.fn();
+    const afterClose = vi.fn();
+    const { getByTestId, queryByRole } = render(
+      <Alert
+        closable
+        closeIcon={<span data-testid="custom-close">知道了</span>}
+        onClose={onClose}
+        afterClose={afterClose}
+      >
+        可自定义关闭按钮
+      </Alert>,
+    );
+    const closeIcon = getByTestId('custom-close');
+    expect(closeIcon).toBeDefined();
+    fireEvent.click(closeIcon);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(afterClose).toHaveBeenCalledTimes(1);
+    expect(queryByRole('alert')).toBeNull();
   });
 });

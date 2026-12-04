@@ -99,4 +99,21 @@ describe('Divider', () => {
     expect(div.classList.contains('aura-divider-with-text')).toBe(true);
     expect(div.classList.contains('aura-divider-with-text-left')).toBe(true);
   });
+
+  it('should set aria-orientation matching direction', () => {
+    const { container, rerender } = render(<Divider />);
+    expect(
+      container.querySelector('div')!.getAttribute('aria-orientation'),
+    ).toBe('horizontal');
+    rerender(<Divider direction="vertical" />);
+    expect(
+      container.querySelector('div')!.getAttribute('aria-orientation'),
+    ).toBe('vertical');
+  });
+
+  it('should apply plain class when plain is true with text', () => {
+    const { container } = render(<Divider plain>普通文字</Divider>);
+    const div = container.querySelector('div')!;
+    expect(div.classList.contains('aura-divider-plain')).toBe(true);
+  });
 });

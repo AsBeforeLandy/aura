@@ -38,16 +38,34 @@ import { Tabs } from '@aura-react-comp/design';
 
 ### TabsProps
 
-| 属性                   | 说明                                                                         | 类型                            | 默认值      |
-| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------- | ----------- |
-| defaultActiveKey       | 默认激活的 tabKey                                                            | `string`                        | -           |
-| activeKey              | 受控激活的 tabKey                                                            | `string`                        | -           |
-| variant                | 变体样式                                                                     | `'default' \| 'card' \| 'pill'` | `'default'` |
-| size                   | 尺寸                                                                         | `'sm' \| 'md' \| 'lg'`          | `'md'`      |
-| destroyInactiveTabPane | 切换后是否销毁非激活面板；默认保留已访问面板的挂载状态（保留表单等内部状态） | `boolean`                       | `false`     |
-| onChange               | 切换回调                                                                     | `(key: string) => void`         | -           |
+| 属性                   | 说明                                                                         | 类型                                                                                    | 默认值      |
+| ---------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- |
+| defaultActiveKey       | 默认激活的 tabKey                                                            | `string`                                                                                | -           |
+| activeKey              | 受控激活的 tabKey                                                            | `string`                                                                                | -           |
+| items                  | 数据驱动模式的选项卡列表（优先于 children）                                  | `TabsItem[]`                                                                            | -           |
+| type                   | 页签基本样式类型                                                             | `'line' \| 'card' \| 'editable-card'`                                                   | -           |
+| variant                | 变体样式                                                                     | `'default' \| 'card' \| 'pill'`                                                         | `'default'` |
+| tabPosition            | 页签位置                                                                     | `'top' \| 'right' \| 'bottom' \| 'left'`                                                | `'top'`     |
+| centered               | 标签是否居中展示                                                             | `boolean`                                                                               | `false`     |
+| tabBarExtraContent     | tab bar 上额外的元素，支持 `{ left, right }` 双侧配置                        | `ReactNode \| { left?: ReactNode; right?: ReactNode }`                                  | -           |
+| onEdit                 | 新增和删除页签的回调（`type="editable-card"` 生效）                          | `(targetKey: string \| MouseEvent \| KeyboardEvent, action: 'add' \| 'remove') => void` | -           |
+| hideAdd                | 是否隐藏加号按钮（`type="editable-card"` 生效）                              | `boolean`                                                                               | `false`     |
+| size                   | 尺寸（继承 ConfigProvider）                                                  | `'sm' \| 'md' \| 'lg'`                                                                  | `'md'`      |
+| destroyInactiveTabPane | 切换后是否销毁非激活面板；默认保留已访问面板的挂载状态（保留表单等内部状态） | `boolean`                                                                               | `false`     |
+| onChange               | 切换回调                                                                     | `(key: string) => void`                                                                 | -           |
 
-继承 `HTMLAttributes<HTMLDivElement>`。
+继承 `Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>`。
+
+### TabsItem
+
+| 属性     | 说明                               | 类型        | 默认值  |
+| -------- | ---------------------------------- | ----------- | ------- |
+| key      | 唯一标识                           | `string`    | -       |
+| label    | 选项卡标题                         | `ReactNode` | -       |
+| children | 选项卡内容                         | `ReactNode` | -       |
+| icon     | 标题前置图标                       | `ReactNode` | -       |
+| disabled | 是否禁用                           | `boolean`   | `false` |
+| closable | `editable-card` 模式下是否允许关闭 | `boolean`   | `true`  |
 
 ### TabItemProps
 

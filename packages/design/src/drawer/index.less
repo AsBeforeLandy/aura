@@ -9,6 +9,10 @@
     position: absolute;
   }
 
+  &-no-mask {
+    pointer-events: none;
+  }
+
   &-hidden {
     display: none;
   }
@@ -33,6 +37,9 @@
   color: var(--aura-text);
   box-shadow: var(--aura-shadow-lg);
   overflow: hidden;
+  outline: none;
+  pointer-events: auto;
+  transition: transform var(--aura-duration-slow) var(--aura-easing);
 
   .aura-drawer-root-inline & {
     position: absolute;

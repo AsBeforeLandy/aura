@@ -56,7 +56,59 @@
   border-radius: var(--aura-radius-lg);
   box-shadow: var(--aura-shadow-lg);
   overflow: hidden;
+  outline: none;
   animation: aura-modal-zoom-in var(--aura-duration-normal) var(--aura-easing);
+}
+
+/* ===== 命令式确认弹窗 ===== */
+.aura-modal-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aura-spacing-3);
+}
+
+.aura-modal-confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+
+  &-confirm,
+  &-warning {
+    color: var(--aura-warning);
+  }
+
+  &-info {
+    color: var(--aura-info);
+  }
+
+  &-success {
+    color: var(--aura-success);
+  }
+
+  &-error {
+    color: var(--aura-error);
+  }
+}
+
+.aura-modal-confirm-content-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.aura-modal-confirm-title {
+  font-size: var(--aura-font-size-lg);
+  font-weight: 600;
+  color: var(--aura-text);
+  line-height: 1.5;
+}
+
+.aura-modal-confirm-content {
+  margin-top: var(--aura-spacing-2);
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text-secondary);
+  line-height: 1.6;
 }
 
 .aura-modal-header {

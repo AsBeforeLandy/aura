@@ -90,16 +90,87 @@
   }
 }
 
-/* ===== 省略号 ===== */
+/* ===== 省略号（支持点击快跳 ±5 页） ===== */
 .aura-pagination-ellipsis {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 32px;
   height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
   color: var(--aura-text-tertiary);
   font-size: var(--aura-font-size-md);
+  font-family: inherit;
   letter-spacing: 2px;
+  cursor: pointer;
+  transition: all var(--aura-duration-normal) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    color: var(--aura-primary-700);
+    background: var(--aura-primary-50);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 2px;
+  }
+
+  &-disabled,
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* ===== 简洁模式 ===== */
+.aura-pagination-simple-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-1);
+  margin: 0 var(--aura-spacing-1);
+}
+
+.aura-pagination-simple-input {
+  width: 44px;
+  height: 32px;
+  padding: 0 var(--aura-spacing-1);
+  font-size: var(--aura-font-size-sm);
+  font-family: inherit;
+  color: var(--aura-text);
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  text-align: center;
+  transition: border-color var(--aura-duration-normal) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aura-primary-300);
+  }
+
+  &:focus {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 2px;
+    border-color: var(--aura-primary-500);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background: var(--aura-bg-secondary);
+    color: var(--aura-text-tertiary);
+  }
+}
+
+.aura-pagination-simple-slash,
+.aura-pagination-simple-total {
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-sm);
+}
+
+.aura-pagination-disabled {
+  opacity: 0.7;
 }
 
 /* ===== 每页条数选择器 ===== */
@@ -198,7 +269,7 @@
     &:hover:not(:disabled) {
       color: var(--aura-primary-400);
       border-color: var(--aura-primary-600);
-      background: rgba(124, 58, 237, 0.1);
+      background: var(--aura-primary-50);
     }
 
     &-active {

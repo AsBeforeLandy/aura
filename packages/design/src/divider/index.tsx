@@ -15,6 +15,10 @@ export interface DividerProps extends HTMLAttributes<HTMLDivElement> {
    *  @default 'center'
    */
   orientation?: 'left' | 'center' | 'right';
+  /** 文字是否显示为普通正文样式
+   *  @default false
+   */
+  plain?: boolean;
 }
 
 export const Divider = forwardRef<HTMLDivElement, DividerProps>(
@@ -23,6 +27,7 @@ export const Divider = forwardRef<HTMLDivElement, DividerProps>(
       direction = 'horizontal',
       variant = 'default',
       orientation = 'center',
+      plain = false,
       className,
       style,
       children,
@@ -39,19 +44,34 @@ export const Divider = forwardRef<HTMLDivElement, DividerProps>(
       variant === 'dashed' && prefixCls('divider-dashed'),
       hasText && prefixCls('divider-with-text'),
       hasText && prefixCls(`divider-with-text-${orientation}`),
+      hasText && plain && prefixCls('divider-plain'),
       className,
     );
 
     if (hasText) {
       return (
-        <div ref={ref} className={cls} style={style} role="separator" {...rest}>
+        <div
+          ref={ref}
+          className={cls}
+          style={style}
+          role="separator"
+          aria-orientation={direction}
+          {...rest}
+        >
           <span className={prefixCls('divider-inner-text')}>{children}</span>
         </div>
       );
     }
 
     return (
-      <div ref={ref} className={cls} style={style} role="separator" {...rest} />
+      <div
+        ref={ref}
+        className={cls}
+        style={style}
+        role="separator"
+        aria-orientation={direction}
+        {...rest}
+      />
     );
   },
 );

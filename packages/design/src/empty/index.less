@@ -16,6 +16,20 @@
       transition: opacity var(--aura-duration-normal) var(--aura-easing);
     }
 
+    &-simple {
+      &-ellipse {
+        fill: var(--aura-bg-tertiary);
+      }
+
+      &-g {
+        stroke: var(--aura-border-hover);
+      }
+
+      &-path {
+        fill: var(--aura-bg-secondary);
+      }
+    }
+
     /* 允许外部传入图片自适应 */
     img,
     svg {
@@ -54,7 +68,8 @@
 }
 
 /* ===== 暗色模式 ===== */
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-empty {
     &-image-default {
       opacity: 0.5;

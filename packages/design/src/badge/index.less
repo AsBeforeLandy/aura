@@ -16,9 +16,8 @@
   font-family: inherit;
   font-weight: 600;
   line-height: 1;
-  /* 彩色实底（error/success/warning/info）上的文字恒白：
-     不用 --aura-text-inverse，它在暗色模式下会翻成深灰 */
-  color: #fff;
+  /* 亮色模式下取 --aura-text-inverse（白色），暗色模式下切换为 --aura-text（浅白）确保高对比度 */
+  color: var(--aura-text-inverse);
   background: var(--aura-error);
   border-radius: var(--aura-radius-full);
   white-space: nowrap;
@@ -38,6 +37,14 @@
   height: 6px;
   padding: 0;
   border-radius: 50%;
+}
+
+/* 紧凑尺寸徽标 */
+.aura-badge-size-small {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  font-size: 10px;
 }
 
 /* ===== 数字翻滚 =====
@@ -198,9 +205,112 @@
 }
 
 // 暗色模式
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
+  .aura-badge-dot {
+    color: var(--aura-text);
+  }
+
   .aura-badge sup.aura-badge-dot {
     box-shadow: 0 0 0 2px var(--aura-bg);
+  }
+
+  .aura-badge-ribbon {
+    color: var(--aura-text);
+  }
+}
+
+/* ===== Badge.Ribbon 缎带徽标 ===== */
+.aura-badge-ribbon-wrapper {
+  position: relative;
+}
+
+.aura-badge-ribbon {
+  position: absolute;
+  top: 8px;
+  height: 22px;
+  padding: 0 var(--aura-spacing-2);
+  color: var(--aura-text-inverse);
+  line-height: 22px;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--aura-primary-700);
+  border-radius: var(--aura-radius-sm);
+  z-index: 1;
+
+  &-placement-end {
+    right: -8px;
+    border-bottom-right-radius: 0;
+
+    .aura-badge-ribbon-corner {
+      right: 0;
+      border-color: currentColor transparent transparent currentColor;
+    }
+  }
+
+  &-placement-start {
+    left: -8px;
+    border-bottom-left-radius: 0;
+
+    .aura-badge-ribbon-corner {
+      left: 0;
+      border-color: currentColor currentColor transparent transparent;
+    }
+  }
+
+  &-corner {
+    position: absolute;
+    top: 100%;
+    width: 8px;
+    height: 8px;
+    color: var(--aura-primary-900);
+    border: 4px solid;
+    transform: scaleY(0.75);
+    transform-origin: top;
+    filter: brightness(75%);
+  }
+
+  &-default {
+    background: var(--aura-gray-600);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-gray-600);
+    }
+  }
+
+  &-primary {
+    background: var(--aura-primary-700);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-primary-700);
+    }
+  }
+
+  &-success {
+    background: var(--aura-success);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-success);
+    }
+  }
+
+  &-warning {
+    background: var(--aura-warning);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-warning);
+    }
+  }
+
+  &-error {
+    background: var(--aura-error);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-error);
+    }
+  }
+
+  &-info {
+    background: var(--aura-info);
+    .aura-badge-ribbon-corner {
+      color: var(--aura-info);
+    }
   }
 }
 

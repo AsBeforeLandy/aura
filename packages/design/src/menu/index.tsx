@@ -9,7 +9,54 @@ import React, {
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { ChevronDown, DoubleLeft, DoubleRight } from '@aura-react-comp/icons';
+import { useLocale } from '../locale';
 import './index.less';
+
+/* ===== 数据驱动配置类型 ===== */
+export interface MenuItemConfig {
+  /** 唯一标识 */
+  key: string;
+  /** 菜单项类型 */
+  type?: 'item' | 'submenu' | 'group' | 'divider';
+  /** 显示标题或文案 */
+  label?: React.ReactNode;
+  /** 图标 */
+  icon?: React.ReactNode;
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 是否危险操作 */
+  danger?: boolean;
+  /** 子菜单项列表 */
+  children?: MenuItemConfig[];
+  /** 自定义类名 */
+  className?: string;
+  /** 自定义样式 */
+  style?: React.CSSProperties;
+}
+
+/* ===== 递归检测子树是否包含选中项 ===== */
+function hasSelectedDescendant(
+  children: React.ReactNode,
+  selectedKey: string | undefined,
+): boolean {
+  if (!selectedKey) return false;
+  let found = false;
+  React.Children.forEach(children, (child) => {
+    if (found || !React.isValidElement(child)) return;
+    const props = child.props as {
+      itemKey?: string;
+      children?: React.ReactNode;
+    };
+    if (props.itemKey === selectedKey) {
+      found = true;
+      return;
+    }
+    if (props.children && hasSelectedDescendant(props.children, selectedKey)) {
+      found = true;
+    }
+  });
+  return found;
+}
 
 /* ===== Context ===== */
 interface MenuContextValue {
@@ -22,7 +69,7 @@ interface MenuContextValue {
     domEvent: React.MouseEvent<HTMLDivElement>;
   }) => void;
   mode: 'vertical' | 'horizontal' | 'inline';
-  /** 当前展开的子菜单 key 列表（Menu 统一管理，受控 / 非受控在此合并） */
+  /** 当前展开的子菜单 key 列表 */
   openKeys: string[];
   /** 切换子菜单展开状态 */
   toggleOpen: (subKey: string, nextOpen: boolean) => void;
@@ -98,8 +145,6 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
     };
 
     return (
-      // 注意：role="menuitem" 不支持 aria-selected（axe 会报 aria-allowed-attr），
-      // 用全局属性 aria-current 表达「当前选中项」，这也是导航菜单的惯用写法。
       <div
         ref={ref}
         className={itemCls}
@@ -139,34 +184,20 @@ export interface SubMenuProps {
 const SubMenu = forwardRef<HTMLDivElement, SubMenuProps>(
   ({ subKey, title, icon, className, style, children }, ref) => {
     const ctx = useMenuContext();
-    const { selectedKey, openKeys, toggleOpen, parentKeys } = ctx;
-    // 展开状态统一由 Menu 管理（openKeys 受控 / defaultOpenKeys 非受控在 Menu 层合并）
+    const { selectedKey, openKeys, toggleOpen, parentKeys, mode } = ctx;
     const open = openKeys.includes(subKey);
-    // 显式带上 `| null`：@types/react 18 下 `useRef<T>(null)` 返回只读的
-    // RefObject，无法在 ref 回调中赋值；`useRef<T | null>(null)` 才是可变的。
     const containerRef = useRef<HTMLDivElement | null>(null);
 
-    // subKey 为子菜单提供稳定标识：生成确定性的面板 id，
-    // 供标题通过 aria-controls 关联，也便于测试与上层持久化展开状态。
     const panelId = subKey
       ? prefixCls(`menu-submenu-panel-${subKey}`)
       : undefined;
 
-    // 收集子项的 key，判断是否有子项被选中
-    const childKeys = React.Children.map(children, (child) => {
-      if (
-        React.isValidElement(child) &&
-        (child.props as MenuItemProps).itemKey
-      ) {
-        return (child.props as MenuItemProps).itemKey;
-      }
-      return null;
-    })?.filter(Boolean) as string[] | undefined;
-    const hasSelectedChild = !!childKeys?.some((key) => key === selectedKey);
+    // 递归检测任意深度后代是否包含当前选中项，支持多层嵌套高亮冒泡
+    const hasSelectedChild = hasSelectedDescendant(children, selectedKey);
 
-    // 点击外部收起（受控时经由 onOpenChange 通知调用方）
+    // 仅 horizontal（popup 弹出模式）才监听外部点击收起；inline / vertical 保持展开状态
     useEffect(() => {
-      if (!open) return;
+      if (!open || mode !== 'horizontal') return undefined;
       const handleClickOutside = (e: MouseEvent) => {
         if (
           containerRef.current &&
@@ -178,7 +209,7 @@ const SubMenu = forwardRef<HTMLDivElement, SubMenuProps>(
       document.addEventListener('mousedown', handleClickOutside);
       return () =>
         document.removeEventListener('mousedown', handleClickOutside);
-    }, [open, subKey, toggleOpen]);
+    }, [open, mode, subKey, toggleOpen]);
 
     const subCls = classNames(
       prefixCls('menu-submenu'),
@@ -241,7 +272,6 @@ const SubMenu = forwardRef<HTMLDivElement, SubMenuProps>(
             open && prefixCls('menu-submenu-content-open'),
           )}
         >
-          {/* 嵌套 SubMenu 需要知道自己所处的路径（keyPath 用） */}
           <MenuContext.Provider
             value={{ ...ctx, parentKeys: [...parentKeys, subKey] }}
           >
@@ -310,12 +340,71 @@ const MenuDivider = forwardRef<HTMLDivElement, MenuDividerProps>(
 
 MenuDivider.displayName = 'Menu.Divider';
 
+/* ===== 数据驱动 items 渲染 ===== */
+function renderMenuConfigItems(items: MenuItemConfig[]): React.ReactNode {
+  return items.map((item) => {
+    if (item.type === 'divider') {
+      return (
+        <MenuDivider
+          key={item.key}
+          className={item.className}
+          style={item.style}
+        />
+      );
+    }
+    if (item.type === 'group') {
+      return (
+        <MenuGroup
+          key={item.key}
+          title={item.label}
+          className={item.className}
+          style={item.style}
+        >
+          {item.children ? renderMenuConfigItems(item.children) : null}
+        </MenuGroup>
+      );
+    }
+    if (
+      item.type === 'submenu' ||
+      (item.children && item.children.length > 0)
+    ) {
+      return (
+        <SubMenu
+          key={item.key}
+          subKey={item.key}
+          title={item.label}
+          icon={item.icon}
+          className={item.className}
+          style={item.style}
+        >
+          {item.children ? renderMenuConfigItems(item.children) : null}
+        </SubMenu>
+      );
+    }
+    return (
+      <MenuItem
+        key={item.key}
+        itemKey={item.key}
+        icon={item.icon}
+        disabled={item.disabled}
+        danger={item.danger}
+        className={item.className}
+        style={item.style}
+      >
+        {item.label}
+      </MenuItem>
+    );
+  });
+}
+
 /* ===== Menu（主组件） ===== */
 export interface MenuProps {
   /** 模式
    *  @default 'vertical'
    */
   mode?: 'vertical' | 'horizontal' | 'inline';
+  /** 数据驱动菜单项配置 */
+  items?: MenuItemConfig[];
   /** 受控选中项 */
   selectedKey?: string;
   /** 默认选中项 */
@@ -334,8 +423,12 @@ export interface MenuProps {
     keyPath: string[];
     domEvent: React.MouseEvent<HTMLDivElement>;
   }) => void;
-  /** 是否可折叠（inline 模式下） */
+  /** 是否显示内置折叠开关（非 horizontal 模式下） */
   collapsible?: boolean;
+  /** 受控折叠状态（inline / vertical 模式下生效） */
+  inlineCollapsed?: boolean;
+  /** 折叠状态变化回调 */
+  onCollapse?: (collapsed: boolean) => void;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -348,6 +441,7 @@ const MenuBase = forwardRef<HTMLDivElement, MenuProps>(
   (
     {
       mode = 'vertical',
+      items,
       selectedKey: controlledKey,
       defaultSelectedKey,
       openKeys: controlledOpenKeys,
@@ -356,22 +450,30 @@ const MenuBase = forwardRef<HTMLDivElement, MenuProps>(
       onSelect,
       onClick,
       collapsible = false,
+      inlineCollapsed,
+      onCollapse,
       className,
       style,
       children,
     },
     ref,
   ) => {
+    const locale = useLocale();
+    const rootRef = useRef<HTMLDivElement | null>(null);
     const [internalKey, setInternalKey] = useState<string | undefined>(
       defaultSelectedKey,
     );
     const [internalOpenKeys, setInternalOpenKeys] =
       useState<string[]>(defaultOpenKeys);
-    // 折叠态仅由内部维护：折叠是纯展示形态，受控语义（openKeys / defaultOpenKeys）
-    // 需要另立 API，这里不越权扩展
-    const [collapsed, setCollapsed] = useState(false);
+    const [internalCollapsed, setInternalCollapsed] = useState(false);
+
     const isControlled = controlledKey !== undefined;
     const activeKey = isControlled ? controlledKey : internalKey;
+
+    const isCollapseControlled = inlineCollapsed !== undefined;
+    const collapsed = isCollapseControlled
+      ? inlineCollapsed
+      : internalCollapsed;
 
     const handleSelect = useCallback(
       (key: string) => {
@@ -393,6 +495,59 @@ const MenuBase = forwardRef<HTMLDivElement, MenuProps>(
       [controlledOpenKeys, openKeys, onOpenChange],
     );
 
+    const handleToggleCollapse = useCallback(() => {
+      const next = !collapsed;
+      if (!isCollapseControlled) {
+        setInternalCollapsed(next);
+      }
+      onCollapse?.(next);
+    }, [collapsed, isCollapseControlled, onCollapse]);
+
+    // 键盘方向键导航（vertical/inline 使用上下键，horizontal 使用左右键）
+    const handleMenuKeyDown = useCallback(
+      (e: React.KeyboardEvent<HTMLDivElement>) => {
+        const nextKey = mode === 'horizontal' ? 'ArrowRight' : 'ArrowDown';
+        const prevKey = mode === 'horizontal' ? 'ArrowLeft' : 'ArrowUp';
+        if (
+          e.key !== nextKey &&
+          e.key !== prevKey &&
+          e.key !== 'Home' &&
+          e.key !== 'End'
+        ) {
+          return;
+        }
+        const root = rootRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>(
+            '[role="menuitem"]:not([aria-disabled="true"])',
+          ),
+        );
+        if (focusables.length === 0) return;
+
+        const currentIndex = focusables.indexOf(
+          document.activeElement as HTMLElement,
+        );
+        let nextIndex = 0;
+        if (e.key === 'Home') {
+          nextIndex = 0;
+        } else if (e.key === 'End') {
+          nextIndex = focusables.length - 1;
+        } else if (e.key === nextKey) {
+          nextIndex =
+            currentIndex === -1 || currentIndex === focusables.length - 1
+              ? 0
+              : currentIndex + 1;
+        } else if (e.key === prevKey) {
+          nextIndex =
+            currentIndex <= 0 ? focusables.length - 1 : currentIndex - 1;
+        }
+        e.preventDefault();
+        focusables[nextIndex]?.focus();
+      },
+      [mode],
+    );
+
     const ctxValue: MenuContextValue = {
       selectedKey: activeKey,
       onSelect: handleSelect,
@@ -403,37 +558,49 @@ const MenuBase = forwardRef<HTMLDivElement, MenuProps>(
       parentKeys: [],
     };
 
-    // 折叠只对纵向菜单有意义；横向菜单本就横向排布，没有可折叠的宽度收益
     const canCollapse = collapsible && mode !== 'horizontal';
+    const isCollapsedStyle =
+      mode !== 'horizontal' &&
+      (canCollapse || isCollapseControlled) &&
+      collapsed;
 
     const menuCls = classNames(
       prefixCls('menu'),
       prefixCls(`menu-${mode}`),
-      canCollapse && collapsed && prefixCls('menu-collapsed'),
+      isCollapsedStyle && prefixCls('menu-collapsed'),
       className,
     );
 
     return (
       <MenuContext.Provider value={ctxValue}>
         <div
-          ref={ref}
+          ref={(node) => {
+            rootRef.current = node;
+            if (typeof ref === 'function') ref(node);
+            else if (ref) ref.current = node;
+          }}
           className={menuCls}
           style={style}
           role="menu"
           aria-orientation={mode === 'horizontal' ? 'horizontal' : 'vertical'}
+          onKeyDown={handleMenuKeyDown}
         >
           {canCollapse && (
             <button
               type="button"
               className={prefixCls('menu-collapse-trigger')}
-              aria-label={collapsed ? '展开菜单' : '折叠菜单'}
+              aria-label={
+                collapsed
+                  ? locale.menu.expandAriaLabel
+                  : locale.menu.collapseAriaLabel
+              }
               aria-expanded={!collapsed}
-              onClick={() => setCollapsed((prev) => !prev)}
+              onClick={handleToggleCollapse}
             >
               {collapsed ? <DoubleRight size={14} /> : <DoubleLeft size={14} />}
             </button>
           )}
-          {children}
+          {items ? renderMenuConfigItems(items) : children}
         </div>
       </MenuContext.Provider>
     );

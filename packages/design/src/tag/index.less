@@ -19,10 +19,31 @@
     transform var(--aura-duration-slow) cubic-bezier(0.4, 0, 0.2, 1);
   animation: aura-tag-enter 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
+  // 前置图标
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
   // 内容区
   &-content {
     display: inline-flex;
     align-items: center;
+  }
+
+  // 无边框模式
+  &&-borderless {
+    border-color: transparent;
+  }
+
+  // 自定义实底色模式
+  &&-has-color {
+    color: var(--aura-text-inverse);
+
+    .aura-tag-close {
+      color: var(--aura-text-inverse);
+    }
   }
 
   // 关闭按钮
@@ -41,7 +62,7 @@
 
     &:hover {
       color: var(--aura-text);
-      background: rgba(0, 0, 0, 0.08);
+      background: var(--aura-bg-tertiary);
       transform: scale(1.15);
     }
 
@@ -171,6 +192,16 @@
       color: var(--aura-text-inverse);
     }
   }
+
+  &&-checkable-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
 }
 
 /* ===== Tag.Group ===== */
@@ -194,34 +225,45 @@
 }
 
 // 暗色模式
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-tag {
     &-close:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--aura-bg-tertiary);
+    }
+
+    &&-has-color {
+      color: var(--aura-text);
+
+      .aura-tag-close {
+        color: var(--aura-text);
+      }
     }
 
     &&-primary {
-      background: rgba(124, 58, 237, 0.15);
-      border-color: rgba(124, 58, 237, 0.3);
-      color: var(--aura-primary-400);
+      background: var(--aura-primary-100);
+      border-color: var(--aura-primary-300);
+      color: var(--aura-primary-700);
 
       &:hover {
-        background: rgba(124, 58, 237, 0.25);
-        border-color: rgba(124, 58, 237, 0.5);
+        background: var(--aura-primary-200);
+        border-color: var(--aura-primary-400);
       }
     }
 
     &&-checkable {
-      background: rgba(139, 92, 246, 0.08);
+      background: var(--aura-bg-tertiary);
 
       &:hover {
-        background: rgba(124, 58, 237, 0.15);
+        background: var(--aura-primary-100);
+        color: var(--aura-primary-700);
       }
     }
 
     &&-checkable-checked {
       background: var(--aura-primary-600);
       border-color: var(--aura-primary-600);
+      color: var(--aura-text-inverse);
     }
   }
 }

@@ -39,22 +39,28 @@ import { Tag } from '@aura-react-comp/design';
 
 ### TagProps
 
-| 属性     | 说明       | 类型                                                                    | 默认值      |
-| -------- | ---------- | ----------------------------------------------------------------------- | ----------- |
-| variant  | 变体样式   | `'default' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info'` | `'default'` |
-| size     | 尺寸       | `'sm' \| 'md' \| 'lg'`                                                  | `'md'`      |
-| closable | 是否可关闭 | `boolean`                                                               | `false`     |
-| onClose  | 关闭回调   | `() => void`                                                            | -           |
+| 属性     | 说明                                               | 类型                                                                    | 默认值      |
+| -------- | -------------------------------------------------- | ----------------------------------------------------------------------- | ----------- |
+| variant  | 变体样式                                           | `'default' \| 'primary' \| 'success' \| 'warning' \| 'error' \| 'info'` | `'default'` |
+| size     | 尺寸                                               | `'sm' \| 'md' \| 'lg'`                                                  | `'md'`      |
+| icon     | 前置图标                                           | `ReactNode`                                                             | -           |
+| bordered | 是否有边框                                         | `boolean`                                                               | `true`      |
+| color    | 自定义颜色或预设变体名                             | `string`                                                                | -           |
+| closable | 是否可关闭                                         | `boolean`                                                               | `false`     |
+| onClose  | 关闭回调，调用 `e.preventDefault()` 可阻止自动销毁 | `(e: React.MouseEvent<HTMLElement>) => void`                            | -           |
 
-继承 `HTMLAttributes<HTMLSpanElement>`。
+继承 `HTMLAttributes<HTMLSpanElement>`。同时挂载 `Tag.Checkable` 与 `Tag.Group`。
 
 ### TagCheckableProps
 
-| 属性     | 说明                | 类型                         | 默认值  |
-| -------- | ------------------- | ---------------------------- | ------- |
-| checked  | 是否选中（受控）    | `boolean`                    | `false` |
-| onChange | 选中变化回调        | `(checked: boolean) => void` | -       |
-| value    | 在 Group 中使用的值 | `string \| number`           | -       |
+| 属性           | 说明                | 类型                         | 默认值  |
+| -------------- | ------------------- | ---------------------------- | ------- |
+| checked        | 是否选中（受控）    | `boolean`                    | -       |
+| defaultChecked | 默认是否选中        | `boolean`                    | `false` |
+| size           | 尺寸                | `'sm' \| 'md' \| 'lg'`       | `'md'`  |
+| disabled       | 是否禁用            | `boolean`                    | `false` |
+| onChange       | 选中变化回调        | `(checked: boolean) => void` | -       |
+| value          | 在 Group 中使用的值 | `string \| number`           | -       |
 
 继承 `HTMLAttributes<HTMLSpanElement>`。
 

@@ -1,5 +1,7 @@
-import React, { forwardRef, useState, useCallback } from 'react';
+import React, { forwardRef, useState, useCallback, useContext } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useComponentSize } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 import './index.less';
 
 /**
@@ -37,37 +39,48 @@ export interface SwitchProps extends Omit<
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
   (
     {
-      size = 'md',
-      disabled = false,
+      size,
+      disabled,
       loading = false,
       checked: controlledChecked,
       defaultChecked = false,
       checkedChildren,
       unCheckedChildren,
       onChange,
+      onClick,
       className,
       style,
       ...rest
     },
     ref,
   ) => {
+    const configSize = useComponentSize();
+    const formDisabled = useContext(FormDisabledContext);
+    const resolvedSize = size ?? configSize ?? 'md';
+    const mergedDisabled = disabled ?? formDisabled ?? false;
+
     const isControlled = controlledChecked !== undefined;
     const [internalChecked, setInternalChecked] = useState(defaultChecked);
     const checked = isControlled ? controlledChecked : internalChecked;
 
-    const handleClick = useCallback(() => {
-      if (disabled || loading) return;
-      if (!isControlled) {
-        setInternalChecked(!checked);
-      }
-      onChange?.(!checked);
-    }, [checked, disabled, loading, isControlled, onChange]);
+    const handleClick = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (mergedDisabled || loading) return;
+        const nextChecked = !checked;
+        if (!isControlled) {
+          setInternalChecked(nextChecked);
+        }
+        onChange?.(nextChecked);
+        onClick?.(e);
+      },
+      [checked, mergedDisabled, loading, isControlled, onChange, onClick],
+    );
 
     const cls = classNames(
       prefixCls('switch'),
-      prefixCls(`switch-${size}`),
+      prefixCls(`switch-${resolvedSize}`),
       checked && prefixCls('switch-checked'),
-      disabled && prefixCls('switch-disabled'),
+      mergedDisabled && prefixCls('switch-disabled'),
       loading && prefixCls('switch-loading'),
       className,
     );
@@ -79,10 +92,11 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         {...rest}
         role="switch"
         aria-checked={checked}
+        aria-busy={loading || undefined}
         className={cls}
         style={style}
         onClick={handleClick}
-        disabled={disabled}
+        disabled={mergedDisabled}
       >
         <span className={prefixCls('switch-inner')}>
           {checked ? checkedChildren : unCheckedChildren}

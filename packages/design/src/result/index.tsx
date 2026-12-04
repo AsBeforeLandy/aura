@@ -25,6 +25,8 @@ export interface ResultProps {
   icon?: React.ReactNode;
   /** 附加内容（如操作按钮） */
   extra?: React.ReactNode;
+  /** 详情扩展区（展示具体错误明细或补充说明） */
+  children?: React.ReactNode;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -47,7 +49,16 @@ const defaultIcons: Record<string, React.ReactNode> = {
 
 export const Result = forwardRef<HTMLDivElement, ResultProps>(
   (
-    { variant = 'info', title, subtitle, icon, extra, className, style },
+    {
+      variant = 'info',
+      title,
+      subtitle,
+      icon,
+      extra,
+      children,
+      className,
+      style,
+    },
     ref,
   ) => {
     const locale = useLocale();
@@ -76,6 +87,9 @@ export const Result = forwardRef<HTMLDivElement, ResultProps>(
           <div className={prefixCls('result-subtitle')}>{subtitle}</div>
         )}
         {extra && <div className={prefixCls('result-extra')}>{extra}</div>}
+        {children !== undefined && children !== null && (
+          <div className={prefixCls('result-content')}>{children}</div>
+        )}
       </div>
     );
   },

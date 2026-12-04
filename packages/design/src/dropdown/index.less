@@ -6,125 +6,106 @@
 }
 
 .aura-dropdown-menu {
-  position: absolute;
+  position: fixed;
   z-index: 1070;
   width: max-content;
   min-width: 160px;
   padding: var(--aura-spacing-1) 0;
   margin: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--aura-font-size-md);
+  line-height: 1.5;
+  color: var(--aura-text);
   border-radius: var(--aura-radius-md);
   background: var(--aura-bg);
   border: 1px solid var(--aura-border);
   box-shadow: var(--aura-shadow-lg);
   opacity: 0;
-  transform: scaleY(0.8);
+  transform: scale(0.95);
   transform-origin: top center;
   transition:
-    opacity var(--aura-duration-normal) cubic-bezier(0.4, 0, 0.2, 1),
-    transform var(--aura-duration-normal) cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity var(--aura-duration-fast) var(--aura-easing),
+    transform var(--aura-duration-fast) var(--aura-easing);
 
   // ===== 出现状态 =====
   &&-visible {
     opacity: 1;
-    transform: scaleY(1);
+    transform: scale(1);
   }
 
-  // ===== 方位定位 =====
+  // ===== 12 方位 transform-origin =====
   &&-bottom {
-    top: calc(100% + 12px);
-    left: 50%;
     transform-origin: top center;
   }
 
   &&-bottomLeft {
-    top: calc(100% + 12px);
-    left: 0;
     transform-origin: top left;
   }
 
   &&-bottomRight {
-    top: calc(100% + 12px);
-    right: 0;
     transform-origin: top right;
   }
 
   &&-top {
-    bottom: calc(100% + 12px);
-    left: 50%;
     transform-origin: bottom center;
-    transform: scaleY(0.8);
   }
 
   &&-topLeft {
-    bottom: calc(100% + 12px);
-    left: 0;
     transform-origin: bottom left;
-    transform: scaleY(0.8);
   }
 
   &&-topRight {
-    bottom: calc(100% + 12px);
-    right: 0;
     transform-origin: bottom right;
-    transform: scaleY(0.8);
   }
 
   &&-left {
-    right: calc(100% + 12px);
-    top: 50%;
-    transform: translateY(-50%) scaleX(0.8);
     transform-origin: right center;
   }
 
+  &&-leftTop {
+    transform-origin: right top;
+  }
+
+  &&-leftBottom {
+    transform-origin: right bottom;
+  }
+
   &&-right {
-    left: calc(100% + 12px);
-    top: 50%;
-    transform: translateY(-50%) scaleX(0.8);
     transform-origin: left center;
   }
 
-  // 修正 visible 状态的 transform
-  &&-visible&&-top,
-  &&-visible&&-topLeft,
-  &&-visible&&-topRight {
-    transform: scaleY(1);
+  &&-rightTop {
+    transform-origin: left top;
   }
 
-  &&-visible&&-bottom {
-    transform: translateX(-50%) scaleY(1);
-  }
-
-  &&-visible&&-left {
-    transform: translateY(-50%) scaleX(1);
-  }
-
-  &&-visible&&-right {
-    transform: translateY(-50%) scaleX(1);
+  &&-rightBottom {
+    transform-origin: left bottom;
   }
 }
 
 // ===== 箭头 =====
 .aura-dropdown-arrow {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: var(--aura-bg);
   border: 1px solid var(--aura-border);
   transform: rotate(45deg);
   z-index: 0;
 
-  // 下方弹出 → 箭头在顶部，隐藏下侧和右侧边框
+  // 下方弹出 → 箭头在顶部
   .aura-dropdown-menu-bottom &,
   .aura-dropdown-menu-bottomLeft &,
   .aura-dropdown-menu-bottomRight & {
-    top: -6px;
+    top: -5px;
     border-bottom: none;
     border-right: none;
   }
 
   .aura-dropdown-menu-bottom & {
     left: 50%;
-    margin-left: -5px;
+    margin-left: -4px;
   }
 
   .aura-dropdown-menu-bottomLeft & {
@@ -135,18 +116,18 @@
     right: 16px;
   }
 
-  // 上方弹出 → 箭头在底部，隐藏上侧和左侧边框
+  // 上方弹出 → 箭头在底部
   .aura-dropdown-menu-top &,
   .aura-dropdown-menu-topLeft &,
   .aura-dropdown-menu-topRight & {
-    bottom: -6px;
+    bottom: -5px;
     border-top: none;
     border-left: none;
   }
 
   .aura-dropdown-menu-top & {
     left: 50%;
-    margin-left: -5px;
+    margin-left: -4px;
   }
 
   .aura-dropdown-menu-topLeft & {
@@ -158,21 +139,47 @@
   }
 
   // 左侧弹出 → 箭头在右侧
+  .aura-dropdown-menu-left &,
+  .aura-dropdown-menu-leftTop &,
+  .aura-dropdown-menu-leftBottom & {
+    right: -5px;
+    border-bottom: none;
+    border-left: none;
+  }
+
   .aura-dropdown-menu-left & {
-    right: -6px;
     top: 50%;
-    margin-top: -5px;
+    margin-top: -4px;
+  }
+
+  .aura-dropdown-menu-leftTop & {
+    top: 12px;
+  }
+
+  .aura-dropdown-menu-leftBottom & {
+    bottom: 12px;
+  }
+
+  // 右侧弹出 → 箭头在左侧
+  .aura-dropdown-menu-right &,
+  .aura-dropdown-menu-rightTop &,
+  .aura-dropdown-menu-rightBottom & {
+    left: -5px;
     border-top: none;
     border-right: none;
   }
 
-  // 右侧弹出 → 箭头在左侧
   .aura-dropdown-menu-right & {
-    left: -6px;
     top: 50%;
-    margin-top: -5px;
-    border-bottom: none;
-    border-left: none;
+    margin-top: -4px;
+  }
+
+  .aura-dropdown-menu-rightTop & {
+    top: 12px;
+  }
+
+  .aura-dropdown-menu-rightBottom & {
+    bottom: 12px;
   }
 }
 
@@ -182,14 +189,17 @@
   z-index: 1;
   display: flex;
   align-items: center;
+  gap: var(--aura-spacing-2);
   padding: var(--aura-spacing-2) var(--aura-spacing-3);
   font-size: var(--aura-font-size-md);
   color: var(--aura-text);
   cursor: pointer;
   transition: background var(--aura-duration-fast) var(--aura-easing);
   white-space: nowrap;
+  outline: none;
 
-  &:hover {
+  &:hover,
+  &&-active {
     background: var(--aura-bg-secondary);
   }
 
@@ -199,7 +209,8 @@
     cursor: not-allowed;
     opacity: 0.5;
 
-    &:hover {
+    &:hover,
+    &.aura-dropdown-menu-item-active {
       background: transparent;
     }
   }
@@ -208,40 +219,53 @@
   &&-danger {
     color: var(--aura-error);
 
-    &:hover {
-      background: rgba(239, 68, 68, 0.08);
+    &:hover,
+    &.aura-dropdown-menu-item-active {
+      background: var(--aura-error-light);
     }
   }
 }
 
-// ===== 暗色模式 =====
-[data-theme='dark'] {
+.aura-dropdown-menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: var(--aura-font-size-md);
+}
+
+.aura-dropdown-menu-item-label {
+  flex: 1;
+}
+
+.aura-dropdown-menu-submenu-arrow {
+  margin-left: var(--aura-spacing-2);
+  color: var(--aura-text-tertiary);
+  font-size: var(--aura-font-size-md);
+  line-height: 1;
+}
+
+.aura-dropdown-menu-divider {
+  height: 1px;
+  margin: var(--aura-spacing-1) 0;
+  background: var(--aura-border);
+}
+
+// ===== 多级子菜单 =====
+.aura-dropdown-submenu-popup {
+  position: absolute;
+  top: calc(-1 * var(--aura-spacing-1));
+  left: calc(100% + var(--aura-spacing-1));
+  z-index: 1071;
+  min-width: 150px;
+  padding: var(--aura-spacing-1) 0;
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-border);
+  box-shadow: var(--aura-shadow-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
   .aura-dropdown-menu {
-    background: var(--aura-gray-800);
-    border-color: var(--aura-gray-700);
-    box-shadow:
-      var(--aura-shadow-lg),
-      0 0 20px rgba(124, 58, 237, 0.1);
-  }
-
-  .aura-dropdown-arrow {
-    background: var(--aura-gray-800);
-    border-color: var(--aura-gray-700);
-  }
-
-  .aura-dropdown-menu-item {
-    color: var(--aura-gray-100);
-
-    &:hover {
-      background: var(--aura-gray-700);
-    }
-
-    &&-danger {
-      color: #f87171;
-
-      &:hover {
-        background: rgba(239, 68, 68, 0.15);
-      }
-    }
+    transition: none;
   }
 }

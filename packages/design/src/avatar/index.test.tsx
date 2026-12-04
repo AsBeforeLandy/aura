@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Avatar, AvatarGroup } from './index';
+import { ConfigProvider } from '../config-provider';
 
 describe('Avatar', () => {
   it('should render with text children', () => {
@@ -137,5 +138,49 @@ describe('AvatarGroup', () => {
     const avatar = container.querySelector('.aura-avatar') as HTMLSpanElement;
     expect(avatar.classList.contains('aura-avatar-square')).toBe(true);
     expect(avatar.style.width).toBe('24px');
+  });
+
+  it('should preserve square shape on overflow indicator and mount Avatar.Group', () => {
+    expect(Avatar.Group).toBe(AvatarGroup);
+    const { container } = render(
+      <Avatar.Group maxCount={1} shape="square">
+        <Avatar>A</Avatar>
+        <Avatar>B</Avatar>
+      </Avatar.Group>,
+    );
+    const overflow = container.querySelector('.aura-avatar-group-overflow')!;
+    expect(overflow.classList.contains('aura-avatar-square')).toBe(true);
+    expect(overflow.classList.contains('aura-avatar-circle')).toBe(false);
+  });
+
+  it('should support icon, srcSet, onError, alt initial fallback and ConfigProvider size', () => {
+    const onError = vi.fn(() => false);
+    const { container, rerender, getByTestId, getByText } = render(
+      <ConfigProvider size="lg">
+        <Avatar
+          src="https://example.com/a.png"
+          srcSet="https://example.com/a@2x.png 2x"
+          onError={onError}
+          alt="alice"
+        />
+      </ConfigProvider>,
+    );
+    const avatar = container.querySelector('.aura-avatar') as HTMLElement;
+    expect(avatar.style.width).toBe('40px');
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('srcset')).toBe('https://example.com/a@2x.png 2x');
+
+    // onError 返回 false 时不回退
+    fireEvent.error(img);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('img')).not.toBeNull();
+
+    // 无 children/icon 时用 alt 首字母回退
+    rerender(<Avatar alt="bob" />);
+    expect(getByText('B')).toBeDefined();
+
+    // 图标模式
+    rerender(<Avatar icon={<span data-testid="av-icon">★</span>} />);
+    expect(getByTestId('av-icon')).toBeDefined();
   });
 });

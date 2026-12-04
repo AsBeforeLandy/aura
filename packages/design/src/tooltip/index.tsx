@@ -4,29 +4,30 @@ import React, {
   useCallback,
   useRef,
   useEffect,
+  useId,
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import {
+  renderOverlayPortal,
+  useAnchoredOverlay,
+  useOverlayEffects,
+  type AnchoredPlacement,
+  type OverlayContainer,
+} from '../_utils/overlay';
+import { usePopupContainer } from '../config-provider';
 import './index.less';
+
+/** 文字提示挂载容器配置 */
+export type TooltipPopupContainer =
+  OverlayContainer | ((triggerNode?: HTMLElement) => HTMLElement);
 
 export interface TooltipProps {
   /** 提示内容 */
   content: React.ReactNode;
-  /** 弹出方位
+  /** 弹出方位（12 方位，自动防裁切翻转）
    *  @default 'top'
    */
-  placement?:
-    | 'top'
-    | 'bottom'
-    | 'left'
-    | 'right'
-    | 'topLeft'
-    | 'topRight'
-    | 'bottomLeft'
-    | 'bottomRight'
-    | 'leftTop'
-    | 'leftBottom'
-    | 'rightTop'
-    | 'rightBottom';
+  placement?: AnchoredPlacement;
   /** 触发方式
    *  @default 'hover'
    */
@@ -47,8 +48,16 @@ export interface TooltipProps {
   open?: boolean;
   /** 显示状态变化回调（受控 / 非受控均会触发） */
   onOpenChange?: (open: boolean) => void;
-  /** 是否禁用 */
+  /** 是否显示指向箭头
+   *  @default true
+   */
+  arrow?: boolean;
+  /** 是否禁用
+   *  @default false
+   */
   disabled?: boolean;
+  /** 弹层挂载容器，传 false 时原地渲染 */
+  getPopupContainer?: TooltipPopupContainer;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -71,48 +80,76 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       mouseLeaveDelay = 0,
       open: controlledOpen,
       onOpenChange,
+      arrow = true,
       disabled = false,
+      getPopupContainer,
       className,
       style,
       children,
     },
     ref,
   ) => {
+    const contextPopupContainer = usePopupContainer();
+    const tooltipId = useId();
     const isControlled = controlledOpen !== undefined;
     const enterDelay = mouseEnterDelay ?? delay;
 
     const [internalOpen, setInternalOpen] = useState(false);
-    // mounted：DOM 是否挂载（含退场动画期）；animating：是否处于显示动画态
-    const [mounted, setMounted] = useState(false);
-    const [animating, setAnimating] = useState(false);
+    const [mounted, setMounted] = useState(Boolean(controlledOpen));
+    const [animating, setAnimating] = useState(Boolean(controlledOpen));
 
+    const triggerRef = useRef<HTMLDivElement | null>(null);
+    const popupRef = useRef<HTMLDivElement | null>(null);
     const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const onOpenChangeRef = useRef(onOpenChange);
+    onOpenChangeRef.current = onOpenChange;
 
+    // 清理全部定时器（含退场卸载 timer，避免泄漏或竞态卸载）
     const clearTimers = useCallback(() => {
-      if (enterTimerRef.current) clearTimeout(enterTimerRef.current);
-      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-      enterTimerRef.current = null;
-      leaveTimerRef.current = null;
+      if (enterTimerRef.current !== null) {
+        clearTimeout(enterTimerRef.current);
+        enterTimerRef.current = null;
+      }
+      if (leaveTimerRef.current !== null) {
+        clearTimeout(leaveTimerRef.current);
+        leaveTimerRef.current = null;
+      }
+      if (unmountTimerRef.current !== null) {
+        clearTimeout(unmountTimerRef.current);
+        unmountTimerRef.current = null;
+      }
     }, []);
 
     const currentOpen = isControlled ? controlledOpen : internalOpen;
 
     // 受控模式：跟随 open prop 驱动动画与挂载
     useEffect(() => {
-      if (!isControlled) return;
+      if (!isControlled) return undefined;
       if (controlledOpen) {
+        if (unmountTimerRef.current !== null) {
+          clearTimeout(unmountTimerRef.current);
+          unmountTimerRef.current = null;
+        }
         setMounted(true);
         setAnimating(true);
-      } else {
-        setAnimating(false);
-        const timer = setTimeout(() => setMounted(false), LEAVE_DURATION);
-        return () => clearTimeout(timer);
+        return undefined;
       }
+      setAnimating(false);
+      unmountTimerRef.current = setTimeout(() => {
+        unmountTimerRef.current = null;
+        setMounted(false);
+      }, LEAVE_DURATION);
+      return () => {
+        if (unmountTimerRef.current !== null) {
+          clearTimeout(unmountTimerRef.current);
+          unmountTimerRef.current = null;
+        }
+      };
     }, [isControlled, controlledOpen]);
 
-    // 显示（enterDelay 为 0 时同步执行，与既有行为一致）
+    // 显示（enterDelay 为 0 时同步执行）
     const show = useCallback(() => {
       if (disabled) return;
       clearTimers();
@@ -122,35 +159,41 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
           setAnimating(true);
           setInternalOpen(true);
         }
-        onOpenChange?.(true);
+        onOpenChangeRef.current?.(true);
       };
       if (enterDelay > 0) {
-        enterTimerRef.current = setTimeout(triggerShow, enterDelay);
+        enterTimerRef.current = setTimeout(() => {
+          enterTimerRef.current = null;
+          triggerShow();
+        }, enterDelay);
       } else {
         triggerShow();
       }
-    }, [disabled, clearTimers, isControlled, onOpenChange, enterDelay]);
+    }, [disabled, clearTimers, isControlled, enterDelay]);
 
     // 隐藏（退场动画结束后卸载 DOM；leaveDelay 为 0 时同步执行）
     const hide = useCallback(() => {
       if (disabled) return;
       clearTimers();
       const triggerHide = () => {
-        onOpenChange?.(false);
+        onOpenChangeRef.current?.(false);
         if (isControlled) return;
         setAnimating(false);
         setInternalOpen(false);
-        unmountTimerRef.current = setTimeout(
-          () => setMounted(false),
-          LEAVE_DURATION,
-        );
+        unmountTimerRef.current = setTimeout(() => {
+          unmountTimerRef.current = null;
+          setMounted(false);
+        }, LEAVE_DURATION);
       };
       if (mouseLeaveDelay > 0) {
-        leaveTimerRef.current = setTimeout(triggerHide, mouseLeaveDelay);
+        leaveTimerRef.current = setTimeout(() => {
+          leaveTimerRef.current = null;
+          triggerHide();
+        }, mouseLeaveDelay);
       } else {
         triggerHide();
       }
-    }, [disabled, clearTimers, isControlled, onOpenChange, mouseLeaveDelay]);
+    }, [disabled, clearTimers, isControlled, mouseLeaveDelay]);
 
     // 切换（click 触发）
     const toggle = useCallback(() => {
@@ -162,49 +205,105 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       }
     }, [disabled, currentOpen, show, hide]);
 
-    // 组件卸载时清理定时器
+    // ESC 栈关闭（任意模式下按 Escape 均可关闭提示）
+    useOverlayEffects(currentOpen, true, false, () => {
+      hide();
+    });
+
+    // click 模式下点击外部关闭
     useEffect(() => {
-      return () => clearTimers();
-    }, [clearTimers]);
+      if (trigger !== 'click' || !currentOpen) return undefined;
+      const handleClickOutside = (e: MouseEvent) => {
+        const target = e.target as Node | null;
+        if (
+          target &&
+          !triggerRef.current?.contains(target) &&
+          !popupRef.current?.contains(target)
+        ) {
+          hide();
+        }
+      };
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }, [trigger, currentOpen, hide]);
+
+    // 组件卸载时清理所有定时器
+    useEffect(() => clearTimers, [clearTimers]);
+
+    const hasContent =
+      content !== null && content !== undefined && content !== '';
+    const shouldRenderPopup = mounted && hasContent;
+
+    const { style: anchoredStyle, actualPlacement } = useAnchoredOverlay({
+      open: shouldRenderPopup,
+      triggerRef,
+      popupRef,
+      placement,
+      gap: arrow ? 8 : 6,
+    });
+
+    const resolvePopupContainer = (): OverlayContainer | undefined => {
+      if (getPopupContainer === false) return false;
+      if (typeof getPopupContainer === 'function') {
+        return () => getPopupContainer(triggerRef.current ?? undefined);
+      }
+      if (getPopupContainer !== undefined) {
+        return getPopupContainer;
+      }
+      if (contextPopupContainer) {
+        return () => contextPopupContainer(triggerRef.current ?? undefined);
+      }
+      return undefined;
+    };
 
     // 构建子元素的 props
-    const childProps: Record<string, unknown> = {};
     const childOwnProps = children.props as Record<string, unknown>;
+    const existingDescribedBy = childOwnProps['aria-describedby'] as
+      string | undefined;
+    const childProps: Record<string, unknown> = {
+      'aria-describedby': shouldRenderPopup
+        ? existingDescribedBy
+          ? `${existingDescribedBy} ${tooltipId}`
+          : tooltipId
+        : existingDescribedBy,
+    };
 
     if (trigger === 'hover') {
       childProps.onMouseEnter = (e: React.MouseEvent) => {
         show();
         (
           childOwnProps.onMouseEnter as
-            ((e: React.MouseEvent) => void) | undefined
+            ((ev: React.MouseEvent) => void) | undefined
         )?.(e);
       };
       childProps.onMouseLeave = (e: React.MouseEvent) => {
         hide();
         (
           childOwnProps.onMouseLeave as
-            ((e: React.MouseEvent) => void) | undefined
+            ((ev: React.MouseEvent) => void) | undefined
         )?.(e);
       };
     } else if (trigger === 'click') {
       childProps.onClick = (e: React.MouseEvent) => {
         toggle();
         (
-          childOwnProps.onClick as ((e: React.MouseEvent) => void) | undefined
+          childOwnProps.onClick as ((ev: React.MouseEvent) => void) | undefined
         )?.(e);
       };
     } else if (trigger === 'focus') {
       childProps.onFocus = (e: React.FocusEvent) => {
         show();
         (
-          childOwnProps.onFocus as ((e: React.FocusEvent) => void) | undefined
+          childOwnProps.onFocus as ((ev: React.FocusEvent) => void) | undefined
         )?.(e);
       };
       childProps.onBlur = (e: React.FocusEvent) => {
         hide();
-        (childOwnProps.onBlur as ((e: React.FocusEvent) => void) | undefined)?.(
-          e,
-        );
+        (
+          childOwnProps.onBlur as ((ev: React.FocusEvent) => void) | undefined
+        )?.(e);
       };
     }
 
@@ -212,19 +311,40 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
 
     const tooltipCls = classNames(
       prefixCls('tooltip'),
-      prefixCls(`tooltip-${placement}`),
+      prefixCls(`tooltip-${actualPlacement}`),
       animating && prefixCls('tooltip-visible'),
     );
 
-    return (
-      <div ref={ref} className={wrapperCls} style={style}>
-        {React.cloneElement(children, childProps)}
-        {mounted && content && (
-          <div className={tooltipCls} role="tooltip">
-            <div className={prefixCls('tooltip-content')}>{content}</div>
-            <div className={prefixCls('tooltip-arrow')} />
-          </div>
+    const popupNode = shouldRenderPopup ? (
+      <div
+        ref={popupRef}
+        id={tooltipId}
+        className={tooltipCls}
+        style={anchoredStyle}
+        role="tooltip"
+        data-placement={actualPlacement}
+      >
+        <div className={prefixCls('tooltip-content')}>{content}</div>
+        {arrow && (
+          <div className={prefixCls('tooltip-arrow')} aria-hidden="true" />
         )}
+      </div>
+    ) : null;
+
+    return (
+      <div
+        ref={(node) => {
+          triggerRef.current = node;
+          if (typeof ref === 'function') ref(node);
+          else if (ref)
+            (ref as React.MutableRefObject<HTMLDivElement | null>).current =
+              node;
+        }}
+        className={wrapperCls}
+        style={style}
+      >
+        {React.cloneElement(children, childProps)}
+        {popupNode && renderOverlayPortal(popupNode, resolvePopupContainer())}
       </div>
     );
   },

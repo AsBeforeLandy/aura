@@ -1,28 +1,26 @@
-import React, { forwardRef, CSSProperties } from 'react';
+import React, { forwardRef, CSSProperties, HTMLAttributes } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import './index.less';
 
-export interface FlexProps {
+export interface FlexProps extends HTMLAttributes<HTMLDivElement> {
   /** 主轴方向
    *  @default 'row'
    */
   direction?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  /** 是否垂直方向排列（等价于 direction='column'，显式传 direction 时以 direction 为准）
+   *  @default false
+   */
+  vertical?: boolean;
   /** 主轴对齐方式 */
   justify?: 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
   /** 交叉轴对齐方式 */
   align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline';
-  /** 是否换行，传 true 等价于 'wrap'
+  /** 是否换行，传 true 等价于 'wrap'，false 等价于 'nowrap'
    *  @default 'nowrap'
    */
-  wrap?: 'nowrap' | 'wrap' | 'wrap-reverse' | true;
+  wrap?: boolean | 'nowrap' | 'wrap' | 'wrap-reverse';
   /** 间距：预设值或具体像素值 */
   gap?: 'sm' | 'md' | 'lg' | number;
-  /** 自定义类名 */
-  className?: string;
-  /** 自定义样式 */
-  style?: React.CSSProperties;
-  /** 子元素 */
-  children?: React.ReactNode;
 }
 
 /** justify 映射 */
@@ -54,7 +52,8 @@ const gapMap: Record<string, number> = {
 export const Flex = forwardRef<HTMLDivElement, FlexProps>(
   (
     {
-      direction = 'row',
+      direction,
+      vertical = false,
       justify,
       align,
       wrap = 'nowrap',
@@ -62,16 +61,20 @@ export const Flex = forwardRef<HTMLDivElement, FlexProps>(
       className,
       style,
       children,
+      ...rest
     },
     ref,
   ) => {
     const cls = classNames(prefixCls('flex'), className);
+    const resolvedDirection = direction ?? (vertical ? 'column' : 'row');
+    const resolvedWrap =
+      typeof wrap === 'boolean' ? (wrap ? 'wrap' : 'nowrap') : wrap;
 
     // 构建 inline style 用于动态 flex 属性
     const flexStyle: CSSProperties = {
       ...style,
-      flexDirection: direction,
-      flexWrap: wrap === true ? 'wrap' : wrap,
+      flexDirection: resolvedDirection,
+      flexWrap: resolvedWrap,
       ...(justify ? { justifyContent: justifyMap[justify] } : {}),
       ...(align ? { alignItems: alignMap[align] } : {}),
       ...(gap !== undefined
@@ -80,7 +83,7 @@ export const Flex = forwardRef<HTMLDivElement, FlexProps>(
     };
 
     return (
-      <div ref={ref} className={cls} style={flexStyle}>
+      <div ref={ref} className={cls} style={flexStyle} {...rest}>
         {children}
       </div>
     );

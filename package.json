@@ -60,9 +60,9 @@
       "limit": "22 kB"
     },
     {
-      "name": "ui (全量 esm)",
+      "name": "ui (全量 esm，52 组件)",
       "path": "packages/design/esm/**/*.js",
-      "limit": "108 kB"
+      "limit": "180 kB"
     },
     {
       "name": "business (全量 esm)",

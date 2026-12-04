@@ -4,12 +4,15 @@ import React, {
   useContext,
   useState,
   useCallback,
-  useRef,
-  useEffect,
+  useId,
+  HTMLAttributes,
 } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { ChevronDown } from '@aura-react-comp/icons';
 import './index.less';
+
+/** 可折叠触发区域类型 */
+export type CollapseCollapsibleType = 'header' | 'icon' | 'disabled';
 
 /* ===== Collapse Context ===== */
 
@@ -20,113 +23,186 @@ interface CollapseContextValue {
   toggle: (key: string) => void;
   /** 展开图标位置 */
   expandIconPosition: 'start' | 'end';
+  /** 默认触发区域 */
+  collapsible?: CollapseCollapsibleType;
+  /** 折叠后是否销毁内容 */
+  destroyInactivePanel: boolean;
+  /** 无障碍 ID 前缀 */
+  idPrefix: string;
 }
 
 const CollapseContext = createContext<CollapseContextValue | null>(null);
 
 /* ===== CollapseItem ===== */
 
-export interface CollapseItemProps {
+export interface CollapseItemProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'title'
+> {
   /** 面板唯一标识（避免与 React key 冲突，使用 itemKey） */
   itemKey: string;
   /** 面板标题 */
   title: React.ReactNode;
+  /** 标题栏右侧扩展内容 */
+  extra?: React.ReactNode;
   /** 是否禁用 */
   disabled?: boolean;
+  /** 可触发折叠的区域类型 */
+  collapsible?: CollapseCollapsibleType;
+}
+
+/** 数据驱动模式单项配置 */
+export interface CollapseItemType {
+  /** 面板唯一标识 */
+  key: string;
+  /** 面板标题 */
+  label: React.ReactNode;
+  /** 面板内容 */
+  children?: React.ReactNode;
+  /** 标题栏右侧扩展内容 */
+  extra?: React.ReactNode;
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 可触发折叠的区域类型 */
+  collapsible?: CollapseCollapsibleType;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
   style?: React.CSSProperties;
-  /** 面板内容 */
-  children?: React.ReactNode;
 }
 
 const CollapseItem = forwardRef<HTMLDivElement, CollapseItemProps>(
-  ({ itemKey, title, disabled = false, className, style, children }, ref) => {
+  (
+    {
+      itemKey,
+      title,
+      extra,
+      disabled = false,
+      collapsible: itemCollapsible,
+      className,
+      style,
+      children,
+      ...rest
+    },
+    ref,
+  ) => {
     const ctx = useContext(CollapseContext);
     if (!ctx) {
       throw new Error('Collapse.Item must be used within a Collapse component');
     }
 
-    const { activeKeys, toggle, expandIconPosition } = ctx;
-    const isActive = activeKeys.includes(itemKey);
-    const contentRef = useRef<HTMLDivElement>(null);
-    const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
+    const {
+      activeKeys,
+      toggle,
+      expandIconPosition,
+      collapsible: groupCollapsible,
+      destroyInactivePanel,
+      idPrefix,
+    } = ctx;
 
-    // 展开时计算 scrollHeight
-    useEffect(() => {
-      if (isActive && contentRef.current) {
-        setMaxHeight(contentRef.current.scrollHeight);
-      } else {
-        setMaxHeight(undefined);
-      }
-    }, [isActive]);
+    const resolvedCollapsible = itemCollapsible ?? groupCollapsible ?? 'header';
+    const isDisabled = disabled || resolvedCollapsible === 'disabled';
+    const isIconOnlyTrigger = !isDisabled && resolvedCollapsible === 'icon';
+    const isActive = activeKeys.includes(itemKey);
+
+    const safeKey = itemKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const headerId = `${idPrefix}-header-${safeKey}`;
+    const panelId = `${idPrefix}-panel-${safeKey}`;
 
     const itemCls = classNames(
       prefixCls('collapse-item'),
       isActive && prefixCls('collapse-item-active'),
-      disabled && prefixCls('collapse-item-disabled'),
+      isDisabled && prefixCls('collapse-item-disabled'),
+      isIconOnlyTrigger && prefixCls('collapse-item-collapsible-icon'),
       className,
     );
 
-    const handleClick = () => {
-      if (disabled) return;
+    const triggerToggle = () => {
+      if (isDisabled) return;
       toggle(itemKey);
+    };
+
+    const handleHeaderClick = () => {
+      if (isIconOnlyTrigger) return;
+      triggerToggle();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        handleClick();
+        triggerToggle();
       }
     };
 
-    const contentStyle: React.CSSProperties = isActive
-      ? { maxHeight: maxHeight ?? 0, overflow: 'hidden' }
-      : { maxHeight: 0, overflow: 'hidden' };
+    const renderArrow = () => {
+      const arrowCls = classNames(
+        prefixCls('collapse-arrow'),
+        isActive && prefixCls('collapse-arrow-active'),
+      );
+      if (isIconOnlyTrigger) {
+        return (
+          <button
+            type="button"
+            className={arrowCls}
+            aria-expanded={isActive}
+            aria-controls={panelId}
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerToggle();
+            }}
+          >
+            <ChevronDown size={14} />
+          </button>
+        );
+      }
+      return (
+        <span className={arrowCls} aria-hidden="true">
+          <ChevronDown size={14} />
+        </span>
+      );
+    };
 
     return (
-      <div ref={ref} className={itemCls} style={style}>
+      <div ref={ref} className={itemCls} style={style} {...rest}>
         <div
+          id={headerId}
           className={prefixCls('collapse-header')}
-          onClick={handleClick}
-          onKeyDown={handleKeyDown}
-          role="button"
-          tabIndex={disabled ? -1 : 0}
-          aria-expanded={isActive}
-          aria-disabled={disabled}
+          onClick={handleHeaderClick}
+          onKeyDown={isIconOnlyTrigger ? undefined : handleKeyDown}
+          role={isIconOnlyTrigger ? undefined : 'button'}
+          tabIndex={isDisabled || isIconOnlyTrigger ? -1 : 0}
+          aria-expanded={isIconOnlyTrigger ? undefined : isActive}
+          aria-controls={isIconOnlyTrigger ? undefined : panelId}
+          aria-disabled={isDisabled}
         >
-          {expandIconPosition === 'start' && (
-            <span
-              className={classNames(
-                prefixCls('collapse-arrow'),
-                isActive && prefixCls('collapse-arrow-active'),
-              )}
-            >
-              <ChevronDown size={14} />
-            </span>
-          )}
+          {expandIconPosition === 'start' && renderArrow()}
           <span className={prefixCls('collapse-header-text')}>{title}</span>
-          {expandIconPosition === 'end' && (
+          {extra !== undefined && (
             <span
-              className={classNames(
-                prefixCls('collapse-arrow'),
-                isActive && prefixCls('collapse-arrow-active'),
-              )}
+              className={prefixCls('collapse-extra')}
+              onClick={(e) => e.stopPropagation()}
             >
-              <ChevronDown size={14} />
+              {extra}
             </span>
           )}
+          {expandIconPosition === 'end' && renderArrow()}
         </div>
         <div
+          id={panelId}
+          role="region"
+          aria-labelledby={headerId}
+          aria-hidden={!isActive}
           className={classNames(
             prefixCls('collapse-content'),
             isActive && prefixCls('collapse-content-active'),
           )}
-          style={contentStyle}
         >
-          <div ref={contentRef} className={prefixCls('collapse-content-inner')}>
-            {children}
+          <div className={prefixCls('collapse-content-box')}>
+            {(!destroyInactivePanel || isActive) && (
+              <div className={prefixCls('collapse-content-inner')}>
+                {children}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -138,7 +214,10 @@ CollapseItem.displayName = 'Collapse.Item';
 
 /* ===== Collapse（主组件） ===== */
 
-export interface CollapseProps {
+export interface CollapseProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onChange'
+> {
   /** 是否为手风琴模式（同时只展开一个） */
   accordion?: boolean;
   /** 默认展开的面板 key（非受控） */
@@ -155,12 +234,16 @@ export interface CollapseProps {
    *  @default false
    */
   ghost?: boolean;
-  /** 自定义类名 */
-  className?: string;
-  /** 自定义样式 */
-  style?: React.CSSProperties;
-  /** 子元素 */
-  children?: React.ReactNode;
+  /** 数据驱动模式的折叠项列表 */
+  items?: CollapseItemType[];
+  /** 所有面板默认的触发折叠区域
+   *  @default 'header'
+   */
+  collapsible?: CollapseCollapsibleType;
+  /** 销毁折叠隐藏的面板内容
+   *  @default false
+   */
+  destroyInactivePanel?: boolean;
 }
 
 const CollapseBase = forwardRef<HTMLDivElement, CollapseProps>(
@@ -172,12 +255,17 @@ const CollapseBase = forwardRef<HTMLDivElement, CollapseProps>(
       onChange,
       expandIconPosition = 'end',
       ghost = false,
+      items,
+      collapsible,
+      destroyInactivePanel = false,
       className,
       style,
       children,
+      ...rest
     },
     ref,
   ) => {
+    const idPrefix = useId();
     const normalizeKeys = (keys: string | string[]): string[] => {
       return Array.isArray(keys) ? keys : [keys];
     };
@@ -219,6 +307,9 @@ const CollapseBase = forwardRef<HTMLDivElement, CollapseProps>(
       activeKeys,
       toggle,
       expandIconPosition,
+      collapsible,
+      destroyInactivePanel,
+      idPrefix,
     };
 
     const cls = classNames(
@@ -229,8 +320,23 @@ const CollapseBase = forwardRef<HTMLDivElement, CollapseProps>(
 
     return (
       <CollapseContext.Provider value={ctx}>
-        <div ref={ref} className={cls} style={style}>
-          {children}
+        <div ref={ref} className={cls} style={style} {...rest}>
+          {items
+            ? items.map((item) => (
+                <CollapseItem
+                  key={item.key}
+                  itemKey={item.key}
+                  title={item.label}
+                  extra={item.extra}
+                  disabled={item.disabled}
+                  collapsible={item.collapsible}
+                  className={item.className}
+                  style={item.style}
+                >
+                  {item.children}
+                </CollapseItem>
+              ))
+            : children}
         </div>
       </CollapseContext.Provider>
     );

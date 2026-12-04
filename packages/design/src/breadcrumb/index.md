@@ -36,9 +36,11 @@ import { Breadcrumb } from '@aura-react-comp/design';
 
 ### BreadcrumbProps
 
-| 属性      | 说明   | 类型        | 默认值 |
-| --------- | ------ | ----------- | ------ |
-| separator | 分隔符 | `ReactNode` | `'/'`  |
+| 属性       | 说明               | 类型                                                                                                       | 默认值 |
+| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------- | ------ |
+| items      | 数据驱动路由项列表 | `BreadcrumbItemConfig[]`                                                                                   | -      |
+| itemRender | 自定义数据项渲染   | `(item: BreadcrumbItemConfig, index: number, items: BreadcrumbItemConfig[], isLast: boolean) => ReactNode` | -      |
+| separator  | 分隔符             | `ReactNode`                                                                                                | `'/'`  |
 
 继承 `HTMLAttributes<HTMLElement>`。
 

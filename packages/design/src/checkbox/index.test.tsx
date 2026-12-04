@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { Checkbox, CheckboxGroup } from './index';
+import { ConfigProvider } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 
 describe('Checkbox', () => {
   // 基础渲染
@@ -167,5 +169,58 @@ describe('CheckboxGroup', () => {
     const input = container.querySelector('input') as HTMLInputElement;
     fireEvent.click(input);
     expect(input.checked).toBe(false);
+  });
+
+  it('indeterminate 应通过原生 DOM 属性设置，不强行勾选 checked', () => {
+    const ref = React.createRef<HTMLInputElement>();
+    render(
+      <Checkbox ref={ref} checked={false} indeterminate>
+        半选未勾
+      </Checkbox>,
+    );
+    expect(ref.current?.indeterminate).toBe(true);
+    expect(ref.current?.checked).toBe(false);
+    expect(ref.current?.getAttribute('aria-checked')).toBe('mixed');
+  });
+
+  it('应接入 useComponentSize 与 FormDisabledContext', () => {
+    const { container } = render(
+      <ConfigProvider size="lg">
+        <FormDisabledContext.Provider value={true}>
+          <Checkbox>全局联动</Checkbox>
+        </FormDisabledContext.Provider>
+      </ConfigProvider>,
+    );
+    const label = container.querySelector('label')!;
+    const input = container.querySelector('input')!;
+    expect(label.classList.contains('aura-checkbox-lg')).toBe(true);
+    expect(label.classList.contains('aura-checkbox-disabled')).toBe(true);
+    expect(input.disabled).toBe(true);
+  });
+
+  it('Checkbox.Group 应挂载并支持 role="group"、name、style 及 children 自由排版', () => {
+    const onChange = vi.fn();
+    const { container, getByRole } = render(
+      <Checkbox.Group
+        name="fruits"
+        defaultValue={['a']}
+        style={{ gap: 16 }}
+        onChange={onChange}
+      >
+        <div>
+          <Checkbox value="a">选项A</Checkbox>
+          <Checkbox value="b">选项B</Checkbox>
+        </div>
+      </Checkbox.Group>,
+    );
+    const group = getByRole('group');
+    expect(group.style.gap).toBe('16px');
+    const inputs = container.querySelectorAll('input');
+    expect(inputs[0].name).toBe('fruits');
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+
+    fireEvent.click(screen.getByText('选项B'));
+    expect(onChange).toHaveBeenCalledWith(['a', 'b']);
   });
 });

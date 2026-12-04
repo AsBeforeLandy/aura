@@ -1,0 +1,287 @@
+/* ===== TreeSelect 树选择器样式 ===== */
+
+.aura-tree-select {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  min-width: 160px;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  &-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--aura-spacing-2);
+    width: 100%;
+    min-height: 38px;
+    padding: 6px var(--aura-spacing-3);
+    font-size: var(--aura-font-size-md);
+    font-family: inherit;
+    line-height: 1.5;
+    color: var(--aura-text);
+    background: var(--aura-bg);
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+      border-color var(--aura-duration-normal) var(--aura-easing),
+      box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+    &:hover {
+      border-color: var(--aura-primary-700);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--aura-primary-700);
+      box-shadow: 0 0 0 2px var(--aura-primary-200);
+    }
+  }
+
+  &-selection-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  &-placeholder {
+    color: var(--aura-text-tertiary);
+    user-select: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-selection-item {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--aura-spacing-1);
+    width: 100%;
+  }
+
+  &-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    padding: 1px var(--aura-spacing-2);
+    font-size: var(--aura-font-size-xs);
+    line-height: 1.5;
+    color: var(--aura-primary-800);
+    background: var(--aura-primary-100);
+    border-radius: var(--aura-radius-sm);
+    user-select: none;
+  }
+
+  &-tag-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-tag-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: 2px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    border-radius: var(--aura-radius-full);
+
+    &:hover {
+      color: var(--aura-primary-900);
+    }
+  }
+
+  &-suffix {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    flex-shrink: 0;
+    color: var(--aura-text-tertiary);
+  }
+
+  &-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    border-radius: var(--aura-radius-full);
+    cursor: pointer;
+    transition:
+      color var(--aura-duration-fast) var(--aura-easing),
+      background var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      color: var(--aura-text);
+      background: var(--aura-bg-tertiary);
+    }
+  }
+
+  &-arrow {
+    display: inline-flex;
+    align-items: center;
+    transition: transform var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  /* 展开状态 */
+  &&-open {
+    .aura-tree-select-selector {
+      border-color: var(--aura-primary-700);
+      box-shadow: 0 0 0 2px var(--aura-primary-200);
+    }
+
+    .aura-tree-select-arrow {
+      transform: rotate(180deg);
+    }
+  }
+
+  /* 校验状态 */
+  &&-error {
+    .aura-tree-select-selector {
+      border-color: var(--aura-error);
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--aura-error);
+        box-shadow: 0 0 0 2px var(--aura-error-light);
+      }
+    }
+
+    &.aura-tree-select-open .aura-tree-select-selector {
+      border-color: var(--aura-error);
+      box-shadow: 0 0 0 2px var(--aura-error-light);
+    }
+  }
+
+  &&-warning {
+    .aura-tree-select-selector {
+      border-color: var(--aura-warning);
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--aura-warning);
+        box-shadow: 0 0 0 2px var(--aura-warning-light);
+      }
+    }
+
+    &.aura-tree-select-open .aura-tree-select-selector {
+      border-color: var(--aura-warning);
+      box-shadow: 0 0 0 2px var(--aura-warning-light);
+    }
+  }
+
+  /* 禁用状态 */
+  &&-disabled {
+    .aura-tree-select-selector {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: var(--aura-bg-secondary);
+
+      &:hover {
+        border-color: var(--aura-border);
+      }
+    }
+  }
+
+  /* 尺寸 */
+  &&-sm {
+    min-width: 112px;
+
+    .aura-tree-select-selector {
+      min-height: 30px;
+      padding: 3px var(--aura-spacing-2);
+      font-size: var(--aura-font-size-sm);
+      border-radius: var(--aura-radius-sm);
+    }
+  }
+
+  &&-lg {
+    .aura-tree-select-selector {
+      min-height: 44px;
+      padding: 8px var(--aura-spacing-4);
+      font-size: var(--aura-font-size-lg);
+      border-radius: var(--aura-radius-lg);
+    }
+  }
+}
+
+/* 弹层（经 Portal 挂载在容器节点，使用顶层选择器） */
+.aura-tree-select-dropdown {
+  z-index: 1050;
+  box-sizing: border-box;
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-md);
+  box-shadow: var(--aura-shadow-lg);
+  padding: var(--aura-spacing-1);
+  animation: aura-tree-select-in var(--aura-duration-fast) var(--aura-easing);
+
+  .aura-tree-select-search-box {
+    padding: var(--aura-spacing-1);
+    border-bottom: 1px solid var(--aura-border);
+    margin-bottom: var(--aura-spacing-1);
+  }
+
+  .aura-tree-select-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--aura-spacing-1) var(--aura-spacing-2);
+    font-size: var(--aura-font-size-sm);
+    font-family: inherit;
+    color: var(--aura-text);
+    background: var(--aura-bg-secondary);
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-sm);
+    outline: none;
+
+    &:focus {
+      border-color: var(--aura-primary-700);
+    }
+
+    &::placeholder {
+      color: var(--aura-text-tertiary);
+    }
+  }
+
+  .aura-tree-select-tree-wrapper {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .aura-tree-select-empty {
+    padding: var(--aura-spacing-4);
+    text-align: center;
+    font-size: var(--aura-font-size-sm);
+    color: var(--aura-text-tertiary);
+  }
+}
+
+@keyframes aura-tree-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

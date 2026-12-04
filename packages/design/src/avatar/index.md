@@ -40,15 +40,18 @@ import { Avatar } from '@aura-react-comp/design';
 
 ### AvatarProps
 
-| 属性    | 说明          | 类型                             | 默认值      |
-| ------- | ------------- | -------------------------------- | ----------- |
-| size    | 头像尺寸      | `'sm' \| 'md' \| 'lg' \| number` | `'md'`      |
-| shape   | 头像形状      | `'circle' \| 'square'`           | `'circle'`  |
-| src     | 图片地址      | `string`                         | -           |
-| alt     | 图片 alt 文本 | `string`                         | -           |
-| variant | 头像变体      | `'default' \| 'primary'`         | `'default'` |
+| 属性    | 说明                                          | 类型                             | 默认值      |
+| ------- | --------------------------------------------- | -------------------------------- | ----------- |
+| size    | 头像尺寸（支持继承 ConfigProvider 尺寸）      | `'sm' \| 'md' \| 'lg' \| number` | `'md'`      |
+| shape   | 头像形状                                      | `'circle' \| 'square'`           | `'circle'`  |
+| src     | 图片地址                                      | `string`                         | -           |
+| srcSet  | 图片响应式 `srcSet`                           | `string`                         | -           |
+| alt     | 图片 alt 文本（图片失败且无子节点时提取首字） | `string`                         | -           |
+| icon    | 图标节点                                      | `ReactNode`                      | -           |
+| onError | 图片加载失败回调，返回 `false` 阻止默认回退   | `() => boolean \| void`          | -           |
+| variant | 头像变体                                      | `'default' \| 'primary'`         | `'default'` |
 
-继承 `HTMLAttributes<HTMLSpanElement>`。
+继承 `HTMLAttributes<HTMLSpanElement>`。同时挂载静态属性 `Avatar.Group`。
 
 ### AvatarGroupProps
 

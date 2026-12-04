@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 import { Tag, TagCheckable, TagGroup } from './index';
+import { ConfigProvider } from '../config-provider';
 
 describe('Tag', () => {
   it('should render with children', () => {
@@ -185,5 +186,55 @@ describe('TagGroup', () => {
     // 点击取消选中
     fireEvent.click(tags[0]);
     expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('should support icon, bordered=false, custom color and preventDefault in onClose', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn((e: React.MouseEvent<HTMLElement>) => {
+      e.preventDefault();
+    });
+    const { container, getByTestId } = render(
+      <Tag
+        icon={<span data-testid="tag-icon">#</span>}
+        bordered={false}
+        color="var(--aura-primary-700)"
+        closable
+        onClose={onClose}
+      >
+        自定义标签
+      </Tag>,
+    );
+    expect(getByTestId('tag-icon')).toBeDefined();
+    const tag = container.querySelector('.aura-tag') as HTMLElement;
+    expect(tag.classList.contains('aura-tag-borderless')).toBe(true);
+    expect(tag.classList.contains('aura-tag-has-color')).toBe(true);
+
+    fireEvent.click(container.querySelector('.aura-tag-close')!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    // e.preventDefault() 阻止了销毁
+    expect(container.querySelector('.aura-tag')).not.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('should support Tag.Checkable size, disabled, defaultChecked and static mounts', () => {
+    expect(Tag.Checkable).toBe(TagCheckable);
+    expect(Tag.Group).toBe(TagGroup);
+    const onChange = vi.fn();
+    const { container } = render(
+      <ConfigProvider size="lg">
+        <Tag.Checkable defaultChecked disabled onChange={onChange}>
+          不可切换
+        </Tag.Checkable>
+      </ConfigProvider>,
+    );
+    const el = container.querySelector('.aura-tag-checkable') as HTMLElement;
+    expect(el.classList.contains('aura-tag-lg')).toBe(true);
+    expect(el.classList.contains('aura-tag-checkable-checked')).toBe(true);
+    expect(el.classList.contains('aura-tag-checkable-disabled')).toBe(true);
+    fireEvent.click(el);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

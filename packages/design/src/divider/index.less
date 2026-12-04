@@ -92,12 +92,19 @@
   display: inline-block;
   padding: 0 4px;
   font-size: var(--aura-font-size-md);
+  font-weight: 500;
   color: var(--aura-text);
   white-space: nowrap;
 }
 
+.aura-divider-plain .aura-divider-inner-text {
+  font-weight: 400;
+  color: var(--aura-text-secondary);
+}
+
 /* ===== Dark mode ===== */
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-divider-horizontal {
     border-bottom-color: var(--aura-border);
   }

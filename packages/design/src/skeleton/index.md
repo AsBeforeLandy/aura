@@ -45,7 +45,7 @@ import { Skeleton } from '@aura-react-comp/design';
 | style     | 自定义样式                                    | `CSSProperties`                           | -       |
 | children  | 加载完成后的实际内容                          | `ReactNode`                               | -       |
 
-### Skeleton.Avatar / Skeleton.Button / Skeleton.Input / Skeleton.Image
+### Skeleton.Avatar / Skeleton.Button / Skeleton.Input / Skeleton.Image / Skeleton.Node
 
 | 子组件            | 关键属性                                                                                                                     |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -53,3 +53,4 @@ import { Skeleton } from '@aura-react-comp/design';
 | `Skeleton.Button` | `active?: boolean`、`size?: 'sm' \| 'md' \| 'lg'`、`shape?: 'default' \| 'circle' \| 'round' \| 'square'`、`block?: boolean` |
 | `Skeleton.Input`  | `active?: boolean`、`size?: 'sm' \| 'md' \| 'lg'`、`block?: boolean`                                                         |
 | `Skeleton.Image`  | `active?: boolean`、`width?: number \| string`、`height?: number \| string`                                                  |
+| `Skeleton.Node`   | `active?: boolean`、`fullSize?: boolean`、`width?: number \| string`、`height?: number \| string`、`children?: ReactNode`    |

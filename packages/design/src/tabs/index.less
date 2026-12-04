@@ -7,8 +7,82 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: var(--aura-spacing-2);
     border-bottom: 1px solid var(--aura-border);
+  }
+
+  &-nav-wrap {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &-nav-list {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 100%;
+  }
+
+  &-centered &-nav-list {
+    justify-content: center;
+  }
+
+  &-extra-left,
+  &-extra-right {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  &-tab-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  &-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--aura-spacing-1);
+  }
+
+  &-tab-remove,
+  &-nav-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--aura-text-secondary);
+    cursor: pointer;
+    border-radius: var(--aura-radius-sm);
+    transition:
+      color var(--aura-duration-fast) var(--aura-easing),
+      background-color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      color: var(--aura-text);
+      background: var(--aura-bg-tertiary);
+    }
+  }
+
+  &-tab-remove {
+    margin-left: -8px;
+    margin-right: var(--aura-spacing-2);
+    padding: 2px;
+  }
+
+  &-nav-add {
+    margin-left: var(--aura-spacing-1);
+    padding: 6px;
+    border: 1px solid var(--aura-border);
   }
 
   /* ===== Tab 按钮 ===== */
@@ -63,23 +137,113 @@
   /* ===== 指示器（default variant） ===== */
   &-indicator {
     position: absolute;
-    bottom: -1px;
+    bottom: 0;
     left: 0;
     height: 2px;
     background: var(--aura-primary-700);
     border-radius: 2px 2px 0 0;
     transition:
       transform var(--aura-duration-slow) var(--aura-easing),
-      width var(--aura-duration-slow) var(--aura-easing);
-    will-change: transform, width;
+      width var(--aura-duration-slow) var(--aura-easing),
+      height var(--aura-duration-slow) var(--aura-easing);
+    will-change: transform, width, height;
   }
 
   /* ===== Content ===== */
   &-content {
+    flex: 1;
+    min-width: 0;
     padding-top: var(--aura-spacing-4);
 
     &-empty {
       padding-top: 0;
+    }
+  }
+
+  /* ===== Tab 位置：bottom / left / right ===== */
+  &&-pos-bottom {
+    .aura-tabs-nav {
+      border-bottom: none;
+      border-top: 1px solid var(--aura-border);
+    }
+
+    .aura-tabs-indicator {
+      top: 0;
+      bottom: auto;
+    }
+
+    .aura-tabs-content {
+      padding-top: 0;
+      padding-bottom: var(--aura-spacing-4);
+    }
+  }
+
+  &&-pos-left,
+  &&-pos-right {
+    flex-direction: row;
+    align-items: stretch;
+
+    .aura-tabs-nav {
+      flex-direction: column;
+      align-items: stretch;
+      border-bottom: none;
+    }
+
+    .aura-tabs-nav-wrap {
+      overflow-x: visible;
+      overflow-y: auto;
+    }
+
+    .aura-tabs-nav-list {
+      flex-direction: column;
+      align-items: stretch;
+      min-width: auto;
+    }
+
+    .aura-tabs-tab {
+      justify-content: flex-start;
+      width: 100%;
+    }
+
+    .aura-tabs-indicator {
+      width: 2px;
+      height: auto;
+      top: 0;
+      bottom: auto;
+    }
+
+    .aura-tabs-content {
+      padding-top: 0;
+    }
+  }
+
+  &&-pos-left {
+    .aura-tabs-nav {
+      border-right: 1px solid var(--aura-border);
+    }
+
+    .aura-tabs-indicator {
+      right: 0;
+      left: auto;
+    }
+
+    .aura-tabs-content {
+      padding-left: var(--aura-spacing-4);
+    }
+  }
+
+  &&-pos-right {
+    .aura-tabs-nav {
+      border-left: 1px solid var(--aura-border);
+    }
+
+    .aura-tabs-indicator {
+      left: 0;
+      right: auto;
+    }
+
+    .aura-tabs-content {
+      padding-right: var(--aura-spacing-4);
     }
   }
 
@@ -162,7 +326,7 @@
       &-active {
         background: var(--aura-primary-700);
         color: var(--aura-text-inverse);
-        box-shadow: 0 2px 6px rgba(124, 58, 237, 0.3);
+        box-shadow: 0 2px 6px var(--aura-primary-glow);
 
         &:hover {
           background: var(--aura-primary-600);
@@ -202,26 +366,27 @@
 }
 
 /* ===== 暗色模式 ===== */
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-tabs {
     &-tab {
       &:hover {
-        color: var(--aura-primary-400);
+        color: var(--aura-primary-700);
       }
 
       &-active {
-        color: var(--aura-primary-400);
+        color: var(--aura-primary-700);
       }
     }
 
     &-indicator {
-      background: var(--aura-primary-400);
+      background: var(--aura-primary-600);
     }
 
     &&-pill {
       .aura-tabs-tab-active {
         background: var(--aura-primary-600);
-        box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+        box-shadow: 0 2px 8px var(--aura-primary-glow);
 
         &:hover {
           background: var(--aura-primary-500);

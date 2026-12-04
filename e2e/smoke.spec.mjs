@@ -585,10 +585,47 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
 
     await pickerInput.click();
     const calendarDialog = page
-      .locator('.dumi-default-previewer-demo [role="dialog"]')
+      .locator('.aura-date-picker-panel[role="dialog"]')
       .first();
     await expect(calendarDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(calendarDialog).toBeHidden();
 
     guards.assertHealthy('Table & DatePicker /aura/components');
+  });
+
+  test('13. @aura-react-comp/design 新增 6 大基础组件与浮层 Portal 交互零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    // 校验 6 大新增组件页面均正常渲染且零控制台报错
+    const routes = [
+      '/aura/components/grid',
+      '/aura/components/descriptions',
+      '/aura/components/time-picker',
+      '/aura/components/tree',
+      '/aura/components/tree-select',
+      '/aura/components/cascader',
+    ];
+
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const demo = page.locator('.dumi-default-previewer-demo').first();
+      await expect(demo).toBeVisible();
+    }
+
+    // 额外校验 Cascader 下拉弹层经 Portal 挂载到 body 且完整可见
+    const cascaderTrigger = page
+      .locator('.dumi-default-previewer-demo .aura-cascader-selector')
+      .first();
+    await cascaderTrigger.click();
+    const cascaderDropdown = page.locator('.aura-cascader-dropdown').first();
+    await expect(cascaderDropdown).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(cascaderDropdown).toBeHidden();
+
+    guards.assertHealthy('Design New 6 Components');
   });
 });

@@ -93,4 +93,40 @@ describe('Space', () => {
     const div = container.querySelector('div')!;
     expect(div.style.color).toBe('red');
   });
+
+  it('should support tuple size for columnGap and rowGap', () => {
+    const { container } = render(<Space size={['sm', 20]}>X</Space>);
+    const div = container.querySelector('div')!;
+    expect(div.style.columnGap).toBe('8px');
+    expect(div.style.rowGap).toBe('20px');
+  });
+
+  it('should render split separator between valid children', () => {
+    const { container } = render(
+      <Space split="/">
+        <span>A</span>
+        {null}
+        <span>B</span>
+        <span>C</span>
+      </Space>,
+    );
+    const splits = container.querySelectorAll('.aura-space-split');
+    expect(splits).toHaveLength(2);
+    expect(splits[0].textContent).toBe('/');
+  });
+
+  it('should render Space.Compact with direction and block', () => {
+    const { container } = render(
+      <Space.Compact direction="vertical" block>
+        <button type="button">1</button>
+        <button type="button">2</button>
+      </Space.Compact>,
+    );
+    const compact = container.querySelector('.aura-space-compact')!;
+    expect(compact).not.toBeNull();
+    expect(compact.classList.contains('aura-space-compact-vertical')).toBe(
+      true,
+    );
+    expect(compact.classList.contains('aura-space-compact-block')).toBe(true);
+  });
 });

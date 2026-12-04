@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { Layout } from './index';
+import { LocaleProvider, enUS } from '../locale';
 
 describe('Layout', () => {
   // ===== 基础渲染 =====
@@ -195,5 +196,59 @@ describe('Layout', () => {
       </Layout>,
     );
     expect(ref.current).not.toBeNull();
+  });
+
+  it('should auto-detect child Sider without hasSider and expose Layout.Content alias', () => {
+    expect(Layout.Content).toBe(Layout.Body);
+    const { container } = render(
+      <Layout data-testid="auto-layout">
+        <Layout.Sider>菜单</Layout.Sider>
+        <Layout.Content data-testid="content-main">内容区</Layout.Content>
+      </Layout>,
+    );
+    const layout = container.querySelector('[data-testid="auto-layout"]')!;
+    expect(layout.classList.contains('aura-layout-has-sider')).toBe(true);
+    expect(
+      container.querySelector('[data-testid="content-main"]'),
+    ).not.toBeNull();
+  });
+
+  it('should support controlled/defaultCollapsed, collapsedWidth=0, custom trigger, null trigger and locale', () => {
+    const onCollapse = vi.fn();
+    const { container, rerender } = render(
+      <LocaleProvider locale={enUS}>
+        <Layout>
+          <Layout.Sider
+            collapsible
+            defaultCollapsed
+            collapsedWidth={0}
+            onCollapse={onCollapse}
+          >
+            侧边栏
+          </Layout.Sider>
+        </Layout>
+      </LocaleProvider>,
+    );
+    const sider = container.querySelector('.aura-layout-sider') as HTMLElement;
+    expect(sider.style.width).toBe('0px');
+    expect(sider.getAttribute('aria-label')).toBe('Sidebar');
+    const trigger = container.querySelector(
+      '.aura-layout-sider-trigger',
+    ) as HTMLButtonElement;
+    expect(trigger.type).toBe('button');
+    expect(trigger.getAttribute('aria-label')).toBe('Expand sidebar');
+
+    fireEvent.click(trigger);
+    expect(onCollapse).toHaveBeenCalledWith(false, 'clickTrigger');
+
+    // trigger={null} 隐藏触发器
+    rerender(
+      <Layout>
+        <Layout.Sider collapsible collapsed trigger={null}>
+          侧边栏
+        </Layout.Sider>
+      </Layout>,
+    );
+    expect(container.querySelector('.aura-layout-sider-trigger')).toBeNull();
   });
 });

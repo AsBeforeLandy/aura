@@ -63,10 +63,94 @@ export interface AuraLocale {
     okText: string;
     cancelText: string;
     closeAriaLabel: string;
+    defaultTitle: string;
   };
   /** Drawer 抽屉文案 */
   drawer: {
     closeAriaLabel: string;
+    defaultTitle: string;
+  };
+  /** Popover 气泡卡片文案 */
+  popover: {
+    defaultTitle: string;
+  };
+  /** Notification 通知文案 */
+  notification: {
+    closeAriaLabel: string;
+  };
+  /** Dropdown 下拉菜单文案 */
+  dropdown: {
+    menuAriaLabel: string;
+  };
+  /** Breadcrumb 面包屑文案 */
+  breadcrumb: {
+    navAriaLabel: string;
+  };
+  /** Layout 布局文案 */
+  layout: {
+    siderAriaLabel: string;
+    expandSiderAriaLabel: string;
+    collapseSiderAriaLabel: string;
+  };
+  /** Menu 菜单文案 */
+  menu: {
+    expandAriaLabel: string;
+    collapseAriaLabel: string;
+  };
+  /** Rate 评分文案 */
+  rate: {
+    ariaLabel: string;
+    starAriaLabel: string;
+  };
+  /** Slider 滑块文案 */
+  slider: {
+    minAriaLabel: string;
+    maxAriaLabel: string;
+  };
+  /** Steps 步骤条文案 */
+  steps: {
+    ariaLabel: string;
+  };
+  /** Scrollbar 滚动条文案 */
+  scrollbar: {
+    ariaLabel: string;
+  };
+  /** Typography 排版文案 */
+  typography: {
+    copy: string;
+    copied: string;
+    edit: string;
+    expand: string;
+    collapse: string;
+  };
+  /** TimePicker 时间选择器文案 */
+  timePicker: {
+    placeholder: string;
+    now: string;
+    ok: string;
+    clearAriaLabel: string;
+    panelAriaLabel: string;
+    hour: string;
+    minute: string;
+    second: string;
+  };
+  /** Tree 树形控件文案 */
+  tree: {
+    emptyText: string;
+    expandAriaLabel: string;
+    collapseAriaLabel: string;
+  };
+  /** TreeSelect 树选择器文案 */
+  treeSelect: {
+    placeholder: string;
+    notFoundContent: string;
+    clearAriaLabel: string;
+  };
+  /** Cascader 级联选择器文案 */
+  cascader: {
+    placeholder: string;
+    notFoundContent: string;
+    clearAriaLabel: string;
   };
   /** Empty 空状态文案 */
   empty: {
@@ -155,13 +239,19 @@ export interface AuraLocale {
   /** DatePicker 日期选择器文案 */
   DatePicker: {
     placeholder: string;
+    startPlaceholder: string;
+    endPlaceholder: string;
     today: string;
+    now: string;
+    ok: string;
     clear: string;
     panelAriaLabel: string;
     prevYearAriaLabel: string;
     nextYearAriaLabel: string;
     prevMonthAriaLabel: string;
     nextMonthAriaLabel: string;
+    selectYear: string;
+    selectMonth: string;
     weekdays: string[];
     months: string[];
     yearFormat: string;
@@ -178,6 +268,36 @@ export interface DeepPartialLocale {
   modal?: Partial<AuraLocale['modal']>;
   /** Drawer 文案局部覆盖 */
   drawer?: Partial<AuraLocale['drawer']>;
+  /** Popover 文案局部覆盖 */
+  popover?: Partial<AuraLocale['popover']>;
+  /** Notification 文案局部覆盖 */
+  notification?: Partial<AuraLocale['notification']>;
+  /** Dropdown 文案局部覆盖 */
+  dropdown?: Partial<AuraLocale['dropdown']>;
+  /** Breadcrumb 文案局部覆盖 */
+  breadcrumb?: Partial<AuraLocale['breadcrumb']>;
+  /** Layout 文案局部覆盖 */
+  layout?: Partial<AuraLocale['layout']>;
+  /** Menu 文案局部覆盖 */
+  menu?: Partial<AuraLocale['menu']>;
+  /** Rate 文案局部覆盖 */
+  rate?: Partial<AuraLocale['rate']>;
+  /** Slider 文案局部覆盖 */
+  slider?: Partial<AuraLocale['slider']>;
+  /** Steps 文案局部覆盖 */
+  steps?: Partial<AuraLocale['steps']>;
+  /** Scrollbar 文案局部覆盖 */
+  scrollbar?: Partial<AuraLocale['scrollbar']>;
+  /** Typography 文案局部覆盖 */
+  typography?: Partial<AuraLocale['typography']>;
+  /** TimePicker 文案局部覆盖 */
+  timePicker?: Partial<AuraLocale['timePicker']>;
+  /** Tree 文案局部覆盖 */
+  tree?: Partial<AuraLocale['tree']>;
+  /** TreeSelect 文案局部覆盖 */
+  treeSelect?: Partial<AuraLocale['treeSelect']>;
+  /** Cascader 文案局部覆盖 */
+  cascader?: Partial<AuraLocale['cascader']>;
   /** Empty 文案局部覆盖 */
   empty?: Partial<AuraLocale['empty']>;
   /** Popconfirm 文案局部覆盖 */
@@ -229,9 +349,78 @@ export const zhCN: AuraLocale = {
     okText: '确定',
     cancelText: '取消',
     closeAriaLabel: '关闭对话框',
+    defaultTitle: '对话框',
   },
   drawer: {
     closeAriaLabel: '关闭抽屉',
+    defaultTitle: '抽屉',
+  },
+  popover: {
+    defaultTitle: '气泡卡片',
+  },
+  notification: {
+    closeAriaLabel: '关闭通知',
+  },
+  dropdown: {
+    menuAriaLabel: '下拉菜单',
+  },
+  breadcrumb: {
+    navAriaLabel: '面包屑导航',
+  },
+  layout: {
+    siderAriaLabel: '侧边栏',
+    expandSiderAriaLabel: '展开侧边栏',
+    collapseSiderAriaLabel: '收起侧边栏',
+  },
+  menu: {
+    expandAriaLabel: '展开菜单',
+    collapseAriaLabel: '折叠菜单',
+  },
+  rate: {
+    ariaLabel: '评分',
+    starAriaLabel: '{value} 星',
+  },
+  slider: {
+    minAriaLabel: '最小值',
+    maxAriaLabel: '最大值',
+  },
+  steps: {
+    ariaLabel: '步骤条',
+  },
+  scrollbar: {
+    ariaLabel: '可滚动区域',
+  },
+  typography: {
+    copy: '复制',
+    copied: '已复制',
+    edit: '编辑',
+    expand: '展开',
+    collapse: '收起',
+  },
+  timePicker: {
+    placeholder: '请选择时间',
+    now: '此刻',
+    ok: '确定',
+    clearAriaLabel: '清除时间',
+    panelAriaLabel: '选择时间',
+    hour: '时',
+    minute: '分',
+    second: '秒',
+  },
+  tree: {
+    emptyText: '暂无数据',
+    expandAriaLabel: '展开节点',
+    collapseAriaLabel: '收起节点',
+  },
+  treeSelect: {
+    placeholder: '请选择',
+    notFoundContent: '无匹配节点',
+    clearAriaLabel: '清空选择',
+  },
+  cascader: {
+    placeholder: '请选择',
+    notFoundContent: '无匹配选项',
+    clearAriaLabel: '清空选择',
   },
   empty: {
     description: '暂无数据',
@@ -342,13 +531,19 @@ export const zhCN: AuraLocale = {
   },
   DatePicker: {
     placeholder: '请选择日期',
+    startPlaceholder: '开始日期',
+    endPlaceholder: '结束日期',
     today: '今天',
+    now: '此刻',
+    ok: '确定',
     clear: '清除日期',
     panelAriaLabel: '选择日期',
     prevYearAriaLabel: '上一年',
     nextYearAriaLabel: '下一年',
     prevMonthAriaLabel: '上一月',
     nextMonthAriaLabel: '下一月',
+    selectYear: '选择年份',
+    selectMonth: '选择月份',
     weekdays: ['日', '一', '二', '三', '四', '五', '六'],
     months: [
       '1月',
@@ -381,9 +576,78 @@ export const enUS: AuraLocale = {
     okText: 'OK',
     cancelText: 'Cancel',
     closeAriaLabel: 'Close dialog',
+    defaultTitle: 'Dialog',
   },
   drawer: {
     closeAriaLabel: 'Close drawer',
+    defaultTitle: 'Drawer',
+  },
+  popover: {
+    defaultTitle: 'Popover',
+  },
+  notification: {
+    closeAriaLabel: 'Close notification',
+  },
+  dropdown: {
+    menuAriaLabel: 'Dropdown menu',
+  },
+  breadcrumb: {
+    navAriaLabel: 'Breadcrumb',
+  },
+  layout: {
+    siderAriaLabel: 'Sidebar',
+    expandSiderAriaLabel: 'Expand sidebar',
+    collapseSiderAriaLabel: 'Collapse sidebar',
+  },
+  menu: {
+    expandAriaLabel: 'Expand menu',
+    collapseAriaLabel: 'Collapse menu',
+  },
+  rate: {
+    ariaLabel: 'Rating',
+    starAriaLabel: '{value} stars',
+  },
+  slider: {
+    minAriaLabel: 'Minimum value',
+    maxAriaLabel: 'Maximum value',
+  },
+  steps: {
+    ariaLabel: 'Steps',
+  },
+  scrollbar: {
+    ariaLabel: 'Scrollable region',
+  },
+  typography: {
+    copy: 'Copy',
+    copied: 'Copied',
+    edit: 'Edit',
+    expand: 'Expand',
+    collapse: 'Collapse',
+  },
+  timePicker: {
+    placeholder: 'Select time',
+    now: 'Now',
+    ok: 'OK',
+    clearAriaLabel: 'Clear time',
+    panelAriaLabel: 'Select time',
+    hour: 'Hour',
+    minute: 'Min',
+    second: 'Sec',
+  },
+  tree: {
+    emptyText: 'No Data',
+    expandAriaLabel: 'Expand node',
+    collapseAriaLabel: 'Collapse node',
+  },
+  treeSelect: {
+    placeholder: 'Please select',
+    notFoundContent: 'No matching nodes',
+    clearAriaLabel: 'Clear selection',
+  },
+  cascader: {
+    placeholder: 'Please select',
+    notFoundContent: 'No matching options',
+    clearAriaLabel: 'Clear selection',
   },
   empty: {
     description: 'No Data',
@@ -494,13 +758,19 @@ export const enUS: AuraLocale = {
   },
   DatePicker: {
     placeholder: 'Select date',
+    startPlaceholder: 'Start date',
+    endPlaceholder: 'End date',
     today: 'Today',
+    now: 'Now',
+    ok: 'OK',
     clear: 'Clear date',
     panelAriaLabel: 'Select date',
     prevYearAriaLabel: 'Previous year',
     nextYearAriaLabel: 'Next year',
     prevMonthAriaLabel: 'Previous month',
     nextMonthAriaLabel: 'Next month',
+    selectYear: 'Select year',
+    selectMonth: 'Select month',
     weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
     months: [
       'Jan',
@@ -547,6 +817,43 @@ function mergeLocale(
     drawer: override.drawer
       ? { ...base.drawer, ...override.drawer }
       : base.drawer,
+    popover: override.popover
+      ? { ...base.popover, ...override.popover }
+      : base.popover,
+    notification: override.notification
+      ? { ...base.notification, ...override.notification }
+      : base.notification,
+    dropdown: override.dropdown
+      ? { ...base.dropdown, ...override.dropdown }
+      : base.dropdown,
+    breadcrumb: override.breadcrumb
+      ? { ...base.breadcrumb, ...override.breadcrumb }
+      : base.breadcrumb,
+    layout: override.layout
+      ? { ...base.layout, ...override.layout }
+      : base.layout,
+    menu: override.menu ? { ...base.menu, ...override.menu } : base.menu,
+    rate: override.rate ? { ...base.rate, ...override.rate } : base.rate,
+    slider: override.slider
+      ? { ...base.slider, ...override.slider }
+      : base.slider,
+    steps: override.steps ? { ...base.steps, ...override.steps } : base.steps,
+    scrollbar: override.scrollbar
+      ? { ...base.scrollbar, ...override.scrollbar }
+      : base.scrollbar,
+    typography: override.typography
+      ? { ...base.typography, ...override.typography }
+      : base.typography,
+    timePicker: override.timePicker
+      ? { ...base.timePicker, ...override.timePicker }
+      : base.timePicker,
+    tree: override.tree ? { ...base.tree, ...override.tree } : base.tree,
+    treeSelect: override.treeSelect
+      ? { ...base.treeSelect, ...override.treeSelect }
+      : base.treeSelect,
+    cascader: override.cascader
+      ? { ...base.cascader, ...override.cascader }
+      : base.cascader,
     empty: override.empty ? { ...base.empty, ...override.empty } : base.empty,
     popconfirm: override.popconfirm
       ? { ...base.popconfirm, ...override.popconfirm }

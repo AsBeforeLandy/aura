@@ -13,6 +13,7 @@ import {
 } from './utils';
 import { LocaleProvider, enUS } from '../locale';
 import { ConfigProvider } from '../config-provider';
+import { FormItemStatusContext } from '../form/statusContext';
 
 describe('InputNumber utils', () => {
   it('should handle floating-point addition without precision drift', () => {
@@ -312,5 +313,41 @@ describe('InputNumber', () => {
     expect(() =>
       render(<InputNumber aria-label="异常值" value={Number.NaN} step={-1} />),
     ).not.toThrow();
+  });
+
+  it('should inherit status from FormItemStatusContext and support variant, addons and changeOnWheel', () => {
+    const onChange = vi.fn();
+    const { container, getByRole, getByText } = render(
+      <FormItemStatusContext.Provider
+        value={{ status: 'error', isFormItemInput: true }}
+      >
+        <InputNumber
+          aria-label="价格"
+          defaultValue={10}
+          variant="filled"
+          addonBefore="¥"
+          addonAfter="RMB"
+          changeOnWheel
+          onChange={onChange}
+        />
+      </FormItemStatusContext.Provider>,
+    );
+
+    expect(
+      container.querySelector('.aura-input-number-group-wrapper'),
+    ).not.toBeNull();
+    expect(getByText('¥')).toBeDefined();
+    expect(getByText('RMB')).toBeDefined();
+    const inner = container.querySelector('.aura-input-number')!;
+    expect(inner.classList.contains('aura-input-number-filled')).toBe(true);
+    expect(inner.classList.contains('aura-input-number-error')).toBe(true);
+
+    const input = getByRole('spinbutton') as HTMLInputElement;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+
+    fireEvent.wheel(input, { deltaY: -100 });
+    expect(onChange).toHaveBeenLastCalledWith(11);
+    fireEvent.wheel(input, { deltaY: 100 });
+    expect(onChange).toHaveBeenLastCalledWith(10);
   });
 });

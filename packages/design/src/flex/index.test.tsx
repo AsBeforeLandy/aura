@@ -205,4 +205,27 @@ describe('Flex', () => {
     expect(ref.current).not.toBeNull();
     expect(ref.current?.classList.contains('aura-flex')).toBe(true);
   });
+
+  it('should support vertical prop and boolean wrap and pass HTMLAttributes', () => {
+    const { container } = render(
+      <Flex vertical wrap={false} data-testid="flex-box" aria-label="布局">
+        <span>A</span>
+      </Flex>,
+    );
+    const flex = container.querySelector('.aura-flex') as HTMLElement;
+    expect(flex.style.flexDirection).toBe('column');
+    expect(flex.style.flexWrap).toBe('nowrap');
+    expect(flex.getAttribute('data-testid')).toBe('flex-box');
+    expect(flex.getAttribute('aria-label')).toBe('布局');
+  });
+
+  it('should map wrap={true} to wrap', () => {
+    const { container } = render(
+      <Flex wrap>
+        <span>A</span>
+      </Flex>,
+    );
+    const flex = container.querySelector('.aura-flex') as HTMLElement;
+    expect(flex.style.flexWrap).toBe('wrap');
+  });
 });

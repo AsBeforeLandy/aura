@@ -36,15 +36,20 @@ import { Rate } from '@aura-react-comp/design';
 
 ### RateProps
 
-| 属性         | 说明           | 类型                      | 默认值  |
-| ------------ | -------------- | ------------------------- | ------- |
-| count        | 星星数量       | `number`                  | `5`     |
-| value        | 当前值（受控） | `number`                  | -       |
-| defaultValue | 默认值         | `number`                  | `0`     |
-| allowHalf    | 是否允许半星   | `boolean`                 | `false` |
-| allowClear   | 是否允许清除   | `boolean`                 | `false` |
-| disabled     | 是否禁用       | `boolean`                 | `false` |
-| size         | 星星大小       | `'sm' \| 'md' \| 'lg'`    | `'md'`  |
-| className    | 自定义类名     | `string`                  | -       |
-| style        | 自定义样式     | `CSSProperties`           | -       |
-| onChange     | 值变化回调     | `(value: number) => void` | -       |
+| 属性          | 说明                                         | 类型                                          | 默认值  |
+| ------------- | -------------------------------------------- | --------------------------------------------- | ------- |
+| count         | 星星数量                                     | `number`                                      | `5`     |
+| value         | 当前值（受控）                               | `number`                                      | -       |
+| defaultValue  | 默认值                                       | `number`                                      | `0`     |
+| allowHalf     | 是否允许半星                                 | `boolean`                                     | `false` |
+| allowClear    | 是否允许清除                                 | `boolean`                                     | `false` |
+| disabled      | 是否禁用                                     | `boolean`                                     | `false` |
+| size          | 星星大小                                     | `'sm' \| 'md' \| 'lg'`                        | `'md'`  |
+| character     | 自定义每项字符（支持节点或按索引渲染的函数） | `ReactNode \| ((index: number) => ReactNode)` | -       |
+| tooltips      | 自定义每项的提示文案数组                     | `string[]`                                    | -       |
+| className     | 自定义类名                                   | `string`                                      | -       |
+| style         | 自定义样式                                   | `CSSProperties`                               | -       |
+| onChange      | 值变化回调                                   | `(value: number) => void`                     | -       |
+| onHoverChange | 鼠标经过时数值变化回调（移出时回调 `0`）     | `(value: number) => void`                     | -       |
+
+继承 `React.AriaAttributes`（支持自定义 `aria-label` / `aria-labelledby`）。

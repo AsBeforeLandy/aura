@@ -37,24 +37,34 @@ import { Card } from '@aura-react-comp/design';
 
 ### CardProps
 
-| 属性      | 说明           | 类型                                               | 默认值      |
-| --------- | -------------- | -------------------------------------------------- | ----------- |
-| variant   | 卡片变体       | `'default' \| 'elevated' \| 'outlined' \| 'glass'` | `'default'` |
-| size      | 卡片尺寸       | `'sm' \| 'md' \| 'lg'`                             | `'md'`      |
-| hoverable | 是否悬浮上浮   | `boolean`                                          | `false`     |
-| loading   | 是否显示骨架屏 | `boolean`                                          | `false`     |
+| 属性                | 说明                            | 类型                                               | 默认值      |
+| ------------------- | ------------------------------- | -------------------------------------------------- | ----------- |
+| variant             | 卡片变体                        | `'default' \| 'elevated' \| 'outlined' \| 'glass'` | `'default'` |
+| size                | 卡片尺寸（继承 ConfigProvider） | `'sm' \| 'md' \| 'lg'`                             | `'md'`      |
+| hoverable           | 是否悬浮上浮                    | `boolean`                                          | `false`     |
+| loading             | 是否显示骨架屏                  | `boolean`                                          | `false`     |
+| title               | 快捷标题                        | `ReactNode`                                        | -           |
+| extra               | 快捷右上角操作区                | `ReactNode`                                        | -           |
+| cover               | 快捷封面区域                    | `ReactNode`                                        | -           |
+| actions             | 快捷底部操作组                  | `ReactNode[]`                                      | -           |
+| tabList             | 页签标题列表                    | `CardTabListType[]`                                | -           |
+| activeTabKey        | 当前激活页签 key（受控）        | `string`                                           | -           |
+| defaultActiveTabKey | 默认激活页签 key（非受控）      | `string`                                           | -           |
+| onTabChange         | 页签切换回调                    | `(key: string) => void`                            | -           |
 
-继承 `HTMLAttributes<HTMLDivElement>`。
+继承 `Omit<HTMLAttributes<HTMLDivElement>, 'title'>`。
 
 ### Card 子组件
 
-| 子组件         | 说明           |
-| -------------- | -------------- |
-| `Card.Header`  | 卡片头部区域   |
-| `Card.Title`   | 卡片标题       |
-| `Card.Body`    | 卡片内容区域   |
-| `Card.Actions` | 操作按钮区域   |
-| `Card.Footer`  | 卡片底部区域   |
-| `Card.Cover`   | 卡片封面图区域 |
+| 子组件         | 说明                                       |
+| -------------- | ------------------------------------------ |
+| `Card.Header`  | 卡片头部区域                               |
+| `Card.Title`   | 卡片标题                                   |
+| `Card.Body`    | 卡片内容区域                               |
+| `Card.Actions` | 操作按钮区域                               |
+| `Card.Footer`  | 卡片底部区域                               |
+| `Card.Cover`   | 卡片封面图区域                             |
+| `Card.Meta`    | 元信息布局（avatar / title / description） |
+| `Card.Grid`    | 网格内嵌卡片单元                           |
 
 所有子组件继承 `HTMLAttributes<HTMLDivElement>`。

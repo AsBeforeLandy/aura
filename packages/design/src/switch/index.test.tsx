@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Switch } from './index';
+import { ConfigProvider } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 
 describe('Switch', () => {
   it('should render with default props', () => {
@@ -86,5 +88,36 @@ describe('Switch', () => {
     const { getByRole } = render(<Switch className="custom-class" />);
     const btn = getByRole('switch') as HTMLButtonElement;
     expect(btn.classList.contains('custom-class')).toBe(true);
+  });
+
+  it('loading 时应设置 aria-busy="true"，点击时应保留外部 onClick', () => {
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    const { getByRole, rerender } = render(
+      <Switch loading onClick={onClick} onChange={onChange} />,
+    );
+    const btn = getByRole('switch') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
+
+    rerender(<Switch onClick={onClick} onChange={onChange} />);
+    expect(btn.getAttribute('aria-busy')).toBeNull();
+    fireEvent.click(btn);
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('应接入 ConfigProvider 尺寸与 FormDisabledContext', () => {
+    const { getByRole } = render(
+      <ConfigProvider size="sm">
+        <FormDisabledContext.Provider value={true}>
+          <Switch />
+        </FormDisabledContext.Provider>
+      </ConfigProvider>,
+    );
+    const btn = getByRole('switch') as HTMLButtonElement;
+    expect(btn.classList.contains('aura-switch-sm')).toBe(true);
+    expect(btn.disabled).toBe(true);
   });
 });

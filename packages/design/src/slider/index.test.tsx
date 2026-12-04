@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import React from 'react';
 import { Slider } from './index';
+import { FormDisabledContext } from '../form/disabledContext';
+import { LocaleProvider, enUS } from '../locale';
 
 /** jsdom 的 PointerEvent 无法在构造后写入 clientX，手动派发带坐标的原生事件（需 act 包裹冲刷状态更新） */
 function firePointerMove(clientX: number) {
@@ -360,5 +362,98 @@ describe('Slider', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenLastCalledWith(60);
     rectMock.mockRestore();
+  });
+
+  it('range 模式点击轨道时 onChangeComplete 应传出完整区间元组', () => {
+    const onChangeComplete = vi.fn();
+    const { container } = render(
+      <Slider
+        range
+        defaultValue={[20, 80]}
+        min={0}
+        max={100}
+        onChangeComplete={onChangeComplete}
+      />,
+    );
+    const track = container.querySelector('.aura-slider-track') as HTMLElement;
+    const rectMock = vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      width: 100,
+      top: 0,
+      height: 10,
+      right: 100,
+      bottom: 10,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    } as DOMRect);
+
+    fireEvent.click(track, { clientX: 30 });
+    expect(onChangeComplete).toHaveBeenLastCalledWith([30, 80]);
+    rectMock.mockRestore();
+  });
+
+  it('小数步长应消除浮点精度漂移', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Slider
+        min={0}
+        max={1}
+        step={0.1}
+        defaultValue={0.2}
+        onChange={onChange}
+      />,
+    );
+    const handle = container.querySelector('.aura-slider-handle')!;
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith(0.3);
+    expect(handle.getAttribute('aria-valuenow')).toBe('0.3');
+  });
+
+  it('应支持 vertical 垂直滑块与 tooltip（含 formatter 与 open）', () => {
+    const onChange = vi.fn();
+    const { container, getByRole } = render(
+      <Slider
+        vertical
+        defaultValue={50}
+        tooltip={{ open: true, formatter: (v) => `${v}%` }}
+        onChange={onChange}
+      />,
+    );
+    expect(container.querySelector('.aura-slider-vertical')).not.toBeNull();
+    const handle = container.querySelector('.aura-slider-handle')!;
+    expect(handle.getAttribute('aria-orientation')).toBe('vertical');
+    expect(getByRole('tooltip').textContent).toBe('50%');
+
+    const track = container.querySelector('.aura-slider-track') as HTMLElement;
+    const rectMock = vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      width: 10,
+      top: 0,
+      height: 100,
+      right: 10,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    } as DOMRect);
+
+    fireEvent.click(track, { clientY: 20 });
+    expect(onChange).toHaveBeenLastCalledWith(80);
+    rectMock.mockRestore();
+  });
+
+  it('应接入 FormDisabledContext 与 LocaleProvider（enUS）', () => {
+    const { container } = render(
+      <LocaleProvider locale={enUS}>
+        <FormDisabledContext.Provider value={true}>
+          <Slider range defaultValue={[10, 90]} />
+        </FormDisabledContext.Provider>
+      </LocaleProvider>,
+    );
+    const handles = container.querySelectorAll('.aura-slider-handle');
+    expect(handles[0].getAttribute('aria-label')).toBe('Minimum value');
+    expect(handles[1].getAttribute('aria-label')).toBe('Maximum value');
+    expect(handles[0].getAttribute('aria-disabled')).toBe('true');
   });
 });

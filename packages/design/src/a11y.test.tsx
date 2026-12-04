@@ -9,24 +9,34 @@ import {
   Breadcrumb,
   Button,
   Card,
+  Cascader,
   Checkbox,
+  Col,
+  Collapse,
   ConfigProvider,
   DatePicker,
+  Descriptions,
   Divider,
   Drawer,
   Dropdown,
   Empty,
   Flex,
+  Form,
   Input,
   InputNumber,
+  Layout,
   Menu,
   Modal,
   Pagination,
   Popconfirm,
   Popover,
   Progress,
+  Radio,
+  RangePicker,
   Rate,
   Result,
+  Row,
+  Scrollbar,
   Segmented,
   Select,
   Skeleton,
@@ -36,9 +46,15 @@ import {
   Steps,
   Switch,
   Table,
+  Tabs,
   Tag,
   Textarea,
+  TimePicker,
   Tooltip,
+  Tree,
+  TreeSelect,
+  Typography,
+  Upload,
   enUS,
 } from '@aura-react-comp/design';
 
@@ -362,6 +378,129 @@ describe('a11y — 导航与反馈', () => {
           aria-label="健康度"
         />
       </div>,
+    );
+  });
+
+  it('补齐存量组件：Form / Tabs / Radio / Upload / Collapse / Layout / Scrollbar / Typography', async () => {
+    await expectNoViolations(
+      <Form>
+        <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
+          <Input placeholder="请输入用户名" />
+        </Form.Item>
+      </Form>,
+    );
+    await expectNoViolations(
+      <Tabs
+        defaultActiveKey="1"
+        items={[
+          { key: '1', label: '概览', children: <div>概览内容</div> },
+          { key: '2', label: '详情', children: <div>详情内容</div> },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Radio.Group
+        aria-label="计费周期"
+        defaultValue="month"
+        options={[
+          { label: '按月', value: 'month' },
+          { label: '按年', value: 'year' },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Upload>
+        <Button>上传文件</Button>
+      </Upload>,
+    );
+    await expectNoViolations(
+      <Collapse
+        defaultActiveKey={['1']}
+        items={[{ key: '1', label: '基础说明', children: <p>详细正文</p> }]}
+      />,
+    );
+    await expectNoViolations(
+      <Layout>
+        <Layout.Header>头部</Layout.Header>
+        <Layout.Body>主体</Layout.Body>
+        <Layout.Footer>底部</Layout.Footer>
+      </Layout>,
+    );
+    await expectNoViolations(
+      <Scrollbar maxHeight={120}>
+        <p>可滚动正文内容</p>
+      </Scrollbar>,
+    );
+    await expectNoViolations(
+      <div>
+        <Typography.Title level={2}>标题</Typography.Title>
+        <Typography.Paragraph copyable>正文段落</Typography.Paragraph>
+        <Typography.Link href="#top">链接</Typography.Link>
+      </div>,
+    );
+  });
+
+  it('新增 P0 组件：Grid / Descriptions / TimePicker / RangePicker / Tree / TreeSelect / Cascader', async () => {
+    await expectNoViolations(
+      <Row gutter={16}>
+        <Col span={12}>左列</Col>
+        <Col span={12}>右列</Col>
+      </Row>,
+    );
+    await expectNoViolations(
+      <Descriptions
+        title="用户信息"
+        bordered
+        items={[
+          { key: '1', label: '姓名', children: '林深' },
+          { key: '2', label: '部门', children: '基础架构' },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <TimePicker defaultValue="09:30:00" aria-label="开始时间" />,
+    );
+    await expectNoViolations(
+      <RangePicker
+        defaultValue={[new Date(2026, 5, 1), new Date(2026, 5, 15)]}
+      />,
+    );
+    await expectNoViolations(
+      <Tree
+        checkable
+        defaultExpandAll
+        treeData={[
+          {
+            key: 'root',
+            title: '总部',
+            children: [{ key: 'fe', title: '前端团队' }],
+          },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <TreeSelect
+        aria-label="选择部门"
+        treeData={[
+          {
+            key: 'root',
+            title: '总部',
+            children: [{ key: 'fe', title: '前端团队' }],
+          },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Cascader
+        aria-label="选择区域"
+        options={[
+          {
+            value: 'zj',
+            label: '浙江',
+            children: [{ value: 'hz', label: '杭州' }],
+          },
+        ]}
+      />,
     );
   });
 });

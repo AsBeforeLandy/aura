@@ -3,6 +3,9 @@
 .aura-scrollbar {
   overflow: auto;
   box-sizing: border-box;
+  /* Firefox 兜底 */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
 
   // ===== 自定义 webkit 滚动条 =====
   &::-webkit-scrollbar {
@@ -22,6 +25,10 @@
   }
 
   // ===== 悬停时显示滚动条 =====
+  &:hover {
+    scrollbar-color: var(--aura-primary-400) transparent;
+  }
+
   &:hover::-webkit-scrollbar-thumb {
     background: var(--aura-primary-400);
   }
@@ -31,12 +38,18 @@
   }
 
   // ===== 焦点时显示滚动条 =====
+  &:focus {
+    scrollbar-color: var(--aura-primary-400) transparent;
+  }
+
   &:focus::-webkit-scrollbar-thumb {
     background: var(--aura-primary-400);
   }
 
   // ===== 始终显示滚动条 =====
   &&-always {
+    scrollbar-color: var(--aura-primary-400) transparent;
+
     &::-webkit-scrollbar-thumb {
       background: var(--aura-primary-400);
     }
@@ -44,23 +57,34 @@
 }
 
 // ===== 暗色模式 =====
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-scrollbar {
+    &:hover {
+      scrollbar-color: var(--aura-primary-600) transparent;
+    }
+
     &:hover::-webkit-scrollbar-thumb {
-      background: var(--aura-primary-500);
+      background: var(--aura-primary-600);
     }
 
     &::-webkit-scrollbar-thumb:hover {
-      background: var(--aura-primary-400);
+      background: var(--aura-primary-700);
+    }
+
+    &:focus {
+      scrollbar-color: var(--aura-primary-600) transparent;
     }
 
     &:focus::-webkit-scrollbar-thumb {
-      background: var(--aura-primary-500);
+      background: var(--aura-primary-600);
     }
 
     &.aura-scrollbar-always {
+      scrollbar-color: var(--aura-primary-600) transparent;
+
       &::-webkit-scrollbar-thumb {
-        background: var(--aura-primary-500);
+        background: var(--aura-primary-600);
       }
     }
   }

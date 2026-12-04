@@ -41,10 +41,12 @@ import { Modal } from '@aura-react-comp/design';
 | footer         | 底部内容；传 `null` 隐藏，默认渲染确认与取消 | `ReactNode`                                   | -        |
 | onOk           | 点击确认按钮的回调                           | `(e: MouseEvent<HTMLButtonElement>) => void`  | -        |
 | onCancel       | 点击遮罩、关闭按钮、取消按钮或按 ESC 的回调  | `(e?: MouseEvent \| KeyboardEvent) => void`   | -        |
+| afterClose     | 对话框完全关闭后的回调                       | `() => void`                                  | -        |
 | okText         | 确认按钮文案                                 | `ReactNode`                                   | 语言包值 |
 | cancelText     | 取消按钮文案                                 | `ReactNode`                                   | 语言包值 |
 | confirmLoading | 确认按钮是否处于加载态                       | `boolean`                                     | `false`  |
 | width          | 对话框宽度                                   | `number \| string`                            | `520`    |
+| zIndex         | 对话框层级 `z-index`                         | `number`                                      | `1000`   |
 | centered       | 是否垂直居中展示                             | `boolean`                                     | `false`  |
 | closable       | 是否显示右上角关闭按钮                       | `boolean`                                     | `true`   |
 | maskClosable   | 点击遮罩层是否允许关闭                       | `boolean`                                     | `true`   |
@@ -53,3 +55,15 @@ import { Modal } from '@aura-react-comp/design';
 | getContainer   | 挂载容器节点；传 `false` 原地渲染            | `HTMLElement \| (() => HTMLElement) \| false` | `body`   |
 | className      | 自定义对话框类名                             | `string`                                      | -        |
 | style          | 自定义对话框样式                             | `CSSProperties`                               | -        |
+
+### 静态方法与 `Modal.useModal()`
+
+支持命令式弹窗调用，均返回 `{ destroy, update }` 控制句柄，且 `onOk` 返回 `Promise` 时自动展示按钮 loading 并在 resolve 后关闭：
+
+- `Modal.confirm(config: ModalFuncProps)`
+- `Modal.info(config: ModalFuncProps)`
+- `Modal.success(config: ModalFuncProps)`
+- `Modal.warning(config: ModalFuncProps)`
+- `Modal.error(config: ModalFuncProps)`
+- `Modal.destroyAll()`：销毁全部通过静态方法打开的弹窗
+- `Modal.useModal()`：返回 `[modalApi, contextHolder]`，在 React 树内渲染并继承主题与国际化上下文

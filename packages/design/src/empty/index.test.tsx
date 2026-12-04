@@ -65,4 +65,14 @@ describe('Empty', () => {
     const svg = container.querySelector('svg');
     expect(svg).toBeDefined();
   });
+
+  it('应该支持 Empty.PRESENTED_IMAGE_SIMPLE 与 image={null}', () => {
+    const { container, rerender } = render(
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />,
+    );
+    expect(container.querySelector('.aura-empty-image-simple')).not.toBeNull();
+
+    rerender(<Empty image={null} />);
+    expect(container.querySelector('.aura-empty-image')).toBeNull();
+  });
 });

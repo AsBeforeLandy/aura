@@ -49,32 +49,53 @@ import { Typography, Title, Text, Paragraph } from '@aura-react-comp/design';
 | Typography.Title     | 标题组件 |
 | Typography.Text      | 文本组件 |
 | Typography.Paragraph | 段落组件 |
+| Typography.Link      | 链接组件 |
 
 ### TitleProps
 
-| 属性  | 说明     | 类型                    | 默认值 |
-| ----- | -------- | ----------------------- | ------ |
-| level | 标题级别 | `1 \| 2 \| 3 \| 4 \| 5` | `1`    |
+| 属性     | 说明       | 类型                                                 | 默认值  |
+| -------- | ---------- | ---------------------------------------------------- | ------- |
+| level    | 标题级别   | `1 \| 2 \| 3 \| 4 \| 5`                              | `1`     |
+| copyable | 是否可复制 | `boolean \| { text?: string; onCopy?: () => void }`  | `false` |
+| editable | 是否可编辑 | `boolean \| { onChange?: (val: string) => void }`    | `false` |
+| ellipsis | 是否省略   | `boolean \| { rows?: number; expandable?: boolean }` | `false` |
 
 继承 `HTMLAttributes<HTMLHeadingElement>`。
 
 ### TextProps
 
-| 属性      | 说明         | 类型                                                             | 默认值      |
-| --------- | ------------ | ---------------------------------------------------------------- | ----------- |
-| variant   | 文本色彩变体 | `'default' \| 'secondary' \| 'success' \| 'warning' \| 'danger'` | `'default'` |
-| strong    | 是否加粗     | `boolean`                                                        | `false`     |
-| underline | 是否下划线   | `boolean`                                                        | `false`     |
-| delete    | 是否删除线   | `boolean`                                                        | `false`     |
-| code      | 是否代码样式 | `boolean`                                                        | `false`     |
-| mark      | 是否高亮标记 | `boolean`                                                        | `false`     |
+| 属性      | 说明                          | 类型                                                             | 默认值      |
+| --------- | ----------------------------- | ---------------------------------------------------------------- | ----------- |
+| variant   | 文本色彩变体                  | `'default' \| 'secondary' \| 'success' \| 'warning' \| 'danger'` | `'default'` |
+| strong    | 是否加粗（输出 `<strong>`）   | `boolean`                                                        | `false`     |
+| italic    | 是否斜体（输出 `<i>`）        | `boolean`                                                        | `false`     |
+| underline | 是否下划线（输出 `<u>`）      | `boolean`                                                        | `false`     |
+| delete    | 是否删除线（输出 `<del>`）    | `boolean`                                                        | `false`     |
+| code      | 是否代码样式（输出 `<code>`） | `boolean`                                                        | `false`     |
+| keyboard  | 是否键盘样式（输出 `<kbd>`）  | `boolean`                                                        | `false`     |
+| mark      | 是否高亮标记（输出 `<mark>`） | `boolean`                                                        | `false`     |
+| disabled  | 是否禁用态                    | `boolean`                                                        | `false`     |
+| copyable  | 是否可复制                    | `boolean \| { text?: string; onCopy?: () => void }`              | `false`     |
+| editable  | 是否可编辑                    | `boolean \| { onChange?: (val: string) => void }`                | `false`     |
+| ellipsis  | 是否省略                      | `boolean \| { rows?: number; expandable?: boolean }`             | `false`     |
 
 继承 `HTMLAttributes<HTMLSpanElement>`。
 
 ### ParagraphProps
 
-| 属性     | 说明             | 类型      | 默认值  |
-| -------- | ---------------- | --------- | ------- |
-| ellipsis | 是否启用单行省略 | `boolean` | `false` |
+| 属性     | 说明               | 类型                                                 | 默认值  |
+| -------- | ------------------ | ---------------------------------------------------- | ------- |
+| ellipsis | 是否启用省略与展开 | `boolean \| { rows?: number; expandable?: boolean }` | `false` |
+| copyable | 是否可复制         | `boolean \| { text?: string; onCopy?: () => void }`  | `false` |
+| editable | 是否可编辑         | `boolean \| { onChange?: (val: string) => void }`    | `false` |
 
 继承 `HTMLAttributes<HTMLParagraphElement>`。
+
+### LinkProps
+
+| 属性     | 说明     | 类型                                                 | 默认值  |
+| -------- | -------- | ---------------------------------------------------- | ------- |
+| disabled | 是否禁用 | `boolean`                                            | `false` |
+| ellipsis | 是否省略 | `boolean \| { rows?: number; expandable?: boolean }` | `false` |
+
+继承 `AnchorHTMLAttributes<HTMLAnchorElement>`。

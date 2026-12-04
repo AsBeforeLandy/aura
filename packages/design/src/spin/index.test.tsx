@@ -230,4 +230,58 @@ describe('Spin', () => {
     render(<Spin ref={ref} />);
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
   });
+
+  // ----- P0 回归：spinning 从 false -> true 再次生效 delay 防闪烁 -----
+  it('should re-apply delay when spinning toggles from false to true', () => {
+    vi.useFakeTimers();
+    const { container, rerender } = render(
+      <Spin spinning={false} delay={200} />,
+    );
+    expect(
+      getFirstChild(container).classList.contains('aura-spin-hidden'),
+    ).toBe(true);
+
+    rerender(<Spin spinning delay={200} />);
+    // delay 尚未到达，仍保持隐藏
+    expect(
+      getFirstChild(container).classList.contains('aura-spin-hidden'),
+    ).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(
+      getFirstChild(container).classList.contains('aura-spin-hidden'),
+    ).toBe(false);
+    vi.useRealTimers();
+  });
+
+  // ----- fullscreen 全屏模式与 inert 防穿透 -----
+  it('should support fullscreen portal overlay and set inert on spinning content', () => {
+    const { container, rerender } = render(
+      <Spin spinning>
+        <button type="button">内容按钮</button>
+      </Spin>,
+    );
+    const contentEl = container.querySelector('.aura-spin-content')!;
+    expect(contentEl.hasAttribute('inert')).toBe(true);
+
+    rerender(
+      <Spin spinning={false}>
+        <button type="button">内容按钮</button>
+      </Spin>,
+    );
+    expect(contentEl.hasAttribute('inert')).toBe(false);
+
+    const { rerender: rerenderFs, unmount } = render(
+      <Spin fullscreen spinning tip="全屏加载" />,
+    );
+    const fsOverlay = document.body.querySelector('.aura-spin-fullscreen');
+    expect(fsOverlay).not.toBeNull();
+    expect(fsOverlay?.textContent).toContain('全屏加载');
+
+    rerenderFs(<Spin fullscreen spinning={false} tip="全屏加载" />);
+    expect(document.body.querySelector('.aura-spin-fullscreen')).toBeNull();
+    unmount();
+  });
 });

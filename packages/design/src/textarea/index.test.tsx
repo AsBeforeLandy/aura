@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Textarea } from './index';
+import { FormDisabledContext } from '../form/disabledContext';
+import { FormItemStatusContext } from '../form/statusContext';
 
 describe('Textarea', () => {
   // ===== 基础渲染 =====
@@ -118,5 +120,73 @@ describe('Textarea', () => {
   // ===== displayName =====
   it('should have correct displayName', () => {
     expect(Textarea.displayName).toBe('Textarea');
+  });
+
+  // ===== 新增能力与修复 =====
+  it('style 应透传到外层容器而非内层 textarea', () => {
+    const { container } = render(<Textarea style={{ width: 280 }} />);
+    const wrapper = container.firstChild as HTMLElement;
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(wrapper.style.width).toBe('280px');
+    expect(textarea.style.width).toBe('');
+  });
+
+  it('应接入 FormDisabledContext 与 FormItemStatusContext 并设置 aria-invalid', () => {
+    const { container } = render(
+      <FormDisabledContext.Provider value={true}>
+        <FormItemStatusContext.Provider
+          value={{ status: 'error', isFormItemInput: true }}
+        >
+          <Textarea placeholder="状态联动" />
+        </FormItemStatusContext.Provider>
+      </FormDisabledContext.Provider>,
+    );
+    const wrapper = container.firstChild as HTMLElement;
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(wrapper.classList.contains('aura-textarea-disabled')).toBe(true);
+    expect(wrapper.classList.contains('aura-textarea-error')).toBe(true);
+    expect(textarea.disabled).toBe(true);
+    expect(textarea.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('应支持 allowClear 点击清空并回焦、onPressEnter 及 showCount formatter', () => {
+    const onChange = vi.fn();
+    const onPressEnter = vi.fn();
+    const { container } = render(
+      <Textarea
+        allowClear
+        defaultValue="你好世界"
+        maxLength={20}
+        showCount={{
+          formatter: ({ count, maxLength }) => `${count}/${maxLength} 字`,
+        }}
+        onChange={onChange}
+        onPressEnter={onPressEnter}
+      />,
+    );
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(container.querySelector('.aura-textarea-count')?.textContent).toBe(
+      '4/20 字',
+    );
+
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(onPressEnter).toHaveBeenCalledTimes(1);
+
+    const clearBtn = container.querySelector('.aura-textarea-clear')!;
+    fireEvent.click(clearBtn);
+    expect(textarea.value).toBe('');
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ target: { value: '' } }),
+    );
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('autoSize 应支持单边 minRows 或 maxRows 配置', () => {
+    expect(() =>
+      render(<Textarea autoSize={{ minRows: 2 }} defaultValue="line1" />),
+    ).not.toThrow();
+    expect(() =>
+      render(<Textarea autoSize={{ maxRows: 6 }} defaultValue="line1" />),
+    ).not.toThrow();
   });
 });

@@ -46,14 +46,17 @@ import { Checkbox, CheckboxGroup } from '@aura-react-comp/design';
 
 继承 `Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>`。
 
-### CheckboxGroupProps
+### CheckboxGroupProps / Checkbox.Group
 
-| 属性         | 说明             | 类型                                                                       | 默认值         |
-| ------------ | ---------------- | -------------------------------------------------------------------------- | -------------- |
-| options      | 选项列表         | `Array<{ label: ReactNode; value: string \| number; disabled?: boolean }>` | -              |
-| value        | 当前值（受控）   | `(string \| number)[]`                                                     | -              |
-| defaultValue | 默认值（非受控） | `(string \| number)[]`                                                     | `[]`           |
-| direction    | 排列方向         | `'horizontal' \| 'vertical'`                                               | `'horizontal'` |
-| disabled     | 是否禁用整组     | `boolean`                                                                  | `false`        |
-| size         | 尺寸             | `'sm' \| 'md' \| 'lg'`                                                     | -              |
-| onChange     | 值变化回调       | `(value: (string \| number)[]) => void`                                    | -              |
+| 属性         | 说明                                     | 类型                                                                       | 默认值         |
+| ------------ | ---------------------------------------- | -------------------------------------------------------------------------- | -------------- |
+| options      | 选项列表（可选，也可传 `children` 排版） | `Array<{ label: ReactNode; value: string \| number; disabled?: boolean }>` | -              |
+| value        | 当前值（受控）                           | `(string \| number)[]`                                                     | -              |
+| defaultValue | 默认值（非受控）                         | `(string \| number)[]`                                                     | `[]`           |
+| direction    | 排列方向                                 | `'horizontal' \| 'vertical'`                                               | `'horizontal'` |
+| disabled     | 是否禁用整组                             | `boolean`                                                                  | `false`        |
+| size         | 尺寸                                     | `'sm' \| 'md' \| 'lg'`                                                     | -              |
+| name         | 原生 `input[name]`，透传给组内全部项     | `string`                                                                   | -              |
+| style        | 自定义样式                               | `CSSProperties`                                                            | -              |
+| children     | 自定义子元素（支持自由布局 `Checkbox`）  | `ReactNode`                                                                | -              |
+| onChange     | 值变化回调                               | `(value: (string \| number)[]) => void`                                    | -              |

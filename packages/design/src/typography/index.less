@@ -61,11 +61,21 @@
     font-weight: 600;
   }
 
+  &&-italic {
+    font-style: italic;
+  }
+
   &&-underline {
     text-decoration: underline;
   }
 
-  &&-code {
+  &&-disabled {
+    color: var(--aura-text-tertiary);
+    cursor: not-allowed;
+    user-select: none;
+  }
+
+  &&-code code {
     padding: 2px 6px;
     font-family:
       'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
@@ -75,11 +85,101 @@
     border-radius: var(--aura-radius-sm);
   }
 
-  &&-mark {
-    padding: 0 4px;
-    background: var(--aura-warning-light);
+  &&-keyboard kbd {
+    padding: 1px 6px;
+    font-family:
+      'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 85%;
+    background: var(--aura-bg-secondary);
+    border: 1px solid var(--aura-border);
+    border-bottom-width: 2px;
     border-radius: var(--aura-radius-sm);
   }
+
+  &&-mark mark {
+    padding: 0 4px;
+    background: var(--aura-warning-light);
+    color: inherit;
+    border-radius: var(--aura-radius-sm);
+  }
+}
+
+/* ===== Link ===== */
+.aura-typography-link {
+  color: var(--aura-primary-700);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    color: var(--aura-primary-600);
+    text-decoration: underline;
+  }
+
+  &&-disabled {
+    color: var(--aura-text-tertiary);
+    cursor: not-allowed;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--aura-text-tertiary);
+      text-decoration: none;
+    }
+  }
+}
+
+/* ===== 通用省略与交互操作 ===== */
+.aura-typography-ellipsis {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.aura-typography-action,
+.aura-typography-expand {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--aura-spacing-2);
+  padding: 0 var(--aura-spacing-1);
+  border: none;
+  background: transparent;
+  color: var(--aura-primary-700);
+  font-size: var(--aura-font-size-xs);
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: var(--aura-radius-sm);
+  transition: color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    color: var(--aura-primary-600);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 1px;
+  }
+}
+
+.aura-typography-action-copied {
+  color: var(--aura-success);
+
+  &:hover {
+    color: var(--aura-success);
+  }
+}
+
+.aura-typography-edit-input {
+  padding: 2px var(--aura-spacing-2);
+  font-size: inherit;
+  font-family: inherit;
+  color: var(--aura-text);
+  background: var(--aura-bg);
+  border: 1px solid var(--aura-primary-600);
+  border-radius: var(--aura-radius-sm);
+  outline: none;
 }
 
 /* ===== Paragraph ===== */
@@ -100,8 +200,10 @@
 }
 
 /* ===== Dark mode ===== */
-[data-theme='dark'] {
-  .aura-typography-text-code {
+[data-theme='dark'],
+[data-mode='dark'] {
+  .aura-typography-text-code code,
+  .aura-typography-text-keyboard kbd {
     background: var(--aura-bg-tertiary);
   }
 }

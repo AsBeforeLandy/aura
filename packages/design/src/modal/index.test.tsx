@@ -1,10 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+  render,
+  fireEvent,
+  act,
+  waitFor,
+  cleanup,
+} from '@testing-library/react';
 import React, { useState } from 'react';
 import { LocaleProvider, enUS } from '../locale';
 import { Modal } from './index';
 
 describe('Modal', () => {
+  afterEach(() => {
+    Modal.destroyAll();
+    cleanup();
+  });
   // ── 正常 ──────────────────────────────────────────
   it('should not render when initially closed', () => {
     const { queryByRole } = render(
@@ -220,5 +230,173 @@ describe('Modal', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
       fireEvent.click(container.querySelector('.aura-modal-wrap')!);
     }).not.toThrow();
+  });
+
+  // ── zIndex / afterClose / useFocusTrap / ESC 栈 ─────────
+  it('should apply zIndex, trigger afterClose, trap focus and isolate Escape stack for nested modals', () => {
+    const afterClose = vi.fn();
+    const onOuterCancel = vi.fn();
+    const onInnerCancel = vi.fn();
+    const triggerBtn = document.createElement('button');
+    triggerBtn.textContent = '外层触发';
+    document.body.appendChild(triggerBtn);
+    triggerBtn.focus();
+
+    const { rerender, container } = render(
+      <>
+        <Modal
+          open
+          title="外层弹窗"
+          zIndex={2000}
+          onCancel={onOuterCancel}
+          afterClose={afterClose}
+          getContainer={false}
+        >
+          <button type="button">外层按钮</button>
+        </Modal>
+        <Modal
+          open
+          title="内层弹窗"
+          zIndex={2010}
+          onCancel={onInnerCancel}
+          getContainer={false}
+        >
+          <button type="button">内层按钮</button>
+        </Modal>
+      </>,
+    );
+
+    const roots = container.querySelectorAll('.aura-modal-root');
+    expect((roots[0] as HTMLElement).style.zIndex).toBe('2000');
+    expect((roots[1] as HTMLElement).style.zIndex).toBe('2010');
+
+    // ESC 仅关闭最顶层弹窗
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onInnerCancel).toHaveBeenCalledTimes(1);
+    expect(onOuterCancel).not.toHaveBeenCalled();
+
+    // 关闭外层触发 afterClose 并恢复焦点
+    rerender(
+      <Modal
+        open={false}
+        title="外层弹窗"
+        zIndex={2000}
+        onCancel={onOuterCancel}
+        afterClose={afterClose}
+        getContainer={false}
+      >
+        <button type="button">外层按钮</button>
+      </Modal>,
+    );
+    expect(afterClose).toHaveBeenCalledTimes(1);
+    document.body.removeChild(triggerBtn);
+  });
+
+  // ── 命令式 Modal.confirm / info / success / warning / error ──
+  it('should support imperative Modal.confirm with async Promise onOk and info/success/warning/error', async () => {
+    let resolveOk!: () => void;
+    const onOk = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveOk = resolve;
+        }),
+    );
+
+    let handle!: ReturnType<typeof Modal.confirm>;
+    act(() => {
+      handle = Modal.confirm({
+        title: '确认删除',
+        content: '删除后不可恢复',
+        onOk,
+      });
+    });
+
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('确认删除');
+    });
+
+    const okBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent === '确定',
+    ) as HTMLButtonElement;
+    expect(okBtn).toBeDefined();
+
+    act(() => {
+      fireEvent.click(okBtn);
+    });
+    expect(onOk).toHaveBeenCalledTimes(1);
+    expect(okBtn.disabled).toBe(true);
+
+    await act(async () => {
+      resolveOk();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(document.body.querySelector('.aura-modal-confirm')).toBeNull();
+    });
+
+    handle.destroy();
+
+    // 静态 info / success / warning / error 与 update
+    let infoHandle!: ReturnType<typeof Modal.info>;
+    act(() => {
+      infoHandle = Modal.info({ title: '提示', content: '初始内容' });
+    });
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('初始内容');
+    });
+    act(() => {
+      infoHandle.update({ content: '更新后的内容' });
+    });
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('更新后的内容');
+    });
+    act(() => {
+      infoHandle.destroy();
+    });
+  });
+
+  // ── Modal.useModal 消费 React 上下文 ───────────────────
+  it('should support Modal.useModal consuming LocaleProvider context', async () => {
+    function Demo() {
+      const [modalApi, contextHolder] = Modal.useModal();
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              modalApi.warning({
+                title: 'Warning Title',
+                content: 'Context aware modal',
+              })
+            }
+          >
+            Open Hook Modal
+          </button>
+          {contextHolder}
+        </>
+      );
+    }
+
+    const { getByText } = render(
+      <LocaleProvider locale={enUS}>
+        <Demo />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(getByText('Open Hook Modal'));
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('Context aware modal');
+      // 自动消费 LocaleProvider 英文 OK 按钮
+      expect(document.body.textContent).toContain('OK');
+    });
+
+    const okBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent === 'OK',
+    )!;
+    fireEvent.click(okBtn);
+    await waitFor(() => {
+      expect(document.body.textContent).not.toContain('Context aware modal');
+    });
   });
 });

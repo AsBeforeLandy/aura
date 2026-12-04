@@ -22,7 +22,7 @@
   background: var(--aura-bg);
   border-bottom: 1px solid var(--aura-border);
   color: var(--aura-text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--aura-shadow-sm);
   z-index: 10;
 }
 
@@ -65,6 +65,10 @@
       transform: scale(0.95);
     }
   }
+
+  &&-zero-width {
+    border-right-color: transparent;
+  }
 }
 
 .aura-layout-sider-content {
@@ -98,35 +102,36 @@
 }
 
 // ===== 暗色模式 =====
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-layout-header {
-    background: var(--aura-gray-900);
-    border-color: var(--aura-gray-700);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    background: var(--aura-bg);
+    border-color: var(--aura-border);
+    box-shadow: var(--aura-shadow-sm);
   }
 
   .aura-layout-body {
-    background: var(--aura-gray-900);
+    background: var(--aura-bg-secondary);
   }
 
   .aura-layout-footer {
-    background: var(--aura-gray-900);
-    border-color: var(--aura-gray-700);
+    background: var(--aura-bg);
+    border-color: var(--aura-border);
   }
 
   .aura-layout-sider {
-    background: var(--aura-gray-900);
-    border-color: var(--aura-gray-700);
+    background: var(--aura-bg);
+    border-color: var(--aura-border);
   }
 
   .aura-layout-sider-trigger {
-    background: var(--aura-gray-900);
-    border-color: var(--aura-gray-700);
-    color: var(--aura-gray-400);
+    background: var(--aura-bg);
+    border-color: var(--aura-border);
+    color: var(--aura-text-secondary);
 
     &:hover {
-      background: rgba(124, 58, 237, 0.1);
-      color: var(--aura-primary-400);
+      background: var(--aura-primary-100);
+      color: var(--aura-primary-700);
     }
   }
 }

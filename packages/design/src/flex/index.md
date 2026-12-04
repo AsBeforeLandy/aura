@@ -38,9 +38,10 @@ import { Flex } from '@aura-react-comp/design';
 | 属性      | 说明           | 类型                                                                | 默认值     |
 | --------- | -------------- | ------------------------------------------------------------------- | ---------- |
 | direction | 主轴方向       | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'`            | `'row'`    |
+| vertical  | 是否垂直排列   | `boolean`                                                           | `false`    |
 | justify   | 主轴对齐方式   | `'start' \| 'center' \| 'end' \| 'between' \| 'around' \| 'evenly'` | -          |
 | align     | 交叉轴对齐方式 | `'start' \| 'center' \| 'end' \| 'stretch' \| 'baseline'`           | -          |
-| wrap      | 是否换行       | `'nowrap' \| 'wrap' \| 'wrap-reverse'`                              | `'nowrap'` |
+| wrap      | 是否换行       | `boolean \| 'nowrap' \| 'wrap' \| 'wrap-reverse'`                   | `'nowrap'` |
 | gap       | 间距           | `'sm' \| 'md' \| 'lg' \| number`                                    | -          |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

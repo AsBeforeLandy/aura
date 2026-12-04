@@ -42,6 +42,7 @@ import { Segmented } from '@aura-react-comp/design';
 | onChange     | 选中值变化回调                       | `(value: string \| number) => void`          | -       |
 | size         | 尺寸                                 | `'sm' \| 'md' \| 'lg'`                       | `'md'`  |
 | block        | 是否撑满父容器宽度                   | `boolean`                                    | `false` |
+| vertical     | 是否垂直排列                         | `boolean`                                    | `false` |
 | disabled     | 是否禁用全部选项                     | `boolean`                                    | `false` |
 | name         | 原生表单字段名                       | `string`                                     | -       |
 | className    | 自定义类名                           | `string`                                     | -       |

@@ -4,19 +4,45 @@
 
 ## 当前已发布包版本总览
 
-| 包名                         | npm 最新版本 | 定位摘要                                                                        |
-| ---------------------------- | :----------: | ------------------------------------------------------------------------------- |
-| `@aura-react-comp/design`    |   `0.5.1`    | 46 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，内置预编译 CSS）        |
-| `@aura-react-comp/x`         |   `0.6.1`    | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
-| `@aura-react-comp/charts`    |   `0.4.1`    | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
-| `@aura-react-comp/charts-3d` |   `0.5.1`    | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
-| `@aura-react-comp/business`  |   `0.4.3`    | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                        |
-| `@aura-react-comp/motion`    |   `0.3.2`    | 30 个令牌驱动场景化动效组件                                                     |
-| `@aura-react-comp/editor`    |   `0.3.1`    | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
-| `@aura-react-comp/cli`       |   `0.1.3`    | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
-| `@aura-react-comp/icons`     |   `0.2.1`    | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
-| `@aura-react-comp/request`   |   `0.2.0`    | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
-| `@aura-react-comp/shared`    |   `0.1.1`    | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
+| 包名                         |      npm 最新版本       | 定位摘要                                                                        |
+| ---------------------------- | :---------------------: | ------------------------------------------------------------------------------- |
+| `@aura-react-comp/design`    | `0.5.1`（待发 `0.6.0`） | 52 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，内置预编译 CSS）        |
+| `@aura-react-comp/x`         |         `0.6.1`         | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
+| `@aura-react-comp/charts`    |         `0.4.1`         | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
+| `@aura-react-comp/charts-3d` |         `0.5.1`         | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
+| `@aura-react-comp/business`  |         `0.4.3`         | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                        |
+| `@aura-react-comp/motion`    |         `0.3.2`         | 30 个令牌驱动场景化动效组件                                                     |
+| `@aura-react-comp/editor`    |         `0.3.1`         | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
+| `@aura-react-comp/cli`       |         `0.1.3`         | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
+| `@aura-react-comp/icons`     |         `0.2.1`         | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
+| `@aura-react-comp/request`   |         `0.2.0`         | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
+| `@aura-react-comp/shared`    |         `0.1.1`         | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
+
+---
+
+## 2026-12-05 · `@aura-react-comp/design` 1.0 全量完备度升级（待发布 `0.6.0`）
+
+> 面向企业级生产标准，一次性完成全包 **52 个基础组件**的横切架构统一、17 项源码缺陷清零、存量短板组件深度增强以及 6 大核心基础组件新增。
+
+### 新增
+
+- **6 大核心基础组件（零外部 UI 库依赖，支持双轴主题与中英 i18n）**：
+  - **`Grid`（`Row` / `Col`）**：24 栏响应式栅格系统（`gutter` 单值/数组/响应式断点、`span`/`offset`/`order`/`push`/`pull`/`flex` 与 `xs~xxl` 纯 CSS 媒体查询）；
+  - **`Descriptions`（含 `Descriptions.Item`）**：详情页只读键值对列表（`items` 数据驱动与 children 双模式、`bordered`、水平/垂直布局、响应式 `column` 与 `span`）；
+  - **`TimePicker`**：零第三方库时间选择器（Portal 防裁切、24/12 小时制、`hourStep`/`minuteStep`/`secondStep`、`disabledTime`、`showNow`）；
+  - **`Tree`**：树形控件（`checkable` 父子级联与半选 `indeterminate`、`checkStrictly`、`showLine`/`showIcon`、`filterTreeNode`、`fieldNames`、完整方向键导航）；
+  - **`TreeSelect`**：树选择器（Portal 防裁切、单/多选、`treeCheckable`、`showSearch` 保留祖先路径与自动展开、`maxTagCount`、`status`）；
+  - **`Cascader`**：级联选择器（Portal 防裁切、`click`/`hover` 多级联展、单/多选、`changeOnSelect`、`showSearch` 扁平路径搜索、`displayRender`、`status`）。
+- **核心存量组件企业级能力补齐**：
+  - **`DatePicker` & `DatePicker.RangePicker`**：新增区间选择器 `RangePicker`、`picker="date|month|year|quarter"`、年月标题快捷面板、`showTime` 时分秒、`presets` 与日历方向键导航；
+  - **`Select`**：新增 `OptGroup` 分组、`mode="tags"`、`optionRender`/`tagRender`/`dropdownRender`、轻量 `virtual` 虚拟滚动、`status` 与受控 `open`；
+  - **`Modal` / `Drawer` / `Message` / `Notification`**：新增 `Modal.confirm/info/success/warning/error`、`Modal.useModal()`、`message.useMessage()`、`notification.useNotification()`、`maxCount`、`pauseOnHover`、焦点陷阱 `useFocusTrap`、嵌套 ESC 栈隔离与 `Drawer` 多级 `push` 联动；
+  - **`Tabs` / `Typography` / `Layout` / `Button` / `Card` / `Upload` 等**：补齐 `Tabs` 增删与 4 方位、`Typography` 复制/编辑/多行省略与 `Link`、`Layout.Sider` 受控折叠与 `breakpoint`、`Button` `danger`/`ghost`/`shape`/`iconPosition`、`Card.Meta`/`Grid`/页签、`Upload` XHR 进度条与 `children` 触发器、`Radio.Button`、`Badge.Ribbon`、`Space.Compact`、`Skeleton.Node`、`Progress` 分段/多段/渐变、`ConfigProvider` `componentDisabled`/`direction`/`getPopupContainer`。
+
+### 修复
+
+- **统一浮层 Portal + 12 方位自动翻转防裁切**：下沉 `useAnchoredOverlay` 至 `_utils/overlay.ts`，将 `Select`、`DatePicker`、`RangePicker`、`Dropdown`、`Popover`、`Popconfirm`、`Tooltip`、`TimePicker`、`TreeSelect`、`Cascader` 全部迁入 Portal + 视口防裁切定位；
+- **修复 17 项源码级交互/样式缺陷**：含 `Form` `validateTrigger="onBlur"` 锁死输入、打通 `FormItemStatusContext` 校验红框与全控件 `FormDisabledContext`/`useComponentSize`/`useLocale` 级联、`Layout` 暗色白底白字故障、6 组件硬编码紫色光晕清零、`<Badge dot>` 不显示、`Slider` range `onChangeComplete` 单值错误、`Upload` 受控并发覆写与 `createObjectURL` 泄漏、`Menu` inline 点外部误收起、`Dropdown` ref 失效与 timer 泄漏、`Spin` delay 依赖缺失、`Checkbox` 原生 `indeterminate`、`Radio` 单用与键盘导航、`Collapse` 动态高度裁剪、`Layout` 地标无障碍违规；全量 52 组件达成 100% `jest-axe` 无障碍基线覆盖。
 
 ---
 

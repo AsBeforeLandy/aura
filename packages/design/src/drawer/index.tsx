@@ -1,9 +1,20 @@
-import React, { forwardRef, useId, useRef } from 'react';
+import React, {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { Close } from '@aura-react-comp/icons';
 import { useLocale } from '../locale';
 import {
   renderOverlayPortal,
+  useFocusTrap,
   useOverlayEffects,
   type OverlayContainer,
 } from '../_utils/overlay';
@@ -11,6 +22,17 @@ import './index.less';
 
 /** 抽屉弹出方向 */
 export type DrawerPlacement = 'left' | 'right' | 'top' | 'bottom';
+
+/** 嵌套抽屉推开配置 */
+export type DrawerPushConfig = boolean | { distance: number | string };
+
+/* ===== 嵌套抽屉推开上下文 ===== */
+interface DrawerPushContextValue {
+  push: () => void;
+  pull: () => void;
+}
+
+const DrawerPushContext = createContext<DrawerPushContextValue | null>(null);
 
 export interface DrawerProps {
   /** 是否显示抽屉
@@ -27,6 +49,16 @@ export interface DrawerProps {
    *  @default 378
    */
   size?: number | string;
+  /** 抽屉层级 z-index */
+  zIndex?: number;
+  /** 是否展示遮罩层
+   *  @default true
+   */
+  mask?: boolean;
+  /** 嵌套抽屉时的推开距离配置，传入 false 关闭推开行为
+   *  @default { distance: 180 }
+   */
+  push?: DrawerPushConfig;
   /** 头部右侧额外操作区 */
   extra?: React.ReactNode;
   /** 底部区域内容 */
@@ -59,6 +91,28 @@ export interface DrawerProps {
   children?: React.ReactNode;
 }
 
+function getPushTransform(
+  placement: DrawerPlacement,
+  distance: number | string,
+  level: number,
+): string | undefined {
+  if (level <= 0) return undefined;
+  const numericDistance =
+    typeof distance === 'number'
+      ? `${distance * level}px`
+      : `calc(${distance} * ${level})`;
+  switch (placement) {
+    case 'right':
+      return `translateX(-${numericDistance})`;
+    case 'left':
+      return `translateX(${numericDistance})`;
+    case 'top':
+      return `translateY(${numericDistance})`;
+    case 'bottom':
+      return `translateY(-${numericDistance})`;
+  }
+}
+
 export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
   (
     {
@@ -66,6 +120,9 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
       title,
       placement = 'right',
       size = 378,
+      zIndex,
+      mask = true,
+      push = { distance: 180 },
       extra,
       footer,
       closable = true,
@@ -82,12 +139,44 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
   ) => {
     const locale = useLocale();
     const titleId = useId();
+    const panelRef = useRef<HTMLDivElement | null>(null);
+    const parentPushContext = useContext(DrawerPushContext);
+    const [pushLevel, setPushLevel] = useState(0);
+
     const openedRef = useRef(open);
     if (open) {
       openedRef.current = true;
     }
 
-    useOverlayEffects(open, keyboard, getContainer !== false, onClose);
+    // 自身打开时向上层父抽屉发出推开信号，关闭或卸载时还原
+    useEffect(() => {
+      if (!open || !parentPushContext) return undefined;
+      parentPushContext.push();
+      return () => {
+        parentPushContext.pull();
+      };
+    }, [open, parentPushContext]);
+
+    const handleChildPush = useCallback(() => {
+      setPushLevel((prev) => prev + 1);
+      parentPushContext?.push();
+    }, [parentPushContext]);
+
+    const handleChildPull = useCallback(() => {
+      setPushLevel((prev) => Math.max(0, prev - 1));
+      parentPushContext?.pull();
+    }, [parentPushContext]);
+
+    const pushContextValue = useMemo<DrawerPushContextValue>(
+      () => ({
+        push: handleChildPush,
+        pull: handleChildPull,
+      }),
+      [handleChildPush, handleChildPull],
+    );
+
+    useOverlayEffects(open, keyboard, mask && getContainer !== false, onClose);
+    useFocusTrap(open, panelRef);
 
     if (!open && (!openedRef.current || destroyOnClose)) {
       return null;
@@ -98,41 +187,68 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
       ? { width: size }
       : { height: size };
 
+    const pushEnabled = push !== false;
+    const pushDistance =
+      typeof push === 'object' && push !== null ? push.distance : 180;
+    const pushTransform = pushEnabled
+      ? getPushTransform(placement, pushDistance, pushLevel)
+      : undefined;
+
     const hasTitle = title !== undefined && title !== null;
     const hasHeader = hasTitle || extra !== undefined || closable;
-    const fallbackAriaLabel = locale.locale === 'en-US' ? 'Drawer' : '抽屉';
 
     const rootCls = classNames(
       prefixCls('drawer-root'),
       getContainer === false && prefixCls('drawer-root-inline'),
+      !mask && prefixCls('drawer-root-no-mask'),
       !open && prefixCls('drawer-root-hidden'),
     );
 
     const panelCls = classNames(
       prefixCls('drawer'),
       prefixCls(`drawer-${placement}`),
+      pushTransform && prefixCls('drawer-pushed'),
       className,
     );
 
     const content = (
-      <div className={rootCls} aria-hidden={!open || undefined}>
+      <div
+        className={rootCls}
+        style={zIndex !== undefined ? { zIndex } : undefined}
+        aria-hidden={!open || undefined}
+      >
+        {mask && (
+          <div
+            className={prefixCls('drawer-mask')}
+            aria-hidden="true"
+            onClick={(e) => {
+              if (maskClosable) {
+                onClose?.(e);
+              }
+            }}
+          />
+        )}
         <div
-          className={prefixCls('drawer-mask')}
-          aria-hidden="true"
-          onClick={(e) => {
-            if (maskClosable) {
-              onClose?.(e);
+          ref={(node) => {
+            panelRef.current = node;
+            if (typeof ref === 'function') {
+              ref(node);
+            } else if (ref) {
+              (ref as React.MutableRefObject<HTMLDivElement | null>).current =
+                node;
             }
           }}
-        />
-        <div
-          ref={ref}
+          tabIndex={-1}
           className={panelCls}
-          style={{ ...panelSizeStyle, ...style }}
+          style={{
+            ...panelSizeStyle,
+            ...(pushTransform ? { transform: pushTransform } : undefined),
+            ...style,
+          }}
           role="dialog"
-          aria-modal="true"
+          aria-modal={mask ? 'true' : undefined}
           aria-labelledby={hasTitle ? titleId : undefined}
-          aria-label={hasTitle ? undefined : fallbackAriaLabel}
+          aria-label={hasTitle ? undefined : locale.drawer.defaultTitle}
         >
           {hasHeader && (
             <div className={prefixCls('drawer-header')}>
@@ -160,7 +276,9 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
               </div>
             </div>
           )}
-          <div className={prefixCls('drawer-body')}>{children}</div>
+          <DrawerPushContext.Provider value={pushContextValue}>
+            <div className={prefixCls('drawer-body')}>{children}</div>
+          </DrawerPushContext.Provider>
           {footer !== undefined && footer !== null && (
             <div className={prefixCls('drawer-footer')}>{footer}</div>
           )}

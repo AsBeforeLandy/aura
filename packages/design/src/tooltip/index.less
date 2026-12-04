@@ -6,15 +6,17 @@
 }
 
 .aura-tooltip {
-  position: absolute;
+  position: fixed;
   z-index: 1070;
   pointer-events: none;
+  box-sizing: border-box;
+  font-family: inherit;
   opacity: 0;
   width: max-content;
-  transform: scale(0.9);
+  transform: scale(0.92);
   transition:
-    opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity var(--aura-duration-normal) var(--aura-easing),
+    transform var(--aura-duration-normal) var(--aura-easing);
 
   // ===== 出现状态 =====
   &&-visible {
@@ -22,156 +24,71 @@
     transform: scale(1);
   }
 
-  // ===== 方位定位 =====
+  // ===== 12 方位 transform-origin =====
   &&-top {
-    bottom: calc(100% + 8px);
-    left: 50%;
     transform-origin: center bottom;
-    transform: translateX(-50%) scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: translateX(-50%) scale(1);
-    }
   }
 
   &&-bottom {
-    top: calc(100% + 8px);
-    left: 50%;
     transform-origin: center top;
-    transform: translateX(-50%) scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: translateX(-50%) scale(1);
-    }
   }
 
   &&-left {
-    right: calc(100% + 8px);
-    top: 50%;
     transform-origin: right center;
-    transform: translateY(-50%) scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: translateY(-50%) scale(1);
-    }
   }
 
   &&-right {
-    left: calc(100% + 8px);
-    top: 50%;
     transform-origin: left center;
-    transform: translateY(-50%) scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: translateY(-50%) scale(1);
-    }
   }
 
   &&-topLeft {
-    bottom: calc(100% + 8px);
-    left: 0;
     transform-origin: left bottom;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-topRight {
-    bottom: calc(100% + 8px);
-    right: 0;
     transform-origin: right bottom;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-bottomLeft {
-    top: calc(100% + 8px);
-    left: 0;
     transform-origin: left top;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-bottomRight {
-    top: calc(100% + 8px);
-    right: 0;
     transform-origin: right top;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-leftTop {
-    right: calc(100% + 8px);
-    top: 0;
     transform-origin: right top;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-leftBottom {
-    right: calc(100% + 8px);
-    bottom: 0;
     transform-origin: right bottom;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-rightTop {
-    left: calc(100% + 8px);
-    top: 0;
     transform-origin: left top;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 
   &&-rightBottom {
-    left: calc(100% + 8px);
-    bottom: 0;
     transform-origin: left bottom;
-    transform: scale(0.9);
-
-    &.aura-tooltip-visible {
-      transform: scale(1);
-    }
   }
 }
 
 // ===== 提示内容 =====
 .aura-tooltip-content {
-  padding: 6px 12px;
+  padding: 6px var(--aura-spacing-3);
   border-radius: var(--aura-radius-sm);
   background: var(--aura-gray-800);
   color: var(--aura-text-inverse);
   font-size: var(--aura-font-size-sm);
   line-height: 1.5;
-  white-space: nowrap;
   box-shadow: var(--aura-shadow-md);
   max-width: 300px;
   word-wrap: break-word;
   white-space: normal;
 }
 
-// ===== 箭头 =====
+// ===== 箭头（12 方位）=====
 .aura-tooltip-arrow {
   position: absolute;
   width: 8px;
@@ -179,11 +96,13 @@
   background: var(--aura-gray-800);
   transform: rotate(45deg);
 
-  // 箭头根据方位定位
   .aura-tooltip-top &,
   .aura-tooltip-topLeft &,
   .aura-tooltip-topRight & {
     bottom: -4px;
+  }
+
+  .aura-tooltip-top & {
     left: 50%;
     margin-left: -4px;
   }
@@ -193,7 +112,6 @@
   }
 
   .aura-tooltip-topRight & {
-    left: auto;
     right: 16px;
   }
 
@@ -201,6 +119,9 @@
   .aura-tooltip-bottomLeft &,
   .aura-tooltip-bottomRight & {
     top: -4px;
+  }
+
+  .aura-tooltip-bottom & {
     left: 50%;
     margin-left: -4px;
   }
@@ -210,7 +131,6 @@
   }
 
   .aura-tooltip-bottomRight & {
-    left: auto;
     right: 16px;
   }
 
@@ -218,16 +138,38 @@
   .aura-tooltip-leftTop &,
   .aura-tooltip-leftBottom & {
     right: -4px;
+  }
+
+  .aura-tooltip-left & {
     top: 50%;
     margin-top: -4px;
+  }
+
+  .aura-tooltip-leftTop & {
+    top: 12px;
+  }
+
+  .aura-tooltip-leftBottom & {
+    bottom: 12px;
   }
 
   .aura-tooltip-right &,
   .aura-tooltip-rightTop &,
   .aura-tooltip-rightBottom & {
     left: -4px;
+  }
+
+  .aura-tooltip-right & {
     top: 50%;
     margin-top: -4px;
+  }
+
+  .aura-tooltip-rightTop & {
+    top: 12px;
+  }
+
+  .aura-tooltip-rightBottom & {
+    bottom: 12px;
   }
 }
 
@@ -240,5 +182,11 @@
 
   .aura-tooltip-arrow {
     background: var(--aura-gray-200);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-tooltip {
+    transition: none;
   }
 }

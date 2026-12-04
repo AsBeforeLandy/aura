@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Input } from './index';
+import { FormDisabledContext } from '../form/disabledContext';
+import { FormItemStatusContext } from '../form/statusContext';
 
 describe('Input', () => {
   // ===== 基础渲染 =====
@@ -324,5 +326,56 @@ describe('Input.Group', () => {
 
     fireEvent.click(container.querySelector('.aura-input-search-btn')!);
     expect(onSearch).toHaveBeenCalledTimes(2);
+  });
+
+  // ===== 新增能力与修复 =====
+  it('allowClear 与 suffix 应并存展示（Password 眼睛与 Search 按钮不消失）', () => {
+    const { container, unmount } = render(
+      <Input.Password allowClear defaultValue="secret" />,
+    );
+    expect(container.querySelector('.aura-input-clear')).not.toBeNull();
+    expect(container.querySelector('.aura-input-eye')).not.toBeNull();
+    unmount();
+
+    const { container: searchContainer } = render(
+      <Input.Search allowClear defaultValue="keyword" />,
+    );
+    expect(searchContainer.querySelector('.aura-input-clear')).not.toBeNull();
+    expect(
+      searchContainer.querySelector('.aura-input-search-btn'),
+    ).not.toBeNull();
+  });
+
+  it('点击清除按钮后应自动回焦 input', () => {
+    const { container } = render(<Input allowClear defaultValue="hello" />);
+    const input = container.querySelector('input') as HTMLInputElement;
+    const clearBtn = container.querySelector('.aura-input-clear')!;
+    fireEvent.click(clearBtn);
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('应接入 FormDisabledContext 与 FormItemStatusContext 并设置 aria-invalid', () => {
+    const { container } = render(
+      <FormDisabledContext.Provider value={true}>
+        <FormItemStatusContext.Provider
+          value={{ status: 'error', isFormItemInput: true }}
+        >
+          <Input placeholder="联动状态" />
+        </FormItemStatusContext.Provider>
+      </FormDisabledContext.Provider>,
+    );
+    const wrapper = container.querySelector('.aura-input')!;
+    const input = container.querySelector('input')!;
+    expect(wrapper.classList.contains('aura-input-disabled')).toBe(true);
+    expect(wrapper.classList.contains('aura-input-error')).toBe(true);
+    expect(input.disabled).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('Input.TextArea 应正常挂载并渲染 textarea', () => {
+    const { container } = render(<Input.TextArea placeholder="多行输入" />);
+    expect(container.querySelector('textarea')).not.toBeNull();
+    expect(Input.TextArea.displayName).toBe('Textarea');
   });
 });

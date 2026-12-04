@@ -93,4 +93,14 @@ describe('Result', () => {
     const svg = iconWrapper?.querySelector('svg');
     expect(svg).toBeDefined();
   });
+
+  it('应该渲染 children 详情扩展区', () => {
+    const { container, getByText } = render(
+      <Result variant="error" title="提交失败">
+        <p>请检查表单字段后重试</p>
+      </Result>,
+    );
+    expect(container.querySelector('.aura-result-content')).not.toBeNull();
+    expect(getByText('请检查表单字段后重试')).toBeDefined();
+  });
 });

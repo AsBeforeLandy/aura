@@ -17,18 +17,22 @@ export interface AlertProps {
   variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
   /** 标题 */
   title?: React.ReactNode;
-  /** 是否用作页面顶部通栏（去圆角、居中展示） */
+  /** 是否用作页面顶部通栏（去圆角、居中展示，且默认开启 showIcon） */
   banner?: boolean;
   /** 是否可关闭 */
   closable?: boolean;
-  /** 是否显示图标 */
+  /** 自定义关闭按钮图标 */
+  closeIcon?: React.ReactNode;
+  /** 是否显示图标（banner 模式下默认为 true，普通模式默认为 false） */
   showIcon?: boolean;
   /** 自定义图标（需配合 showIcon 使用），覆盖变体默认图标 */
   icon?: React.ReactNode;
   /** 右侧操作区（如「去查看」链接、按钮） */
   action?: React.ReactNode;
-  /** 关闭回调 */
+  /** 点击关闭按钮时的回调 */
   onClose?: () => void;
+  /** 关闭完成后触发的回调 */
+  afterClose?: () => void;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -53,10 +57,12 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
       title,
       banner = false,
       closable = false,
-      showIcon = false,
+      closeIcon,
+      showIcon,
       icon,
       action,
       onClose,
+      afterClose,
       className,
       style,
       children,
@@ -68,22 +74,25 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
 
     if (!visible) return null;
 
+    const resolvedShowIcon = showIcon ?? banner;
+
     const handleClose = () => {
       setVisible(false);
       onClose?.();
+      afterClose?.();
     };
 
     const cls = classNames(
       prefixCls('alert'),
       variant !== 'default' && prefixCls(`alert-${variant}`),
       banner && prefixCls('alert-banner'),
-      showIcon && prefixCls('alert-with-icon'),
+      resolvedShowIcon && prefixCls('alert-with-icon'),
       className,
     );
 
     return (
       <div ref={ref} className={cls} style={style} role="alert">
-        {showIcon && (
+        {resolvedShowIcon && (
           <span className={prefixCls('alert-icon')}>
             {icon ?? variantIcons[variant]}
           </span>
@@ -102,7 +111,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(
             onClick={handleClose}
             aria-label={locale.common.closeText}
           >
-            <Close size={14} />
+            {closeIcon ?? <Close size={14} />}
           </button>
         )}
       </div>

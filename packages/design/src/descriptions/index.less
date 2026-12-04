@@ -1,0 +1,181 @@
+/* ===== Descriptions 描述列表样式 ===== */
+
+.aura-descriptions {
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-md);
+  line-height: 1.5;
+
+  &-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--aura-spacing-3);
+    margin-bottom: var(--aura-spacing-4);
+  }
+
+  &-title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--aura-font-size-lg);
+    font-weight: 600;
+    color: var(--aura-text);
+    line-height: 1.4;
+  }
+
+  &-extra {
+    flex-shrink: 0;
+    color: var(--aura-text-secondary);
+  }
+
+  &-view {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: var(--aura-radius-md);
+  }
+
+  &-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+
+  &-item {
+    vertical-align: top;
+    text-align: left;
+    padding-bottom: var(--aura-spacing-3);
+    padding-right: var(--aura-spacing-4);
+  }
+
+  &-item-container {
+    display: flex;
+    align-items: baseline;
+    gap: var(--aura-spacing-1);
+  }
+
+  &-item-label {
+    color: var(--aura-text-secondary);
+    font-weight: 400;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+
+    &-colon::after {
+      content: ':';
+      position: relative;
+      margin-left: var(--aura-spacing-1);
+      margin-right: var(--aura-spacing-1);
+    }
+  }
+
+  &-item-content {
+    flex: 1;
+    min-width: 0;
+    color: var(--aura-text);
+    word-break: break-word;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  // ===== 垂直布局 =====
+  &-vertical {
+    .aura-descriptions-item-label {
+      padding: 0 var(--aura-spacing-4) var(--aura-spacing-1) 0;
+    }
+
+    .aura-descriptions-item-content {
+      padding: 0 var(--aura-spacing-4) var(--aura-spacing-3) 0;
+    }
+  }
+
+  // ===== 边框模式 =====
+  &-bordered {
+    .aura-descriptions-view {
+      border: 1px solid var(--aura-border);
+      background: var(--aura-bg);
+    }
+
+    .aura-descriptions-row {
+      border-bottom: 1px solid var(--aura-border);
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .aura-descriptions-item-label,
+    .aura-descriptions-item-content {
+      padding: var(--aura-spacing-3) var(--aura-spacing-4);
+      border-right: 1px solid var(--aura-border);
+
+      &:last-child {
+        border-right: none;
+      }
+    }
+
+    .aura-descriptions-item-label {
+      background: var(--aura-bg-secondary);
+      color: var(--aura-text-secondary);
+      font-weight: 500;
+    }
+
+    .aura-descriptions-item-content {
+      background: var(--aura-bg);
+      color: var(--aura-text);
+    }
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    font-size: var(--aura-font-size-sm);
+
+    .aura-descriptions-header {
+      margin-bottom: var(--aura-spacing-3);
+    }
+
+    .aura-descriptions-title {
+      font-size: var(--aura-font-size-md);
+    }
+
+    .aura-descriptions-item {
+      padding-bottom: var(--aura-spacing-2);
+      padding-right: var(--aura-spacing-3);
+    }
+
+    &.aura-descriptions-bordered {
+      .aura-descriptions-item-label,
+      .aura-descriptions-item-content {
+        padding: var(--aura-spacing-2) var(--aura-spacing-3);
+      }
+    }
+  }
+
+  &-md {
+    font-size: var(--aura-font-size-md);
+  }
+
+  &-lg {
+    font-size: var(--aura-font-size-lg);
+
+    .aura-descriptions-header {
+      margin-bottom: var(--aura-spacing-5);
+    }
+
+    .aura-descriptions-title {
+      font-size: var(--aura-font-size-xl);
+    }
+
+    .aura-descriptions-item {
+      padding-bottom: var(--aura-spacing-4);
+      padding-right: var(--aura-spacing-5);
+    }
+
+    &.aura-descriptions-bordered {
+      .aura-descriptions-item-label,
+      .aura-descriptions-item-content {
+        padding: var(--aura-spacing-4) var(--aura-spacing-5);
+      }
+    }
+  }
+}

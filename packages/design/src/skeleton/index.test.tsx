@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
+import { ConfigProvider } from '../config-provider';
 import { Skeleton } from './index';
 
 describe('Skeleton', () => {
@@ -121,5 +122,35 @@ describe('Skeleton', () => {
     expect(
       container.querySelectorAll('.aura-skeleton-paragraph li').length,
     ).toBe(3);
+  });
+
+  // ── Skeleton.Node 与 useComponentSize 继承 ──────────────
+  it('should render Skeleton.Node and inherit ConfigProvider size', () => {
+    const { container, getByTestId } = render(
+      <ConfigProvider size="lg">
+        <Skeleton.Button />
+        <Skeleton.Input />
+        <Skeleton.Avatar />
+        <Skeleton.Node width={160} height={60} fullSize>
+          <span data-testid="custom-node">占位图形</span>
+        </Skeleton.Node>
+      </ConfigProvider>,
+    );
+    expect(container.querySelector('.aura-skeleton-button-lg')).not.toBeNull();
+    expect(container.querySelector('.aura-skeleton-input-lg')).not.toBeNull();
+    const avatar = container.querySelector(
+      '.aura-skeleton-avatar',
+    ) as HTMLElement;
+    expect(avatar.style.width).toBe('52px');
+
+    const nodeEl = container.querySelector(
+      '.aura-skeleton-node',
+    ) as HTMLElement;
+    expect(nodeEl).not.toBeNull();
+    expect(nodeEl.classList.contains('aura-skeleton-block')).toBe(true);
+    expect(nodeEl.style.width).toBe('160px');
+    expect(nodeEl.style.height).toBe('60px');
+    expect(getByTestId('custom-node').textContent).toBe('占位图形');
+    expect(Skeleton.Node.displayName).toBe('Skeleton.Node');
   });
 });

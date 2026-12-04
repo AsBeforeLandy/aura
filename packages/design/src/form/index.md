@@ -133,6 +133,7 @@ import { Form } from '@aura-react-comp/design';
 | tooltip           | label 的提示信息（问号图标，悬浮展示）                  | `ReactNode`                                         | -            |
 | validateFirst     | 规则按顺序校验，遇错即停                                | `boolean`                                           | `false`      |
 | validateStatus    | 手动指定校验状态（优先级高于自动推导）                  | `'success' \| 'warning' \| 'error' \| 'validating'` | -            |
+| hasFeedback       | 是否向嵌套表单控件传递校验反馈标识                      | `boolean`                                           | `false`      |
 | normalize         | 输入值规范化（写入 store 前调用）                       | `(value, prevValue, allValues) => unknown`          | -            |
 | getValueFromEvent | 从 onChange 事件中取值                                  | `(...args) => unknown`                              | -            |
 | initialValue      | 字段级初始值                                            | `unknown`                                           | -            |

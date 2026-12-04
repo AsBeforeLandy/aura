@@ -17,7 +17,14 @@ const Demo: React.FC = () => {
         onChange={(v) => setControlled(v as string)}
         placeholder="受控模式"
       />
-      <span style={{ fontSize: 12, color: '#888' }}>当前值：{controlled}</span>
+      <span
+        style={{
+          fontSize: 'var(--aura-font-size-xs)',
+          color: 'var(--aura-text-tertiary)',
+        }}
+      >
+        当前值：{controlled}
+      </span>
       <Select
         options={options}
         defaultValue="apple"

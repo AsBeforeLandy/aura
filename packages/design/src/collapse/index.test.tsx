@@ -354,4 +354,55 @@ describe('Collapse', () => {
         ?.classList.contains('aura-collapse-ghost'),
     ).toBe(true);
   });
+
+  it('should support items API, extra, collapsible="icon", destroyInactivePanel and aria linkage', () => {
+    const onExtraClick = vi.fn();
+    const { container, queryByText } = render(
+      <Collapse
+        destroyInactivePanel
+        items={[
+          {
+            key: 'k1',
+            label: '数据面板1',
+            children: '面板内容1',
+            extra: (
+              <button type="button" onClick={onExtraClick}>
+                操作
+              </button>
+            ),
+          },
+          {
+            key: 'k2',
+            label: '仅图标触发',
+            collapsible: 'icon',
+            children: '面板内容2',
+          },
+        ]}
+      />,
+    );
+
+    // destroyInactivePanel 初始隐藏未渲染内容
+    expect(queryByText('面板内容1')).toBeNull();
+
+    // 点击 extra 不应触发面板展开
+    fireEvent.click(screen.getByText('操作'));
+    expect(onExtraClick).toHaveBeenCalledTimes(1);
+    expect(queryByText('面板内容1')).toBeNull();
+
+    // 点击 header 展开并校验 aria-controls / aria-labelledby
+    const headers = container.querySelectorAll('.aura-collapse-header');
+    fireEvent.click(headers[0]);
+    expect(screen.getByText('面板内容1')).toBeDefined();
+    const panelId = headers[0].getAttribute('aria-controls');
+    expect(panelId).toBeTruthy();
+    const panel = document.getElementById(panelId!);
+    expect(panel?.getAttribute('aria-labelledby')).toBe(headers[0].id);
+
+    // collapsible="icon" 点击标题不展开，点击箭头才展开
+    fireEvent.click(headers[1]);
+    expect(queryByText('面板内容2')).toBeNull();
+    const arrow2 = headers[1].querySelector('.aura-collapse-arrow')!;
+    fireEvent.click(arrow2);
+    expect(screen.getByText('面板内容2')).toBeDefined();
+  });
 });

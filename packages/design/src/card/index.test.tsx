@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Card } from './index';
+import { ConfigProvider } from '../config-provider';
 
 describe('Card', () => {
   // ===== 基础渲染 =====
@@ -225,5 +226,48 @@ describe('Card composition', () => {
     expect(screen.getByText('确认')).toBeDefined();
     expect(screen.getByText('取消')).toBeDefined();
     expect(screen.getByText('更新于 2024')).toBeDefined();
+  });
+
+  it('should support shortcut props, tabs, Card.Meta, Card.Grid, onClick and ConfigProvider size', () => {
+    const onClick = vi.fn();
+    const onTabChange = vi.fn();
+    const { container } = render(
+      <ConfigProvider size="lg">
+        <Card
+          title="快捷标题"
+          extra={<a href="#more">更多</a>}
+          cover={<img src="cover.png" alt="快捷封面" />}
+          actions={[<span key="1">编辑</span>, <span key="2">删除</span>]}
+          tabList={[
+            { key: 'tab1', label: '页签一' },
+            { key: 'tab2', label: '页签二' },
+          ]}
+          defaultActiveTabKey="tab1"
+          onTabChange={onTabChange}
+          onClick={onClick}
+        >
+          <Card.Meta
+            avatar={<span>头</span>}
+            title="元信息标题"
+            description="元信息描述"
+          />
+          <Card.Grid>网格单元</Card.Grid>
+        </Card>
+      </ConfigProvider>,
+    );
+
+    const card = container.querySelector('.aura-card') as HTMLElement;
+    expect(card.classList.contains('aura-card-lg')).toBe(true);
+    expect(screen.getByText('快捷标题')).toBeDefined();
+    expect(screen.getByText('更多')).toBeDefined();
+    expect(screen.getByText('编辑')).toBeDefined();
+    expect(screen.getByText('元信息标题')).toBeDefined();
+    expect(screen.getByText('元信息描述')).toBeDefined();
+    expect(screen.getByText('网格单元')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('tab', { name: '页签二' }));
+    expect(onTabChange).toHaveBeenCalledWith('tab2');
+    fireEvent.click(card);
+    expect(onClick).toHaveBeenCalled();
   });
 });

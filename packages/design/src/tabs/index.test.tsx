@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { Tabs, TabItem } from './index';
-
-const TabsDemo = Tabs as unknown as React.FC<any> & { Tab: typeof TabItem };
+import { TabsWithSub as TabsDemo } from './index';
+import { ConfigProvider } from '../config-provider';
 
 describe('Tabs', () => {
   it('应该正确渲染 Tabs 和 TabItem', () => {
@@ -189,5 +188,80 @@ describe('Tabs', () => {
 
     fireEvent.click(getByText('Pill B'));
     expect(getByText('PB')).toBeDefined();
+  });
+
+  it('应该支持 items 数据驱动、特殊字符 key 不崩溃、键盘导航与无障碍关联', () => {
+    const onChange = vi.fn();
+    const { getAllByRole, getByText } = render(
+      <ConfigProvider size="sm">
+        <TabsDemo
+          centered
+          tabPosition="left"
+          tabBarExtraContent={{
+            left: <span>左侧槽</span>,
+            right: <span>右侧槽</span>,
+          }}
+          onChange={onChange}
+          items={[
+            { key: 'a"b[0]', label: '特殊键A', children: '内容A' },
+            {
+              key: 'disabled',
+              label: '禁用键',
+              children: '内容D',
+              disabled: true,
+            },
+            { key: 'c\\d', label: '特殊键C', children: '内容C' },
+          ]}
+        />
+      </ConfigProvider>,
+    );
+
+    expect(getByText('左侧槽')).toBeDefined();
+    expect(getByText('右侧槽')).toBeDefined();
+
+    const tabs = getAllByRole('tab');
+    expect(tabs[0].getAttribute('tabindex')).toBe('0');
+    expect(tabs[2].getAttribute('tabindex')).toBe('-1');
+
+    // aria-controls 与 aria-labelledby 绑定
+    const panelId = tabs[0].getAttribute('aria-controls');
+    expect(panelId).toBeTruthy();
+    const panel = document.getElementById(panelId!);
+    expect(panel?.getAttribute('aria-labelledby')).toBe(tabs[0].id);
+
+    // ArrowRight 跳过禁用项跳到最后一个
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith('c\\d');
+
+    // Home 跳回第一项
+    fireEvent.keyDown(tabs[2], { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith('a"b[0]');
+
+    // End 跳到最后一项
+    fireEvent.keyDown(tabs[0], { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith('c\\d');
+  });
+
+  it('应该支持 type="editable-card" 与 onEdit 增删回调', () => {
+    const onEdit = vi.fn();
+    const { container } = render(
+      <TabsDemo
+        type="editable-card"
+        onEdit={onEdit}
+        items={[
+          { key: '1', label: '标签1', children: '内容1' },
+          { key: '2', label: '标签2', children: '内容2', closable: false },
+        ]}
+      />,
+    );
+
+    const removeBtns = container.querySelectorAll('.aura-tabs-tab-remove');
+    expect(removeBtns).toHaveLength(1);
+    fireEvent.click(removeBtns[0]);
+    expect(onEdit).toHaveBeenCalledWith('1', 'remove');
+
+    const addBtn = container.querySelector('.aura-tabs-nav-add')!;
+    fireEvent.click(addBtn);
+    expect(onEdit).toHaveBeenCalledWith(expect.anything(), 'add');
   });
 });

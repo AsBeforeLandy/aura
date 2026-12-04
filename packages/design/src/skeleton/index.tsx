@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { PicturePlaceholder } from '@aura-react-comp/icons';
+import { useComponentSize } from '../config-provider';
 import { useLocale } from '../locale';
 import './index.less';
 
@@ -10,7 +11,7 @@ export interface SkeletonAvatarProps {
    *  @default true
    */
   active?: boolean;
-  /** 头像尺寸
+  /** 头像尺寸（缺省继承 ConfigProvider.size）
    *  @default 'md'
    */
   size?: 'sm' | 'md' | 'lg' | number;
@@ -30,7 +31,7 @@ export interface SkeletonButtonProps {
    *  @default true
    */
   active?: boolean;
-  /** 按钮尺寸
+  /** 按钮尺寸（缺省继承 ConfigProvider.size）
    *  @default 'md'
    */
   size?: 'sm' | 'md' | 'lg';
@@ -54,7 +55,7 @@ export interface SkeletonInputProps {
    *  @default true
    */
   active?: boolean;
-  /** 输入框尺寸
+  /** 输入框尺寸（缺省继承 ConfigProvider.size）
    *  @default 'md'
    */
   size?: 'sm' | 'md' | 'lg';
@@ -78,6 +79,28 @@ export interface SkeletonImageProps {
   width?: number | string;
   /** 自定义高度 */
   height?: number | string;
+  /** 自定义类名 */
+  className?: string;
+  /** 自定义样式 */
+  style?: React.CSSProperties;
+}
+
+/** 骨架屏通用自定义节点占位属性 */
+export interface SkeletonNodeProps {
+  /** 是否开启流光动效
+   *  @default true
+   */
+  active?: boolean;
+  /** 是否撑满父容器宽度
+   *  @default false
+   */
+  fullSize?: boolean;
+  /** 自定义宽度 */
+  width?: number | string;
+  /** 自定义高度 */
+  height?: number | string;
+  /** 自定义占位内容 */
+  children?: React.ReactNode;
   /** 自定义类名 */
   className?: string;
   /** 自定义样式 */
@@ -140,11 +163,17 @@ const AVATAR_SIZE_MAP: Record<'sm' | 'md' | 'lg', number> = {
 };
 
 const SkeletonAvatar = forwardRef<HTMLSpanElement, SkeletonAvatarProps>(
-  ({ active = true, size = 'md', shape = 'circle', className, style }, ref) => {
+  ({ active = true, size, shape = 'circle', className, style }, ref) => {
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
     const pixelSize =
-      typeof size === 'number' && Number.isFinite(size) && size > 0
-        ? size
-        : AVATAR_SIZE_MAP[typeof size === 'string' ? size : 'md'];
+      typeof resolvedSize === 'number' &&
+      Number.isFinite(resolvedSize) &&
+      resolvedSize > 0
+        ? resolvedSize
+        : AVATAR_SIZE_MAP[
+            typeof resolvedSize === 'string' ? resolvedSize : 'md'
+          ];
 
     const cls = classNames(
       prefixCls('skeleton-element'),
@@ -168,20 +197,16 @@ SkeletonAvatar.displayName = 'Skeleton.Avatar';
 
 const SkeletonButton = forwardRef<HTMLSpanElement, SkeletonButtonProps>(
   (
-    {
-      active = true,
-      size = 'md',
-      shape = 'default',
-      block = false,
-      className,
-      style,
-    },
+    { active = true, size, shape = 'default', block = false, className, style },
     ref,
   ) => {
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
+
     const cls = classNames(
       prefixCls('skeleton-element'),
       prefixCls('skeleton-button'),
-      prefixCls(`skeleton-button-${size}`),
+      prefixCls(`skeleton-button-${resolvedSize}`),
       shape !== 'default' && prefixCls(`skeleton-button-${shape}`),
       block && prefixCls('skeleton-block'),
       active && prefixCls('skeleton-active'),
@@ -194,11 +219,14 @@ const SkeletonButton = forwardRef<HTMLSpanElement, SkeletonButtonProps>(
 SkeletonButton.displayName = 'Skeleton.Button';
 
 const SkeletonInput = forwardRef<HTMLSpanElement, SkeletonInputProps>(
-  ({ active = true, size = 'md', block = false, className, style }, ref) => {
+  ({ active = true, size, block = false, className, style }, ref) => {
+    const configSize = useComponentSize();
+    const resolvedSize = size ?? configSize ?? 'md';
+
     const cls = classNames(
       prefixCls('skeleton-element'),
       prefixCls('skeleton-input'),
-      prefixCls(`skeleton-input-${size}`),
+      prefixCls(`skeleton-input-${resolvedSize}`),
       block && prefixCls('skeleton-block'),
       active && prefixCls('skeleton-active'),
       className,
@@ -231,6 +259,41 @@ const SkeletonImage = forwardRef<HTMLDivElement, SkeletonImageProps>(
   },
 );
 SkeletonImage.displayName = 'Skeleton.Image';
+
+const SkeletonNode = forwardRef<HTMLDivElement, SkeletonNodeProps>(
+  (
+    {
+      active = true,
+      fullSize = false,
+      width,
+      height,
+      children,
+      className,
+      style,
+    },
+    ref,
+  ) => {
+    const cls = classNames(
+      prefixCls('skeleton-element'),
+      prefixCls('skeleton-node'),
+      fullSize && prefixCls('skeleton-block'),
+      active && prefixCls('skeleton-active'),
+      className,
+    );
+
+    return (
+      <div
+        ref={ref}
+        className={cls}
+        style={{ width, height, ...style }}
+        aria-hidden="true"
+      >
+        {children}
+      </div>
+    );
+  },
+);
+SkeletonNode.displayName = 'Skeleton.Node';
 
 /** 解析单行段落宽度 */
 function resolveRowWidth(
@@ -343,6 +406,7 @@ interface SkeletonComponent extends React.ForwardRefExoticComponent<
   Avatar: typeof SkeletonAvatar;
   Input: typeof SkeletonInput;
   Image: typeof SkeletonImage;
+  Node: typeof SkeletonNode;
 }
 
 const Skeleton = SkeletonBase as unknown as SkeletonComponent;
@@ -350,5 +414,6 @@ Skeleton.Button = SkeletonButton;
 Skeleton.Avatar = SkeletonAvatar;
 Skeleton.Input = SkeletonInput;
 Skeleton.Image = SkeletonImage;
+Skeleton.Node = SkeletonNode;
 
 export { Skeleton };

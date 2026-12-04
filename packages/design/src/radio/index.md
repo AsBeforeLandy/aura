@@ -44,14 +44,23 @@ import { Radio, RadioGroup } from '@aura-react-comp/design';
 
 继承 `Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>`。
 
-### RadioGroupProps
+### RadioGroupProps / Radio.Group
 
-| 属性         | 说明             | 类型                                                                       | 默认值         |
-| ------------ | ---------------- | -------------------------------------------------------------------------- | -------------- |
-| options      | 选项列表         | `Array<{ label: ReactNode; value: string \| number; disabled?: boolean }>` | -              |
-| value        | 当前值（受控）   | `string \| number`                                                         | -              |
-| defaultValue | 默认值（非受控） | `string \| number`                                                         | -              |
-| direction    | 排列方向         | `'horizontal' \| 'vertical'`                                               | `'horizontal'` |
-| disabled     | 是否禁用整组     | `boolean`                                                                  | `false`        |
-| size         | 尺寸             | `'sm' \| 'md' \| 'lg'`                                                     | -              |
-| onChange     | 值变化回调       | `(value: string \| number) => void`                                        | -              |
+| 属性         | 说明                                                          | 类型                                                                       | 默认值         |
+| ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------- |
+| options      | 选项列表（可选，也可传 `children` 自由组合）                  | `Array<{ label: ReactNode; value: string \| number; disabled?: boolean }>` | -              |
+| value        | 当前值（受控）                                                | `string \| number`                                                         | -              |
+| defaultValue | 默认值（非受控）                                              | `string \| number`                                                         | -              |
+| direction    | 排列方向                                                      | `'horizontal' \| 'vertical'`                                               | `'horizontal'` |
+| optionType   | 选项展示形式                                                  | `'default' \| 'button'`                                                    | `'default'`    |
+| buttonStyle  | 按钮型单选风格（配合 `optionType="button"` / `Radio.Button`） | `'outline' \| 'solid'`                                                     | `'outline'`    |
+| name         | 原生 radio 组名称（缺省自动生成以支持方向键导航）             | `string`                                                                   | 自动生成       |
+| disabled     | 是否禁用整组                                                  | `boolean`                                                                  | `false`        |
+| size         | 尺寸                                                          | `'sm' \| 'md' \| 'lg'`                                                     | -              |
+| style        | 自定义样式                                                    | `CSSProperties`                                                            | -              |
+| children     | 自定义子元素（可放置 `Radio` 或 `Radio.Button`）              | `ReactNode`                                                                | -              |
+| onChange     | 值变化回调                                                    | `(value: string \| number) => void`                                        | -              |
+
+### Radio.Button
+
+按钮风格单选项，继承 `RadioProps` 全部属性，常与 `Radio.Group` 配合使用。

@@ -34,15 +34,17 @@ import { Alert } from '@aura-react-comp/design';
 
 ### AlertProps
 
-| 属性     | 说明                                              | 类型                                                       | 默认值      |
-| -------- | ------------------------------------------------- | ---------------------------------------------------------- | ----------- |
-| variant  | 提示类型                                          | `'default' \| 'success' \| 'warning' \| 'error' \| 'info'` | `'default'` |
-| title    | 标题                                              | `ReactNode`                                                | -           |
-| banner   | 是否用作页面顶部通栏（去圆角、居中展示）          | `boolean`                                                  | `false`     |
-| closable | 是否可关闭                                        | `boolean`                                                  | `false`     |
-| showIcon | 是否显示图标                                      | `boolean`                                                  | `false`     |
-| icon     | 自定义图标（需配合 `showIcon`），覆盖变体默认图标 | `ReactNode`                                                | -           |
-| action   | 右侧操作区（链接、按钮等）                        | `ReactNode`                                                | -           |
-| onClose  | 关闭回调                                          | `() => void`                                               | -           |
+| 属性       | 说明                                                   | 类型                                                       | 默认值      |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------------------- | ----------- |
+| variant    | 提示类型                                               | `'default' \| 'success' \| 'warning' \| 'error' \| 'info'` | `'default'` |
+| title      | 标题                                                   | `ReactNode`                                                | -           |
+| banner     | 是否用作页面顶部通栏（去圆角、居中展示且默认开启图标） | `boolean`                                                  | `false`     |
+| closable   | 是否可关闭                                             | `boolean`                                                  | `false`     |
+| closeIcon  | 自定义关闭按钮图标                                     | `ReactNode`                                                | -           |
+| showIcon   | 是否显示图标（`banner` 模式下默认为 `true`）           | `boolean`                                                  | `false`     |
+| icon       | 自定义图标（需配合 `showIcon`），覆盖变体默认图标      | `ReactNode`                                                | -           |
+| action     | 右侧操作区（链接、按钮等）                             | `ReactNode`                                                | -           |
+| onClose    | 关闭回调                                               | `() => void`                                               | -           |
+| afterClose | 关闭完成后的回调                                       | `() => void`                                               | -           |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

@@ -3,6 +3,7 @@ import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Segmented } from './index';
 import { ConfigProvider } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 
 describe('Segmented', () => {
   // ── 正常 ──────────────────────────────────────────
@@ -217,5 +218,26 @@ describe('Segmented', () => {
     expect(() =>
       render(<Segmented aria-label="非法" options={null as never} />),
     ).not.toThrow();
+  });
+
+  it('should support vertical mode and inherit FormDisabledContext', () => {
+    const onChange = vi.fn();
+    const { getByRole, getAllByRole } = render(
+      <FormDisabledContext.Provider value={true}>
+        <Segmented
+          aria-label="垂直禁用"
+          vertical
+          options={['A', 'B']}
+          onChange={onChange}
+        />
+      </FormDisabledContext.Provider>,
+    );
+    const group = getByRole('radiogroup', { name: '垂直禁用' });
+    expect(group.classList.contains('aura-segmented-vertical')).toBe(true);
+    expect(group.getAttribute('aria-orientation')).toBe('vertical');
+    expect(group.classList.contains('aura-segmented-disabled')).toBe(true);
+
+    fireEvent.click(getAllByRole('radio')[1]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

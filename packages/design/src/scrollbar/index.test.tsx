@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { Scrollbar } from './index';
+import { LocaleProvider, enUS } from '../locale';
 
 describe('Scrollbar', () => {
   // ===== 基础渲染 =====
@@ -142,5 +143,21 @@ describe('Scrollbar', () => {
     );
     const scrollbar = container.querySelector('.aura-scrollbar') as HTMLElement;
     expect(scrollbar.style.maxHeight).toBe('');
+  });
+
+  it('should pass onScroll and use locale aria-label', () => {
+    const onScroll = vi.fn();
+    const { container } = render(
+      <LocaleProvider locale={enUS}>
+        <Scrollbar onScroll={onScroll} data-testid="scroll-box">
+          <div>content</div>
+        </Scrollbar>
+      </LocaleProvider>,
+    );
+    const scrollbar = container.querySelector('.aura-scrollbar') as HTMLElement;
+    expect(scrollbar.getAttribute('aria-label')).toBe('Scrollable region');
+    expect(scrollbar.getAttribute('data-testid')).toBe('scroll-box');
+    fireEvent.scroll(scrollbar);
+    expect(onScroll).toHaveBeenCalledTimes(1);
   });
 });

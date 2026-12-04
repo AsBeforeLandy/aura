@@ -1,9 +1,29 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import React from 'react';
-import { Popover } from './index';
+import { ConfigProvider } from '../config-provider';
+import { enUS } from '../locale';
+import { Popover, type PopoverPlacement } from './index';
+
+const CENTER_RECT: DOMRect = {
+  top: 300,
+  bottom: 332,
+  left: 400,
+  right: 480,
+  width: 80,
+  height: 32,
+  x: 400,
+  y: 300,
+  toJSON: () => ({}),
+};
 
 describe('Popover', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
   // ── 正常 ──────────────────────────────────────────
   it('should toggle on click, associate aria-controls/aria-expanded, and close on outside click or Escape', () => {
     const onOpenChange = vi.fn();
@@ -27,7 +47,7 @@ describe('Popover', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(queryByRole('dialog')).toBeNull();
 
-    // 打开
+    // 打开（渲染在 Portal 中）
     fireEvent.click(trigger);
     expect(childClick).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
@@ -49,17 +69,44 @@ describe('Popover', () => {
     expect(queryByRole('dialog')).toBeNull();
   });
 
-  it('should support hover and focus triggers', () => {
+  it('should support hover with mouseEnterDelay/mouseLeaveDelay and focus triggers', () => {
+    vi.useFakeTimers();
     const { container, queryByRole, getByRole, rerender } = render(
-      <Popover trigger="hover" content="悬停内容">
+      <Popover
+        trigger="hover"
+        mouseEnterDelay={50}
+        mouseLeaveDelay={100}
+        content="悬停内容"
+      >
         <button type="button">悬停</button>
       </Popover>,
     );
 
     const wrapper = container.firstChild as HTMLDivElement;
     fireEvent.mouseEnter(wrapper);
-    expect(queryByRole('dialog')).not.toBeNull();
+    expect(queryByRole('dialog')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    const dialog = queryByRole('dialog');
+    expect(dialog).not.toBeNull();
+
+    // 移出触发器后在延迟内移入弹层，不应关闭
     fireEvent.mouseLeave(wrapper);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    fireEvent.mouseEnter(dialog!);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(queryByRole('dialog')).not.toBeNull();
+
+    // 移出弹层超过 mouseLeaveDelay 后关闭
+    fireEvent.mouseLeave(dialog!);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
     expect(queryByRole('dialog')).toBeNull();
 
     const childFocus = vi.fn();
@@ -88,7 +135,6 @@ describe('Popover', () => {
 
     fireEvent.click(getByRole('button', { name: '触发' }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
-    // 受控模式自身不改内部状态
     expect(queryByRole('dialog')).toBeNull();
 
     rerender(
@@ -98,7 +144,6 @@ describe('Popover', () => {
     );
     expect(queryByRole('dialog')).not.toBeNull();
 
-    // defaultOpen 非受控默认展开
     const { queryByText } = render(
       <Popover defaultOpen content="默认展开内容">
         <button type="button">另一个</button>
@@ -107,11 +152,56 @@ describe('Popover', () => {
     expect(queryByText('默认展开内容')).not.toBeNull();
   });
 
+  // ── 12 方位 + 国际化默认标题 + 自定义容器 ─────────────────────────────────
+  it('should support all 12 placements, locale defaultTitle and getPopupContainer', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      CENTER_RECT,
+    );
+    const placements: PopoverPlacement[] = [
+      'top',
+      'topLeft',
+      'topRight',
+      'bottom',
+      'bottomLeft',
+      'bottomRight',
+      'left',
+      'leftTop',
+      'leftBottom',
+      'right',
+      'rightTop',
+      'rightBottom',
+    ];
+
+    placements.forEach((p) => {
+      const { getByRole, unmount } = render(
+        <Popover open placement={p} content="内容">
+          <button type="button">方位</button>
+        </Popover>,
+      );
+      const dialog = getByRole('dialog');
+      expect(dialog.classList.contains(`aura-popover-${p}`)).toBe(true);
+      expect(dialog.getAttribute('data-placement')).toBe(p);
+      unmount();
+    });
+
+    // 无标题时接入 locale.popover.defaultTitle
+    const { getByRole, container } = render(
+      <ConfigProvider locale={enUS}>
+        <Popover open content="English content" getPopupContainer={false}>
+          <button type="button">Trigger</button>
+        </Popover>
+      </ConfigProvider>,
+    );
+    const dialog = getByRole('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('Popover');
+    expect(container.querySelector('.aura-popover')).not.toBeNull();
+  });
+
   // ── 边界 ──────────────────────────────────────────
-  it('should support disabled, arrow=false, placements, ref forwarding and className', () => {
+  it('should support disabled, arrow=false, ref forwarding and className', () => {
     const onOpenChange = vi.fn();
     const ref = React.createRef<HTMLDivElement>();
-    const { getByRole, queryByRole, container, rerender } = render(
+    const { getByRole, queryByRole, rerender } = render(
       <Popover
         ref={ref}
         disabled
@@ -141,7 +231,7 @@ describe('Popover', () => {
     );
     const dialog = getByRole('dialog');
     expect(dialog.classList.contains('aura-popover-bottom')).toBe(true);
-    expect(container.querySelector('.aura-popover-arrow')).toBeNull();
+    expect(document.body.querySelector('.aura-popover-arrow')).toBeNull();
   });
 
   // ── 异常 ──────────────────────────────────────────

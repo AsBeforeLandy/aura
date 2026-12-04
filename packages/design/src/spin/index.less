@@ -10,6 +10,23 @@
     visibility: hidden;
   }
 
+  /* 全屏遮罩模式 */
+  &-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1080;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--aura-mask-bg);
+    animation: aura-spin-overlay-in var(--aura-duration-normal) ease-out both;
+
+    .aura-spin-indicator,
+    .aura-spin-tip {
+      color: var(--aura-text-inverse);
+    }
+  }
+
   /* ========== 旋转指示器 ========== */
   &-indicator {
     display: flex;

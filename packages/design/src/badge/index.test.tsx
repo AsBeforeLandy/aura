@@ -88,16 +88,49 @@ describe('Badge', () => {
     expect(sup?.classList.contains('aura-badge-dot')).toBe(true);
   });
 
-  it('should not render dot when dot is true but count is 0', () => {
-    const { container } = render(<Badge dot count={0} />);
-    const dot = container.querySelector('.aura-badge-dot');
-    expect(dot).toBeNull();
+  it('should render dot even when count is omitted or 0', () => {
+    const { container, rerender } = render(<Badge dot />);
+    expect(container.querySelector('.aura-badge-dot-small')).not.toBeNull();
+
+    rerender(<Badge dot count={0} />);
+    expect(container.querySelector('.aura-badge-dot-small')).not.toBeNull();
   });
 
-  it('should render dot with showZero', () => {
-    const { container } = render(<Badge dot count={0} showZero />);
-    const dot = container.querySelector('.aura-badge-dot-small');
-    expect(dot).not.toBeNull();
+  it('should support custom count node, offset, color, size and HTMLAttributes', () => {
+    const { container, getByText } = render(
+      <Badge
+        count={<span>HOT</span>}
+        color="var(--aura-primary-700)"
+        size="small"
+        offset={[4, -2]}
+        data-testid="custom-badge"
+      >
+        <span>商品</span>
+      </Badge>,
+    );
+    expect(getByText('HOT')).toBeDefined();
+    const wrapper = container.querySelector('[data-testid="custom-badge"]');
+    expect(wrapper).not.toBeNull();
+    const sup = container.querySelector('sup.aura-badge-dot') as HTMLElement;
+    expect(sup.classList.contains('aura-badge-size-small')).toBe(true);
+    expect(sup.style.marginRight).toBe('-4px');
+    expect(sup.style.marginTop).toBe('-2px');
+  });
+
+  it('should render Badge.Ribbon with placement and text', () => {
+    const { container, getByText } = render(
+      <Badge.Ribbon text="VIP" placement="start" variant="success">
+        <div>卡片内容</div>
+      </Badge.Ribbon>,
+    );
+    expect(getByText('VIP')).toBeDefined();
+    expect(getByText('卡片内容')).toBeDefined();
+    expect(
+      container.querySelector('.aura-badge-ribbon-placement-start'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('.aura-badge-ribbon-success'),
+    ).not.toBeNull();
   });
 
   // ===== 状态点模式 =====

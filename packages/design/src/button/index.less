@@ -72,12 +72,12 @@
       border-color: var(--aura-primary-600);
       color: var(--aura-text-inverse);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+      box-shadow: 0 4px 12px var(--aura-primary-glow);
     }
 
     &:active {
       transform: translateY(0);
-      box-shadow: 0 1px 4px rgba(124, 58, 237, 0.2);
+      box-shadow: 0 1px 4px var(--aura-primary-glow);
     }
 
     &:focus-visible {
@@ -125,6 +125,119 @@
     border-radius: var(--aura-radius-lg);
   }
 
+  // Shapes
+  &&-round {
+    border-radius: var(--aura-radius-full);
+  }
+
+  &&-circle {
+    border-radius: var(--aura-radius-full);
+    padding: 0;
+    width: 36px;
+    height: 36px;
+
+    &.aura-btn-sm {
+      width: 28px;
+      height: 28px;
+    }
+
+    &.aura-btn-lg {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  // 纯图标按钮方形居中
+  &&-icon-only {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+
+    &.aura-btn-sm {
+      width: 28px;
+      height: 28px;
+    }
+
+    &.aura-btn-lg {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  // Danger 危险态
+  &&-danger {
+    color: var(--aura-error);
+    border-color: var(--aura-error);
+
+    &:hover {
+      color: var(--aura-error);
+      border-color: var(--aura-error);
+      background: var(--aura-error-light);
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 2px var(--aura-error-light);
+    }
+
+    &.aura-btn-primary {
+      background: var(--aura-error);
+      border-color: var(--aura-error);
+      color: var(--aura-text-inverse);
+
+      &:hover {
+        opacity: 0.9;
+        background: var(--aura-error);
+        border-color: var(--aura-error);
+        color: var(--aura-text-inverse);
+      }
+    }
+
+    &.aura-btn-text,
+    &.aura-btn-link {
+      border-color: transparent;
+      background: transparent;
+
+      &:hover {
+        background: var(--aura-error-light);
+      }
+    }
+  }
+
+  // Ghost 幽灵按钮
+  &&-ghost {
+    background: transparent;
+    color: var(--aura-text);
+    border-color: var(--aura-border);
+
+    &:hover {
+      background: transparent;
+    }
+
+    &.aura-btn-primary {
+      background: transparent;
+      color: var(--aura-primary-700);
+      border-color: var(--aura-primary-700);
+
+      &:hover {
+        background: transparent;
+        color: var(--aura-primary-600);
+        border-color: var(--aura-primary-600);
+      }
+    }
+
+    &.aura-btn-danger {
+      background: transparent;
+      color: var(--aura-error);
+      border-color: var(--aura-error);
+
+      &:hover {
+        background: transparent;
+        color: var(--aura-error);
+        border-color: var(--aura-error);
+      }
+    }
+  }
+
   // Loading
   &-loading {
     opacity: 0.65;
@@ -168,24 +281,29 @@
 }
 
 // Dark mode glow
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-mode='dark'] {
   .aura-btn {
     &:focus-visible {
       box-shadow:
-        0 0 0 2px rgba(124, 58, 237, 0.2),
-        0 0 20px rgba(124, 58, 237, 0.15);
+        0 0 0 2px var(--aura-primary-glow),
+        var(--aura-shadow-glow);
     }
 
     &:hover {
-      box-shadow: 0 0 15px rgba(124, 58, 237, 0.15);
+      box-shadow: 0 0 15px var(--aura-primary-glow);
     }
 
     &-primary {
       &:hover {
         box-shadow:
-          0 0 20px rgba(124, 58, 237, 0.3),
-          0 4px 12px rgba(124, 58, 237, 0.2);
+          var(--aura-shadow-glow),
+          0 4px 12px var(--aura-primary-glow);
       }
+    }
+
+    &-danger.aura-btn-primary {
+      color: var(--aura-text);
     }
   }
 }

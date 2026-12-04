@@ -135,4 +135,32 @@ describe('Button', () => {
     const { getByRole } = render(<Button type="submit">提交</Button>);
     expect((getByRole('button') as HTMLButtonElement).type).toBe('submit');
   });
+
+  it('should support danger, ghost, shape, iconPosition, icon-only and aria-busy', () => {
+    const { getByRole, rerender } = render(
+      <Button
+        danger
+        ghost
+        shape="round"
+        icon={<span data-testid="end-icon">→</span>}
+        iconPosition="end"
+      >
+        下一步
+      </Button>,
+    );
+    const btn = getByRole('button');
+    expect(btn.classList.contains('aura-btn-danger')).toBe(true);
+    expect(btn.classList.contains('aura-btn-ghost')).toBe(true);
+    expect(btn.classList.contains('aura-btn-round')).toBe(true);
+    // 图标在文本之后
+    expect(btn.lastElementChild?.getAttribute('data-testid')).toBe('end-icon');
+
+    rerender(
+      <Button shape="circle" loading icon={<span>+</span>} aria-label="添加" />,
+    );
+    const iconBtn = getByRole('button');
+    expect(iconBtn.classList.contains('aura-btn-circle')).toBe(true);
+    expect(iconBtn.classList.contains('aura-btn-icon-only')).toBe(true);
+    expect(iconBtn.getAttribute('aria-busy')).toBe('true');
+  });
 });

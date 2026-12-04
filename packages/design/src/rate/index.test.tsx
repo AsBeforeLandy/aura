@@ -2,6 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { Rate } from './index';
+import { ConfigProvider } from '../config-provider';
+import { LocaleProvider, enUS } from '../locale';
+import { FormDisabledContext } from '../form/disabledContext';
 
 describe('Rate', () => {
   afterEach(() => cleanup());
@@ -186,5 +189,56 @@ describe('Rate', () => {
     const { container } = render(<Rate />);
     const svgs = container.querySelectorAll('svg');
     expect(svgs.length).toBe(5);
+  });
+
+  it('应支持自定义 character、tooltips 与 onHoverChange', () => {
+    const onHoverChange = vi.fn();
+    const { container, getByRole } = render(
+      <Rate
+        character={(idx) => `${idx + 1}分`}
+        tooltips={['很差', '一般', '还行', '不错', '极佳']}
+        onHoverChange={onHoverChange}
+      />,
+    );
+    const stars = container.querySelectorAll('.aura-rate-star');
+    expect(stars[0].textContent).toBe('1分');
+    expect(stars[4].getAttribute('title')).toBe('极佳');
+
+    fireEvent.mouseMove(stars[2]);
+    expect(onHoverChange).toHaveBeenLastCalledWith(3);
+    expect(getByRole('tooltip').textContent).toBe('还行');
+
+    fireEvent.mouseLeave(container.querySelector('.aura-rate')!);
+    expect(onHoverChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it('应支持键盘 ArrowLeft / ArrowRight 步进（含 allowHalf 半星步进）', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Rate allowHalf defaultValue={2} onChange={onChange} />,
+    );
+    const stars = container.querySelectorAll('.aura-rate-star');
+    fireEvent.keyDown(stars[1], { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith(2.5);
+    fireEvent.keyDown(stars[2], { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith(2);
+  });
+
+  it('应接入 useComponentSize、FormDisabledContext、LocaleProvider 并支持覆写 aria-label', () => {
+    const { container } = render(
+      <LocaleProvider locale={enUS}>
+        <ConfigProvider size="sm">
+          <FormDisabledContext.Provider value={true}>
+            <Rate aria-label="Service score" />
+          </FormDisabledContext.Provider>
+        </ConfigProvider>
+      </LocaleProvider>,
+    );
+    const rate = container.querySelector('.aura-rate')!;
+    expect(rate.classList.contains('aura-rate-sm')).toBe(true);
+    expect(rate.classList.contains('aura-rate-disabled')).toBe(true);
+    expect(rate.getAttribute('aria-label')).toBe('Service score');
+    const stars = container.querySelectorAll('.aura-rate-star');
+    expect(stars[0].getAttribute('aria-label')).toBe('1 stars');
   });
 });

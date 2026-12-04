@@ -2,6 +2,15 @@
  * Upload 的真实上传请求，与组件渲染解耦以便单独 mock / 单测。
  */
 
+export interface UploadProgressEvent {
+  /** 上传百分比（0 - 100） */
+  percent: number;
+  /** 已上传字节数 */
+  loaded: number;
+  /** 总字节数 */
+  total: number;
+}
+
 export interface UploadRequestOptions {
   /** 待上传的文件对象 */
   file: File;
@@ -15,6 +24,10 @@ export interface UploadRequestOptions {
   name?: string;
   /** 随文件一同提交的额外表单字段 */
   data?: Record<string, string | Blob>;
+  /** 上传请求时是否携带 cookie */
+  withCredentials?: boolean;
+  /** 上传进度回调 */
+  onProgress?: (event: UploadProgressEvent) => void;
 }
 
 /**
@@ -28,7 +41,15 @@ export interface UploadRequestOptions {
 export function requestUpload(
   options: UploadRequestOptions,
 ): Promise<XMLHttpRequest> {
-  const { file, action, headers, name = 'file', data } = options;
+  const {
+    file,
+    action,
+    headers,
+    name = 'file',
+    data,
+    withCredentials = false,
+    onProgress,
+  } = options;
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -41,10 +62,22 @@ export function requestUpload(
     }
 
     xhr.open('POST', action);
+    if (withCredentials) {
+      xhr.withCredentials = true;
+    }
     if (headers) {
       Object.entries(headers).forEach(([key, value]) =>
         xhr.setRequestHeader(key, value),
       );
+    }
+
+    if (onProgress && xhr.upload) {
+      xhr.upload.onprogress = (e: ProgressEvent) => {
+        if (e.lengthComputable && e.total > 0) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          onProgress({ percent, loaded: e.loaded, total: e.total });
+        }
+      };
     }
 
     xhr.onload = () => {

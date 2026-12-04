@@ -37,17 +37,21 @@ import { Popconfirm } from '@aura-react-comp/design';
 
 ### PopconfirmProps
 
-| 属性        | 说明             | 类型                                     | 默认值      |
-| ----------- | ---------------- | ---------------------------------------- | ----------- |
-| title       | 确认标题（必填） | `ReactNode`                              | -           |
-| description | 确认描述         | `ReactNode`                              | -           |
-| onConfirm   | 确认回调         | `() => void`                             | -           |
-| onCancel    | 取消回调         | `() => void`                             | -           |
-| okText      | 确认按钮文字     | `string`                                 | `'确定'`    |
-| cancelText  | 取消按钮文字     | `string`                                 | `'取消'`    |
-| variant     | 变体样式         | `'default' \| 'warning' \| 'error'`      | `'default'` |
-| placement   | 弹出方位         | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'`     |
-| disabled    | 是否禁用         | `boolean`                                | `false`     |
-| children    | 目标元素（必填） | `ReactElement`                           | -           |
+| 属性              | 说明                                                        | 类型                                                                                                                                                             | 默认值      |
+| ----------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| title             | 确认标题（必填）                                            | `ReactNode`                                                                                                                                                      | -           |
+| description       | 确认描述                                                    | `ReactNode`                                                                                                                                                      | -           |
+| onConfirm         | 确认回调（返回 Promise 时自动 loading 并在 resolve 后关闭） | `() => void \| Promise<unknown>`                                                                                                                                 | -           |
+| onCancel          | 取消回调                                                    | `() => void`                                                                                                                                                     | -           |
+| okText            | 确认按钮文字                                                | `string`                                                                                                                                                         | `'确定'`    |
+| cancelText        | 取消按钮文字                                                | `string`                                                                                                                                                         | `'取消'`    |
+| variant           | 变体样式                                                    | `'default' \| 'warning' \| 'error'`                                                                                                                              | `'default'` |
+| placement         | 弹出方位（12 方位，自动防裁切翻转）                         | `'top' \| 'topLeft' \| 'topRight' \| 'bottom' \| 'bottomLeft' \| 'bottomRight' \| 'left' \| 'leftTop' \| 'leftBottom' \| 'right' \| 'rightTop' \| 'rightBottom'` | `'top'`     |
+| open              | 受控展开状态                                                | `boolean`                                                                                                                                                        | -           |
+| defaultOpen       | 非受控初始展开状态                                          | `boolean`                                                                                                                                                        | `false`     |
+| onOpenChange      | 展开状态变化回调                                            | `(open: boolean) => void`                                                                                                                                        | -           |
+| disabled          | 是否禁用                                                    | `boolean`                                                                                                                                                        | `false`     |
+| getPopupContainer | 弹层挂载容器，传 `false` 原地渲染                           | `HTMLElement \| ((triggerNode?: HTMLElement) => HTMLElement) \| false`                                                                                           | -           |
+| children          | 目标元素（必填）                                            | `ReactElement`                                                                                                                                                   | -           |
 
 继承 `HTMLAttributes<HTMLDivElement>`。

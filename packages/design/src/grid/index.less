@@ -1,0 +1,143 @@
+/* ===== Grid 24 栏响应式栅格系统样式 ===== */
+
+.aura-row {
+  display: flex;
+  flex-flow: row wrap;
+  min-width: 0;
+  box-sizing: border-box;
+
+  &-no-wrap {
+    flex-wrap: nowrap;
+  }
+
+  // ===== 水平排列 =====
+  &-start {
+    justify-content: flex-start;
+  }
+
+  &-end {
+    justify-content: flex-end;
+  }
+
+  &-center {
+    justify-content: center;
+  }
+
+  &-space-around {
+    justify-content: space-around;
+  }
+
+  &-space-between {
+    justify-content: space-between;
+  }
+
+  &-space-evenly {
+    justify-content: space-evenly;
+  }
+
+  // ===== 垂直对齐 =====
+  &-top {
+    align-items: flex-start;
+  }
+
+  &-middle {
+    align-items: center;
+  }
+
+  &-bottom {
+    align-items: flex-end;
+  }
+
+  &-stretch {
+    align-items: stretch;
+  }
+}
+
+.aura-col {
+  position: relative;
+  max-width: 100%;
+  min-height: 1px;
+  box-sizing: border-box;
+}
+
+// 递归生成 24 栏宽度、偏移、排序与推拉规则
+.aura-make-grid-columns(@class: ~'') {
+  .aura-col@{class}-0 {
+    display: none;
+  }
+
+  .aura-col@{class}-offset-0 {
+    margin-left: 0;
+  }
+
+  .aura-col@{class}-push-0 {
+    left: auto;
+  }
+
+  .aura-col@{class}-pull-0 {
+    right: auto;
+  }
+
+  .aura-col@{class}-order-0 {
+    order: 0;
+  }
+
+  .aura-loop-grid-columns(@index) when (@index > 0) {
+    .aura-col@{class}-@{index} {
+      display: block;
+      flex: 0 0 percentage((@index / 24));
+      max-width: percentage((@index / 24));
+    }
+
+    .aura-col@{class}-offset-@{index} {
+      margin-left: percentage((@index / 24));
+    }
+
+    .aura-col@{class}-push-@{index} {
+      left: percentage((@index / 24));
+    }
+
+    .aura-col@{class}-pull-@{index} {
+      right: percentage((@index / 24));
+    }
+
+    .aura-col@{class}-order-@{index} {
+      order: @index;
+    }
+
+    .aura-loop-grid-columns((@index - 1));
+  }
+
+  .aura-loop-grid-columns(24);
+}
+
+// 基础 24 栏
+.aura-make-grid-columns();
+
+// 移动端优先 xs 断点（<576px）
+.aura-make-grid-columns(~'-xs');
+
+// sm ≥ 576px
+@media (min-width: 576px) {
+  .aura-make-grid-columns(~'-sm');
+}
+
+// md ≥ 768px
+@media (min-width: 768px) {
+  .aura-make-grid-columns(~'-md');
+}
+
+// lg ≥ 992px
+@media (min-width: 992px) {
+  .aura-make-grid-columns(~'-lg');
+}
+
+// xl ≥ 1200px
+@media (min-width: 1200px) {
+  .aura-make-grid-columns(~'-xl');
+}
+
+// xxl ≥ 1600px
+@media (min-width: 1600px) {
+  .aura-make-grid-columns(~'-xxl');
+}

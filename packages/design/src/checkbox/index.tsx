@@ -1,5 +1,15 @@
-import React, { forwardRef, createContext, useContext, useState } from 'react';
+import React, {
+  forwardRef,
+  createContext,
+  useContext,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
+import { useComponentSize } from '../config-provider';
+import { FormDisabledContext } from '../form/disabledContext';
 import './index.less';
 
 /* ===== Checkbox Context（用于 Checkbox.Group） ===== */
@@ -30,7 +40,7 @@ export interface CheckboxProps extends Omit<
   indeterminate?: boolean;
 }
 
-export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
+const CheckboxBase = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
       size,
@@ -40,21 +50,41 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       defaultChecked,
       onChange: controlledOnChange,
       className,
+      style,
       children,
       value,
+      name,
       ...rest
     },
     ref,
   ) => {
-    // 尝试从 Group context 获取
     const groupCtx = useContext(CheckboxGroupContext);
+    const configSize = useComponentSize();
+    const formDisabled = useContext(FormDisabledContext);
 
-    const isDisabled = disabled ?? groupCtx?.disabled;
-    const resolvedSize = size ?? groupCtx?.size ?? 'md';
+    const isDisabled = disabled ?? groupCtx?.disabled ?? formDisabled ?? false;
+    const resolvedSize = size ?? groupCtx?.size ?? configSize ?? 'md';
+    const resolvedName = name ?? groupCtx?.name;
 
-    // 单独 Checkbox 的非受控状态。
-    // 此前该分支直接取 `!!controlledChecked`，导致未传 checked 时 input 始终是
-    // checked={false} 且 onChange 为 undefined —— 既无法点击切换，defaultChecked 也被忽略。
+    const innerRef = useRef<HTMLInputElement | null>(null);
+    const setInputRef = useCallback(
+      (node: HTMLInputElement | null) => {
+        innerRef.current = node;
+        if (node) {
+          node.indeterminate = Boolean(indeterminate);
+        }
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref, indeterminate],
+    );
+
+    useEffect(() => {
+      if (innerRef.current) {
+        innerRef.current.indeterminate = Boolean(indeterminate);
+      }
+    }, [indeterminate]);
+
     const [innerChecked, setInnerChecked] = useState(Boolean(defaultChecked));
 
     // 受控：group > 单独 controlled > 非受控
@@ -63,20 +93,21 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ((e: React.ChangeEvent<HTMLInputElement>) => void) | undefined;
 
     if (groupCtx) {
-      // Group 模式
       const val = value as string | number;
       isChecked = groupCtx.value.includes(val);
-      handleChange = () => {
+      handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (isDisabled) return;
         const next = isChecked
           ? groupCtx.value.filter((v) => v !== val)
           : [...groupCtx.value, val];
         groupCtx.onChange(next);
+        controlledOnChange?.(e);
       };
     } else {
-      // 单独 Checkbox 模式
       const isControlled = controlledChecked !== undefined;
       isChecked = isControlled ? !!controlledChecked : innerChecked;
       handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (isDisabled) return;
         if (!isControlled) setInnerChecked(e.target.checked);
         controlledOnChange?.(e);
       };
@@ -92,14 +123,16 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     );
 
     return (
-      <label className={cls}>
+      <label className={cls} style={style}>
         <span className={prefixCls('checkbox-input-wrapper')}>
           <input
-            ref={ref}
+            ref={setInputRef}
             type="checkbox"
             className={prefixCls('checkbox-input')}
-            checked={indeterminate || isChecked}
+            checked={isChecked}
+            aria-checked={indeterminate ? 'mixed' : undefined}
             disabled={isDisabled}
+            name={resolvedName}
             onChange={handleChange}
             value={value}
             {...rest}
@@ -114,21 +147,26 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   },
 );
 
-Checkbox.displayName = 'Checkbox';
+CheckboxBase.displayName = 'Checkbox';
 
 /* ===== Checkbox.Group ===== */
 
-export interface CheckboxGroupProps {
+export interface CheckboxOptionType {
+  label: React.ReactNode;
+  value: string | number;
+  disabled?: boolean;
+}
+
+export interface CheckboxGroupProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'onChange' | 'defaultValue'
+> {
   /** 当前值（受控） */
   value?: (string | number)[];
   /** 默认值（非受控） */
   defaultValue?: (string | number)[];
-  /** 选项列表 */
-  options: Array<{
-    label: React.ReactNode;
-    value: string | number;
-    disabled?: boolean;
-  }>;
+  /** 选项列表（可选，也可通过 children 自由排版） */
+  options?: CheckboxOptionType[];
   /** 值变化回调 */
   onChange?: (value: (string | number)[]) => void;
   /** 排列方向
@@ -139,8 +177,14 @@ export interface CheckboxGroupProps {
   disabled?: boolean;
   /** 尺寸 */
   size?: 'sm' | 'md' | 'lg';
+  /** 原生 input[name] 属性，透传给组内所有 Checkbox */
+  name?: string;
   /** 自定义类名 */
   className?: string;
+  /** 自定义样式 */
+  style?: React.CSSProperties;
+  /** 自定义子元素 */
+  children?: React.ReactNode;
 }
 
 export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
@@ -149,13 +193,24 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
   options,
   onChange,
   direction = 'horizontal',
-  disabled = false,
+  disabled,
   size,
+  name,
   className,
+  style,
+  children,
+  ...rest
 }) => {
+  const formDisabled = useContext(FormDisabledContext);
+  const configSize = useComponentSize();
+  const mergedDisabled = disabled ?? formDisabled ?? false;
+  const resolvedSize = size ?? configSize;
+
   const [internalValue, setInternalValue] =
     useState<(string | number)[]>(defaultValue);
-  const currentValue = controlledValue ?? internalValue;
+  const rawValue =
+    controlledValue !== undefined ? controlledValue : internalValue;
+  const currentValue = Array.isArray(rawValue) ? rawValue : [];
 
   const handleChange = (nextValue: (string | number)[]) => {
     if (controlledValue === undefined) {
@@ -165,10 +220,11 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
   };
 
   const ctx: CheckboxGroupContextValue = {
+    name,
     value: currentValue,
     onChange: handleChange,
-    disabled,
-    size,
+    disabled: mergedDisabled,
+    size: resolvedSize,
   };
 
   const cls = classNames(
@@ -179,15 +235,27 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
 
   return (
     <CheckboxGroupContext.Provider value={ctx}>
-      <div className={cls}>
-        {options.map((opt) => (
+      <div role="group" className={cls} style={style} {...rest}>
+        {options?.map((opt) => (
           <Checkbox key={opt.value} value={opt.value} disabled={opt.disabled}>
             {opt.label}
           </Checkbox>
         ))}
+        {children}
       </div>
     </CheckboxGroupContext.Provider>
   );
 };
 
 CheckboxGroup.displayName = 'CheckboxGroup';
+
+/* ===== 复合组件导出 ===== */
+
+interface CheckboxComponent extends React.ForwardRefExoticComponent<
+  CheckboxProps & React.RefAttributes<HTMLInputElement>
+> {
+  Group: typeof CheckboxGroup;
+}
+
+export const Checkbox = CheckboxBase as unknown as CheckboxComponent;
+Checkbox.Group = CheckboxGroup;

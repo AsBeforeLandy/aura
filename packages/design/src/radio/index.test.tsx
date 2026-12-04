@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
-import { Radio, RadioGroup } from './index';
+import { Radio, RadioGroup, RadioButton } from './index';
+import { FormDisabledContext } from '../form/disabledContext';
 
 describe('Radio', () => {
   // 基础渲染
@@ -93,13 +94,13 @@ describe('RadioGroup', () => {
     expect(onChange).toHaveBeenCalledWith('banana');
   });
 
-  // 点击已选中的不会重复触发变化（但 onChange 仍会被调用）
-  it('should still allow clicking the selected option', () => {
+  // 点击已选中项不再重复触发 onChange
+  it('should not fire duplicate onChange when clicking already selected option', () => {
     const onChange = vi.fn();
     render(<RadioGroup options={options} value="apple" onChange={onChange} />);
 
     fireEvent.click(screen.getByText('苹果'));
-    expect(onChange).toHaveBeenCalledWith('apple');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   // 方向 class
@@ -124,6 +125,69 @@ describe('RadioGroup', () => {
     const labels = container.querySelectorAll('label');
     labels.forEach((label) => {
       expect(label.classList.contains('aura-radio-disabled')).toBe(true);
+    });
+  });
+
+  it('单用 Radio 应支持非受控 defaultChecked 与点击切换', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <div>
+        <Radio defaultChecked>默认选中</Radio>
+        <Radio onChange={onChange}>未选</Radio>
+      </div>,
+    );
+    const inputs = container.querySelectorAll('input');
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+    fireEvent.click(inputs[1]);
+    expect(inputs[1].checked).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('Radio.Group 应具备 role="radiogroup" 与自动兜底 name，支持 children、optionType="button" 与 Radio.Button', () => {
+    const onChange = vi.fn();
+    const { container, getByRole } = render(
+      <Radio.Group defaultValue="a" buttonStyle="solid" onChange={onChange}>
+        <Radio.Button value="a">按钮A</Radio.Button>
+        <RadioButton value="b">按钮B</RadioButton>
+      </Radio.Group>,
+    );
+    const group = getByRole('radiogroup');
+    expect(group.classList.contains('aura-radio-group-solid')).toBe(true);
+    const inputs = container.querySelectorAll('input');
+    expect(inputs[0].name).toBeTruthy();
+    expect(inputs[0].name).toBe(inputs[1].name);
+    expect(inputs[0].checked).toBe(true);
+
+    fireEvent.click(screen.getByText('按钮B'));
+    expect(onChange).toHaveBeenCalledWith('b');
+    expect(inputs[1].checked).toBe(true);
+
+    const { container: optBtnContainer } = render(
+      <RadioGroup
+        optionType="button"
+        buttonStyle="outline"
+        options={[
+          { label: '日', value: 'day' },
+          { label: '月', value: 'month' },
+        ]}
+        defaultValue="day"
+      />,
+    );
+    expect(optBtnContainer.querySelectorAll('.aura-radio-button').length).toBe(
+      2,
+    );
+  });
+
+  it('应接入 FormDisabledContext 级联禁用', () => {
+    const { container } = render(
+      <FormDisabledContext.Provider value={true}>
+        <Radio.Group options={options} />
+      </FormDisabledContext.Provider>,
+    );
+    const inputs = container.querySelectorAll('input');
+    inputs.forEach((input) => {
+      expect(input.disabled).toBe(true);
     });
   });
 });
