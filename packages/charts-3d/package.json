@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@aura-react-comp/charts": "workspace:*",
-    "@react-three/fiber": "^8.17.10",
+    "@react-three/fiber": "^9.8.2",
     "three-stdlib": "^2.36.1"
   },
   "peerDependencies": {
