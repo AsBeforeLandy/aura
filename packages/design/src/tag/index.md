@@ -26,14 +26,11 @@ import { Tag } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/variant-2.tsx" description="变体。">变体</code>
-<code src="./demo/size.tsx" description="尺寸。">尺寸</code>
-<code src="./demo/closable-2.tsx" description="可关闭。">可关闭</code>
-<code src="./demo/checkable-2.tsx" description="可选中标签。">可选中标签</code>
-<code src="./demo/tag-group.tsx" description="标签组（多选）。">标签组（多选）</code>
 <code src="./demo/variant.tsx" description="标签提供多种语义化变体颜色。">变体样式</code>
+<code src="./demo/size.tsx" description="尺寸。">尺寸</code>
 <code src="./demo/closable.tsx" description="设置 `closable` 属性可以关闭标签，关闭时触发 `onClose` 回调。">可关闭标签</code>
 <code src="./demo/checkable.tsx" description="使用 `Tag.Checkable` 实现可选中标签，`Tag.Group` 配合实现多选。">可选中标签</code>
+<code src="./demo/tag-group.tsx" description="标签组（多选）。">标签组（多选）</code>
 
 ## API
 

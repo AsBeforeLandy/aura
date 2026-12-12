@@ -1112,4 +1112,50 @@ describe('Table 组件', () => {
     );
     expect(bottomEdge.top).toBe(536);
   });
+
+  it('应支持 defaultPageSize 非受控初始页大小与 Table.Summary fixed="top" 渲染在表头下方', () => {
+    const manyRows: UserRow[] = Array.from({ length: 12 }, (_, idx) => ({
+      id: `r-${idx + 1}`,
+      name: `用户${idx + 1}`,
+      age: 20 + idx,
+      city: '北京',
+    }));
+    const { container } = render(
+      <Table<UserRow>
+        columns={baseColumns}
+        dataSource={manyRows}
+        sticky
+        pagination={{ defaultPageSize: 3 }}
+        summary={() => (
+          <Table.Summary fixed="top">
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0} colSpan={3}>
+                顶部汇总
+              </Table.Summary.Cell>
+            </Table.Summary.Row>
+          </Table.Summary>
+        )}
+      />,
+    );
+
+    // 非受控 defaultPageSize 生效：当前页仅展示 3 行
+    const bodyRows = container.querySelectorAll(
+      'tbody.aura-table-tbody > tr.aura-table-row',
+    );
+    expect(bodyRows.length).toBe(3);
+
+    // fixed="top" 总结栏渲染在 thead 与 主 tbody 之间
+    const tableEl = container.querySelector('table');
+    const sections = Array.from(tableEl?.children ?? []).map(
+      (el) => `${el.tagName.toLowerCase()}.${el.className}`,
+    );
+    const theadIdx = sections.findIndex((s) => s.includes('aura-table-thead'));
+    const topSumIdx = sections.findIndex((s) =>
+      s.includes('aura-table-summary-fixed-top'),
+    );
+    const tbodyIdx = sections.findIndex((s) => s.includes('aura-table-tbody'));
+    expect(theadIdx).toBeGreaterThanOrEqual(0);
+    expect(topSumIdx).toBeGreaterThan(theadIdx);
+    expect(tbodyIdx).toBeGreaterThan(topSumIdx);
+  });
 });

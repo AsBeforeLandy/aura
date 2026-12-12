@@ -53,7 +53,8 @@
 }
 
 /* ===== Default Theme: Light × Violet ===== */
-:root {
+:root,
+[data-mode="light"][data-palette="violet"] {
   /* Primary — Violet（700 槽 = 主视觉锚，Tailwind violet-600） */
   --aura-primary-50: #faf5ff;
   --aura-primary-100: #f3e8ff;

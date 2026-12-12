@@ -20,9 +20,11 @@ export interface GetDesignTokensOptions {
   assetsDir?: string;
 }
 
-/** 提取 CSS/Less 中全部顶层 `:root { ... }` 块（跳过 `@media` 内缩进的 `:root` 覆写块）。 */
+/** 提取 CSS/Less 中全部顶层 `:root` 块（支持 `:root, [data-mode="light"]` 等组合选择器，跳过 `@media` 内缩进覆写块）。 */
 function extractTopLevelRootBlocks(content: string): string {
-  return [...content.matchAll(/(?:^|\n):root\s*\{([\s\S]*?)\n\}/g)]
+  return [
+    ...content.matchAll(/(?:^|\n):root(?:\s*,\s*[^\n{]+)*\s*\{([\s\S]*?)\n\}/g),
+  ]
     .map((m) => m[1])
     .join('\n');
 }

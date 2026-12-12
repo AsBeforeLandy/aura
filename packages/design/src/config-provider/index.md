@@ -31,20 +31,25 @@ import {
 ## 代码演示
 
 <code src="./demo/basic.tsx" description="一站式切换语言包、明暗主题、品牌色板与组件默认尺寸。">基础用法</code>
+<code src="./demo/scoped.tsx" description="通过 scoped 将局部明暗主题与色板隔离在子树内，不污染外部页面，同时演示 componentDisabled 全局表单禁用。">局部主题隔离与全局禁用</code>
 
 ## API
 
 ### ConfigProviderProps
 
-| 属性           | 说明                                       | 类型                              | 默认值     |
-| -------------- | ------------------------------------------ | --------------------------------- | ---------- |
-| locale         | 国际化语言包，支持完整语言包或局部文案覆写 | `AuraLocale \| DeepPartialLocale` | `zhCN`     |
-| theme          | 受控明暗主题模式                           | `'light' \| 'dark'`               | -          |
-| defaultTheme   | 非受控明暗主题初始值                       | `'light' \| 'dark'`               | `'light'`  |
-| palette        | 受控品牌色板                               | `'violet' \| 'ocean' \| 'sunset'` | -          |
-| defaultPalette | 非受控品牌色板初始值                       | `'violet' \| 'ocean' \| 'sunset'` | `'violet'` |
-| size           | 全局默认组件尺寸（组件显式传入时优先生效） | `'sm' \| 'md' \| 'lg'`            | -          |
-| children       | 子节点                                     | `ReactNode`                       | -          |
+| 属性              | 说明                                                              | 类型                                         | 默认值       |
+| ----------------- | ----------------------------------------------------------------- | -------------------------------------------- | ------------ |
+| locale            | 国际化语言包，支持完整语言包或局部文案覆写                        | `AuraLocale \| DeepPartialLocale`            | `zhCN`       |
+| theme             | 受控明暗主题模式                                                  | `'light' \| 'dark'`                          | -            |
+| defaultTheme      | 非受控明暗主题初始值                                              | `'light' \| 'dark'`                          | `'light'`    |
+| palette           | 受控品牌色板                                                      | `'violet' \| 'ocean' \| 'sunset'`            | -            |
+| defaultPalette    | 非受控品牌色板初始值                                              | `'violet' \| 'ocean' \| 'sunset'`            | `'violet'`   |
+| size              | 全局默认组件尺寸（组件显式传入时优先生效）                        | `'sm' \| 'md' \| 'lg'`                       | -            |
+| componentDisabled | 全局默认组件禁用态（优先级低于组件自身 `disabled` 属性）          | `boolean`                                    | -            |
+| direction         | 文本与布局方向                                                    | `'ltr' \| 'rtl'`                             | `'ltr'`      |
+| getPopupContainer | 全局弹层挂载容器解析函数                                          | `(triggerNode?: HTMLElement) => HTMLElement` | -            |
+| scoped            | 将主题属性限制在局部子树容器内，不改写 `document.documentElement` | `boolean`                                    | 嵌套自动开启 |
+| children          | 子节点                                                            | `ReactNode`                                  | -            |
 
 ### Hooks
 

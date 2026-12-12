@@ -1,0 +1,112 @@
+.aura-anchor {
+  position: relative;
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-sm);
+  line-height: 1.5;
+  color: var(--aura-text);
+
+  &&-affix {
+    position: sticky;
+    z-index: 10;
+  }
+
+  // ===== 竖排模式 =====
+  &&-vertical {
+    .aura-anchor-list {
+      position: relative;
+      border-left: 2px solid var(--aura-border);
+    }
+
+    .aura-anchor-link-title {
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: var(--aura-spacing-1) var(--aura-spacing-3);
+      color: var(--aura-text-secondary);
+      text-decoration: none;
+      transition:
+        color var(--aura-duration-fast) var(--aura-easing),
+        background var(--aura-duration-fast) var(--aura-easing);
+
+      &:hover {
+        color: var(--aura-primary-700);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--aura-primary-500);
+        outline-offset: -2px;
+        border-radius: var(--aura-radius-sm);
+      }
+    }
+
+    .aura-anchor-link-active > .aura-anchor-link-title {
+      color: var(--aura-primary-700);
+      font-weight: 500;
+    }
+
+    .aura-anchor-ink-active {
+      position: absolute;
+      left: -2px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      border-radius: var(--aura-radius-full);
+      background: var(--aura-primary-700);
+      transition: background var(--aura-duration-fast) var(--aura-easing);
+    }
+  }
+
+  // ===== 横排模式 =====
+  &&-horizontal {
+    .aura-anchor-list {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--aura-spacing-4);
+      border-bottom: 1px solid var(--aura-border);
+    }
+
+    .aura-anchor-link-title {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: var(--aura-spacing-2) var(--aura-spacing-1);
+      color: var(--aura-text-secondary);
+      text-decoration: none;
+      transition: color var(--aura-duration-fast) var(--aura-easing);
+
+      &:hover {
+        color: var(--aura-primary-700);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--aura-primary-500);
+        outline-offset: 2px;
+        border-radius: var(--aura-radius-sm);
+      }
+    }
+
+    .aura-anchor-link-active > .aura-anchor-link-title {
+      color: var(--aura-primary-700);
+      font-weight: 500;
+    }
+
+    .aura-anchor-ink-active {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      border-radius: var(--aura-radius-full);
+      background: var(--aura-primary-700);
+      transition: background var(--aura-duration-fast) var(--aura-easing);
+    }
+  }
+
+  &-link-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

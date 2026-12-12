@@ -25,7 +25,7 @@ import { Rate } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/half.tsx" description="半星模式。">半星模式</code>
 <code src="./demo/clearable.tsx" description="可清空。">可清空</code>
 <code src="./demo/size.tsx" description="不同尺寸。">不同尺寸</code>

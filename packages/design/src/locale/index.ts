@@ -152,6 +152,40 @@ export interface AuraLocale {
     notFoundContent: string;
     clearAriaLabel: string;
   };
+  /** Image 图片预览文案 */
+  image: {
+    preview: string;
+    closeAriaLabel: string;
+    zoomInAriaLabel: string;
+    zoomOutAriaLabel: string;
+    rotateLeftAriaLabel: string;
+    rotateRightAriaLabel: string;
+    flipHorizontalAriaLabel: string;
+    flipVerticalAriaLabel: string;
+    prevAriaLabel: string;
+    nextAriaLabel: string;
+  };
+  /** Transfer 穿梭框文案 */
+  transfer: {
+    titles: [string, string];
+    searchPlaceholder: string;
+    notFoundContent: string;
+    itemUnit: string;
+    itemsUnit: string;
+    moveToRightAriaLabel: string;
+    moveToLeftAriaLabel: string;
+    selectAllAriaLabel: string;
+  };
+  /** List 列表文案 */
+  list: {
+    emptyText: string;
+  };
+  /** AutoComplete 自动完成文案 */
+  autoComplete: {
+    placeholder: string;
+    notFoundContent: string;
+    clearAriaLabel: string;
+  };
   /** Empty 空状态文案 */
   empty: {
     description: string;
@@ -298,6 +332,14 @@ export interface DeepPartialLocale {
   treeSelect?: Partial<AuraLocale['treeSelect']>;
   /** Cascader 文案局部覆盖 */
   cascader?: Partial<AuraLocale['cascader']>;
+  /** Image 文案局部覆盖 */
+  image?: Partial<AuraLocale['image']>;
+  /** Transfer 文案局部覆盖 */
+  transfer?: Partial<AuraLocale['transfer']>;
+  /** List 文案局部覆盖 */
+  list?: Partial<AuraLocale['list']>;
+  /** AutoComplete 文案局部覆盖 */
+  autoComplete?: Partial<AuraLocale['autoComplete']>;
   /** Empty 文案局部覆盖 */
   empty?: Partial<AuraLocale['empty']>;
   /** Popconfirm 文案局部覆盖 */
@@ -421,6 +463,36 @@ export const zhCN: AuraLocale = {
     placeholder: '请选择',
     notFoundContent: '无匹配选项',
     clearAriaLabel: '清空选择',
+  },
+  image: {
+    preview: '预览',
+    closeAriaLabel: '关闭预览',
+    zoomInAriaLabel: '放大',
+    zoomOutAriaLabel: '缩小',
+    rotateLeftAriaLabel: '向左旋转',
+    rotateRightAriaLabel: '向右旋转',
+    flipHorizontalAriaLabel: '水平翻转',
+    flipVerticalAriaLabel: '垂直翻转',
+    prevAriaLabel: '上一张',
+    nextAriaLabel: '下一张',
+  },
+  transfer: {
+    titles: ['源列表', '目标列表'],
+    searchPlaceholder: '请输入搜索内容',
+    notFoundContent: '暂无数据',
+    itemUnit: '项',
+    itemsUnit: '项',
+    moveToRightAriaLabel: '移至右侧',
+    moveToLeftAriaLabel: '移至左侧',
+    selectAllAriaLabel: '全选',
+  },
+  list: {
+    emptyText: '暂无数据',
+  },
+  autoComplete: {
+    placeholder: '请输入',
+    notFoundContent: '无匹配建议',
+    clearAriaLabel: '清除输入',
   },
   empty: {
     description: '暂无数据',
@@ -649,6 +721,36 @@ export const enUS: AuraLocale = {
     notFoundContent: 'No matching options',
     clearAriaLabel: 'Clear selection',
   },
+  image: {
+    preview: 'Preview',
+    closeAriaLabel: 'Close preview',
+    zoomInAriaLabel: 'Zoom in',
+    zoomOutAriaLabel: 'Zoom out',
+    rotateLeftAriaLabel: 'Rotate left',
+    rotateRightAriaLabel: 'Rotate right',
+    flipHorizontalAriaLabel: 'Flip horizontal',
+    flipVerticalAriaLabel: 'Flip vertical',
+    prevAriaLabel: 'Previous image',
+    nextAriaLabel: 'Next image',
+  },
+  transfer: {
+    titles: ['Source', 'Target'],
+    searchPlaceholder: 'Search here',
+    notFoundContent: 'No Data',
+    itemUnit: 'item',
+    itemsUnit: 'items',
+    moveToRightAriaLabel: 'Move to target',
+    moveToLeftAriaLabel: 'Move to source',
+    selectAllAriaLabel: 'Select all',
+  },
+  list: {
+    emptyText: 'No Data',
+  },
+  autoComplete: {
+    placeholder: 'Please input',
+    notFoundContent: 'No suggestions',
+    clearAriaLabel: 'Clear input',
+  },
   empty: {
     description: 'No Data',
     noResultDescription: 'No matching results',
@@ -854,6 +956,14 @@ function mergeLocale(
     cascader: override.cascader
       ? { ...base.cascader, ...override.cascader }
       : base.cascader,
+    image: override.image ? { ...base.image, ...override.image } : base.image,
+    transfer: override.transfer
+      ? { ...base.transfer, ...override.transfer }
+      : base.transfer,
+    list: override.list ? { ...base.list, ...override.list } : base.list,
+    autoComplete: override.autoComplete
+      ? { ...base.autoComplete, ...override.autoComplete }
+      : base.autoComplete,
     empty: override.empty ? { ...base.empty, ...override.empty } : base.empty,
     popconfirm: override.popconfirm
       ? { ...base.popconfirm, ...override.popconfirm }

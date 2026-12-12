@@ -37,6 +37,14 @@ import {
   Tree,
   TreeSelect,
   Cascader,
+  Statistic,
+  Timeline,
+  Image,
+  List,
+  AutoComplete,
+  Transfer,
+  Anchor,
+  Affix,
 } from '../index';
 
 /**
@@ -169,6 +177,25 @@ describe('design 包 SSR 渲染', () => {
           aria-label="SSR 级联"
           options={[{ value: 'zj', label: '浙江' }]}
         />
+        <Statistic title="SSR 指标" value={98765} />
+        <Timeline items={[{ key: '1', children: 'SSR 节点' }]} />
+        <Image src="https://example.com/a.png" alt="SSR 图片" />
+        <List
+          dataSource={['SSR 列表项']}
+          renderItem={(item) => <List.Item>{item}</List.Item>}
+        />
+        <AutoComplete
+          aria-label="SSR 自动补全"
+          options={[{ value: 'alpha' }]}
+        />
+        <Transfer
+          dataSource={[{ key: '1', title: 'SSR 穿梭项' }]}
+          defaultTargetKeys={[]}
+        />
+        <Anchor items={[{ key: 'a', href: '#a', title: 'SSR 锚点' }]} />
+        <Affix offsetTop={10}>
+          <span>SSR 固钉</span>
+        </Affix>
       </ThemeProvider>,
     );
 
@@ -185,6 +212,12 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('SSR 描述');
     expect(html).toContain('09:30:00');
     expect(html).toContain('SSR 树节点');
+    expect(html).toContain('SSR 指标');
+    expect(html).toContain('SSR 节点');
+    expect(html).toContain('SSR 列表项');
+    expect(html).toContain('SSR 穿梭项');
+    expect(html).toContain('SSR 锚点');
+    expect(html).toContain('SSR 固钉');
     expect(html).toContain('role="dialog"');
   });
 

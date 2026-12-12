@@ -25,7 +25,7 @@ import { notification } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="Notification 通知提醒。">Notification 通知提醒</code>
+<code src="./demo/basic.tsx" description="Notification 通知提醒。">Notification 通知提醒</code>
 <code src="./demo/placement.tsx" description="不同位置。">不同位置</code>
 <code src="./demo/auto-close.tsx" description="自动关闭（2秒）。">自动关闭（2秒）</code>
 <code src="./demo/actions.tsx" description="底部操作区与用 `key` 原位更新通知状态。">操作区与同位更新</code>

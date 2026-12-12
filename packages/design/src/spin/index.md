@@ -35,6 +35,7 @@ import { Spin } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="独立的加载指示器，支持三种尺寸和两种变体。">基本用法</code>
 <code src="./demo/container.tsx" description="包裹内容区域，`spinning` 控制加载状态，`delay` 避免闪烁。">包裹内容</code>
+<code src="./demo/delay-tip.tsx" description="对比 sm、md、lg 三种尺寸与 tip 提示文案，并通过 delay 避免快速请求时的加载闪烁。">延迟防闪烁与尺寸文案</code>
 
 ## API
 

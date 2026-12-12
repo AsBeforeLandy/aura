@@ -29,7 +29,6 @@ import { Menu } from '@aura-react-comp/design';
 <code src="./demo/with-icon.tsx" description="带图标菜单。">带图标菜单</code>
 <code src="./demo/submenu.tsx" description="子菜单。">子菜单</code>
 <code src="./demo/group-menu.tsx" description="分组菜单。">分组菜单</code>
-<code src="./demo/horizontal-2.tsx" description="水平菜单。">水平菜单</code>
 <code src="./demo/controlled.tsx" description="受控模式。">受控模式</code>
 <code src="./demo/horizontal.tsx" description="设置 `mode='horizontal'`">水平模式</code>
 <code src="./demo/open-controlled.tsx" description="`openKeys` 受控管理子菜单展开；`onClick` 携带完整路径；`danger` 与 `Menu.Divider`。">展开受控与 keyPath</code>

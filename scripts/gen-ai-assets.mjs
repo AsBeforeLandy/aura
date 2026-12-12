@@ -257,6 +257,7 @@ function collectCharts3dPackage() {
     { name: 'Globe3D', doc: 'docs/charts-3d-globe.md', src: 'packages/charts-3d/src/charts/Globe3D.tsx', demo: 'docs/demo/chart-3d-globe.tsx', aliases: ['globe', 'globe3d'] },
     { name: 'ParticleField', doc: 'docs/charts-3d-particles.md', src: 'packages/charts-3d/src/charts/ParticleField.tsx', demo: 'docs/demo/chart-3d-particles.tsx', aliases: ['particles', 'particle-field'] },
     { name: 'DandelionField', doc: 'docs/charts-3d-dandelion.md', src: 'packages/charts-3d/src/charts/DandelionField.tsx', demo: 'docs/demo/chart-3d-dandelion.tsx', aliases: ['dandelion', 'dandelion-field'] },
+    { name: 'AuroraWave3D', doc: 'docs/charts-3d-aurora.md', src: 'packages/charts-3d/src/charts/AuroraWave3D.tsx', demo: 'docs/demo/chart-3d-aurora.tsx', aliases: ['aurora', 'aurora-wave', 'aurorawave3d'] },
   ];
 
   return specs
@@ -302,7 +303,7 @@ function collectDesignProviders() {
       package: '@aura-react-comp/design',
       category: 'design',
       summary:
-        '双轴主题提供器（mode: light|dark × palette: violet|ocean|sunset），搭配 useTheme 实现运行时无缝换肤。',
+        '双轴主题提供器（mode: light|dark × palette: violet|ocean|sunset），支持 scoped 局部子树隔离，搭配 useTheme 实现运行时无缝换肤。',
       doc:
         themeDoc ||
         '# ThemeProvider\n\n提供双轴主题上下文（`mode: light | dark` × `palette: violet | ocean | sunset`），自动同步 `data-mode`、`data-palette` 与兼容的 `data-theme` 属性。',
@@ -329,7 +330,7 @@ function collectDesignProviders() {
       package: '@aura-react-comp/design',
       category: 'design',
       summary:
-        '轻量国际化上下文提供器（内置 zhCN / enUS 语言包与嵌套局部覆写），搭配 useLocale 为 Modal / Drawer / Empty / Popconfirm / Pagination 提供多语言文案。',
+        '轻量国际化上下文提供器（内置 zhCN / enUS 语言包与嵌套局部覆写），搭配 useLocale 为全量 60 个基础组件提供多语言文案。',
       doc: '# LocaleProvider\n\n轻量国际化上下文提供器，导出 `LocaleProvider`、`useLocale`、`zhCN`、`enUS`，支持完整语言包切换与嵌套局部文案覆写。',
       demo: "import { LocaleProvider, enUS, Modal } from '@aura-react-comp/design';\n\nexport default () => (\n  <LocaleProvider locale={enUS}>\n    <Modal open title=\"Confirm\">Switch built-in UI copy to English.</Modal>\n  </LocaleProvider>\n);",
       interfaces: extractInterfaces(localeSrc),

@@ -56,15 +56,26 @@ TableSummaryCell.displayName = 'TableSummaryCell';
 
 /** 表格总结栏容器（配合 Table 的 summary 属性使用，支持 fixed="top" | "bottom"） */
 const TableSummaryBase: React.FC<TableSummaryProps> = ({ fixed, children }) => {
-  const fixedCls =
-    fixed === 'top'
-      ? prefixCls('table-summary-fixed-top')
-      : fixed
-        ? prefixCls('table-summary-fixed-bottom')
-        : undefined;
+  if (fixed === 'top') {
+    return (
+      <tbody
+        className={classNames(
+          prefixCls('table-summary'),
+          prefixCls('table-summary-fixed-top'),
+        )}
+      >
+        {children}
+      </tbody>
+    );
+  }
 
   return (
-    <tfoot className={classNames(prefixCls('table-summary'), fixedCls)}>
+    <tfoot
+      className={classNames(
+        prefixCls('table-summary'),
+        fixed && prefixCls('table-summary-fixed-bottom'),
+      )}
+    >
       {children}
     </tfoot>
   );

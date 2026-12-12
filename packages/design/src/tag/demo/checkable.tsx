@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Tag,
-  TagCheckable,
-  TagGroup,
-  Text,
-  Space,
-} from '@aura-react-comp/design';
+import { TagCheckable, TagGroup, Text, Space } from '@aura-react-comp/design';
 
 const Demo: React.FC = () => {
   const [selected, setSelected] = useState<(string | number)[]>([]);

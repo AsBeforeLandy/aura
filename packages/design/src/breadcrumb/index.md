@@ -25,9 +25,8 @@ import { Breadcrumb } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/with-link.tsx" description="带链接。">带链接</code>
-<code src="./demo/separator-2.tsx" description="自定义分隔符。">自定义分隔符</code>
 <code src="./demo/arrow-separator.tsx" description="箭头分隔符。">箭头分隔符</code>
 <code src="./demo/with-onclick.tsx" description="带 onClick 回调。">带 onClick 回调</code>
 <code src="./demo/separator.tsx" description="通过 `separator` 属性自定义分隔符。">自定义分隔符</code>

@@ -25,7 +25,7 @@ import { Scrollbar } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/always-visible.tsx" description="始终显示滚动条。">始终显示滚动条</code>
 <code src="./demo/max-width.tsx" description="限制宽度。">限制宽度</code>
 

@@ -4,25 +4,50 @@
 
 ## 当前已发布包版本总览
 
-| 包名                         |      npm 最新版本       | 定位摘要                                                                        |
-| ---------------------------- | :---------------------: | ------------------------------------------------------------------------------- |
-| `@aura-react-comp/design`    | `0.5.1`（待发 `0.6.0`） | 52 个基础 UI 组件 + 双轴主题 + 全量中英 i18n（轻量自研，内置预编译 CSS）        |
-| `@aura-react-comp/x`         |         `0.6.1`         | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）          |
-| `@aura-react-comp/charts`    |         `0.4.1`         | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip） |
-| `@aura-react-comp/charts-3d` |         `0.5.1`         | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件          |
-| `@aura-react-comp/business`  |         `0.4.3`         | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                        |
-| `@aura-react-comp/motion`    |         `0.3.2`         | 30 个令牌驱动场景化动效组件                                                     |
-| `@aura-react-comp/editor`    |         `0.3.1`         | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                             |
-| `@aura-react-comp/cli`       |         `0.1.3`         | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）               |
-| `@aura-react-comp/icons`     |         `0.2.1`         | 75+ 紫罗兰图标系统与空状态/结果页插画                                           |
-| `@aura-react-comp/request`   |         `0.2.0`         | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）     |
-| `@aura-react-comp/shared`    |         `0.1.1`         | 跨包共享工具函数、设计令牌与主题桥接工具                                        |
+| 包名                         |      npm 最新版本       | 定位摘要                                                                          |
+| ---------------------------- | :---------------------: | --------------------------------------------------------------------------------- |
+| `@aura-react-comp/design`    | `0.6.0`（待发 `0.7.0`） | 60 个基础 UI 组件 + 双轴/局部隔离主题 + 全量中英 i18n（轻量自研，内置预编译 CSS） |
+| `@aura-react-comp/x`         |         `0.6.2`         | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）            |
+| `@aura-react-comp/charts`    |         `0.4.1`         | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip）   |
+| `@aura-react-comp/charts-3d` |         `0.5.1`         | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件            |
+| `@aura-react-comp/business`  |         `0.4.4`         | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                          |
+| `@aura-react-comp/motion`    |         `0.3.2`         | 30 个令牌驱动场景化动效组件                                                       |
+| `@aura-react-comp/editor`    |         `0.3.1`         | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                               |
+| `@aura-react-comp/cli`       | `0.1.3`（待发 `0.1.4`） | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具）                 |
+| `@aura-react-comp/icons`     |         `0.2.1`         | 75+ 紫罗兰图标系统与空状态/结果页插画                                             |
+| `@aura-react-comp/request`   |         `0.2.0`         | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）       |
+| `@aura-react-comp/shared`    |         `0.1.1`         | 跨包共享工具函数、设计令牌与主题桥接工具                                          |
 
 ---
 
-## 2026-12-05 · `@aura-react-comp/design` 1.0 全量完备度升级（待发布 `0.6.0`）
+## 2026-12-11 · `@aura-react-comp/design` P1 扩容至 60 组件与工程瘦身（待发布 `0.7.0`）
 
-> 面向企业级生产标准，一次性完成全包 **52 个基础组件**的横切架构统一、17 项源码缺陷清零、存量短板组件深度增强以及 6 大核心基础组件新增。
+> 新增 8 大中后台高频 P1 组件将基础组件库扩容至 **60 组件**，同时完成 `esbuild` 产物无损瘦身、局部主题作用域隔离、Demo 全仓整理与 AI 离线资产同步。
+
+### 新增
+
+- **8 大 P1 基础组件（零外部 UI 库依赖，全量纳入 60/60 `jest-axe` 无障碍与 Node SSR 回归）**：
+  - **`Statistic`（含 `Statistic.Countdown`）**：关键统计数值展示（千分位/精度/前后缀/自定义格式化/骨架 loading）与精准实时倒计时；
+  - **`Timeline`（含 `Timeline.Item`）**：语义化时间轴，支持 `items`/`children` 双模式、`left`/`alternate`/`right` 排布、时间戳 `label`、自定义圆点、`pending` 与 `reverse` 倒序；
+  - **`Image`（含 `Image.PreviewGroup`）**：图片容错/占位与 Portal 预览器（缩放、滚轮、左右旋 90°、水平/垂直翻转、ESC/Focus Trap，支持 `PreviewGroup` 多图键盘切换与计数）；
+  - **`List`（含 `List.Item` / `List.Item.Meta`）**：通用列表容器，支持横/竖排、`actions`/`extra`、`Spin` 加载、`grid` 栅格、`Pagination` 分页与 `requestAnimationFrame` 合帧轻量虚拟滚动；
+  - **`AutoComplete`**：Portal 防裁切自动完成输入，支持平铺/分组建议、自定义过滤、`backfill` 键盘回填、自定义 `children` 输入控件与完整 `combobox`/`listbox` ARIA 导航；
+  - **`Transfer`**：双栏穿梭框，支持受控/非受控、搜索筛选、带 `indeterminate` 半选的全选、`oneWay` 单向模式、分页与自定义渲染/页脚；
+  - **`Anchor`**：页面目录锚点导航，支持多级嵌套、`vertical`/`horizontal` 方向与活动指示条、`requestAnimationFrame` 滚动监听高亮与 `affix` 吸顶；
+  - **`Affix`**：滚动固钉组件，采用 `requestAnimationFrame` + `ResizeObserver` 防抖动占位，支持 `offsetTop`/`offsetBottom` 与自定义滚动容器。
+- **局部主题作用域隔离**：`ThemeProvider` 与 `ConfigProvider` 新增 `scoped` 属性，嵌套实例默认自动隔离在 `.aura-theme-scope` 容器上而不再覆盖全局 `document.documentElement`；`tokens.css` 补齐 `[data-mode="light"][data-palette="violet"]` 以支持暗色下的局部亮色区块。
+- **文档与 Demo 体验增强**：清理全部 29 个历史 `*-2.tsx` 与孤儿重复 Demo，为 `Modal` / `Drawer` / `Popover` / `ConfigProvider` / `Spin` / `Progress` / `Skeleton` 补齐 7 个实战 Demo；同步更新组件总览索引（60 组件）、`public/llms.txt` 与 `@aura-react-comp/cli` 离线 AI 元数据（含 `AuroraWave3D`）。
+
+### 性能与修复
+
+- **产物体积显著压降**：`@aura-react-comp/design` 构建转译由 `babel` 切换为 `esbuild`，在扩容 8 大组件（52 → 60 组件）后总包体仍远低于 `180 kB` 预算；
+- **边界修复**：`Table` 分页初始化支持读取 `defaultPageSize`；`Table.Summary fixed="top"` 改为紧贴表头下方渲染并自动测量表头高度防粘性层叠遮挡；`@aura-react-comp/charts` 导出单测由固定延时改为 `waitFor` 消除高并发时序抖动。
+
+---
+
+## 2026-12-05 · `@aura-react-comp/design` 1.0 全量完备度升级（`0.6.0`）
+
+> 已通过 OIDC 发布并签发 SLSA Provenance：`@aura-react-comp/design@0.6.0`、`@aura-react-comp/x@0.6.2`、`@aura-react-comp/business@0.4.4`。面向企业级生产标准，一次性完成全包 **52 个基础组件**的横切架构统一、17 项源码缺陷清零、存量短板组件深度增强以及 6 大核心基础组件新增。
 
 ### 新增
 

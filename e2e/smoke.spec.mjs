@@ -628,4 +628,59 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
 
     guards.assertHealthy('Design New 6 Components');
   });
+
+  test('14. @aura-react-comp/design 新增 8 大 P1 组件渲染与核心交互零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    const routes = [
+      '/aura/components/statistic',
+      '/aura/components/timeline',
+      '/aura/components/image',
+      '/aura/components/list',
+      '/aura/components/auto-complete',
+      '/aura/components/transfer',
+      '/aura/components/anchor',
+      '/aura/components/affix',
+    ];
+
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const demo = page.locator('.dumi-default-previewer-demo').first();
+      await expect(demo).toBeVisible();
+    }
+
+    // 校验 AutoComplete Portal 联想下拉正常弹出与 ESC 关闭
+    await page.goto('/aura/components/auto-complete', {
+      waitUntil: 'domcontentloaded',
+    });
+    const acInput = page
+      .locator('.dumi-default-previewer-demo .aura-auto-complete input')
+      .first();
+    await expect(acInput).toBeVisible();
+    await acInput.click();
+    await acInput.fill('a');
+    const acDropdown = page.locator('.aura-auto-complete-dropdown').first();
+    await expect(acDropdown).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(acDropdown).toBeHidden();
+
+    // 校验 Image 预览弹窗打开与 ESC 关闭
+    await page.goto('/aura/components/image', {
+      waitUntil: 'domcontentloaded',
+    });
+    const imgWrap = page
+      .locator('.dumi-default-previewer-demo .aura-image-previewable')
+      .first();
+    await expect(imgWrap).toBeVisible();
+    await imgWrap.locator('.aura-image-mask').click({ force: true });
+    const previewDialog = page.locator('.aura-image-preview-root').first();
+    await expect(previewDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(previewDialog).toBeHidden();
+
+    guards.assertHealthy('Design New 8 P1 Components');
+  });
 });

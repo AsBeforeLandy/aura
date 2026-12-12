@@ -15,8 +15,8 @@ export default defineConfig({
     output: 'esm',
     ignores: ['src/**/demo/**', 'src/**/*.md', 'src/**/*.test.*'],
     platform: 'browser',
-    // 与 antd 浏览器底线对齐；原生 async/await，避免 babel 按文件内联 regenerator
+    // 现代浏览器底线对齐；原生 async/await，使用 esbuild 剥离非运行时注释显著压降产物体积
     targets: { chrome: 80 },
-    transformer: 'babel',
+    transformer: 'esbuild',
   },
 });

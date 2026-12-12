@@ -26,7 +26,7 @@ import { Avatar } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/size.tsx" description="尺寸。">尺寸</code>
 <code src="./demo/shape.tsx" description="形状。">形状</code>
 <code src="./demo/fallback.tsx" description="加载失败回退。">加载失败回退</code>

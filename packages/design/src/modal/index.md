@@ -28,6 +28,7 @@ import { Modal } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="最基本的对话框用法，支持异步提交加载态。">基础用法</code>
 <code src="./demo/custom.tsx" description="垂直居中、自定义宽度以及隐藏或自定义底部操作栏。">居中与自定义页脚</code>
+<code src="./demo/confirm.tsx" description="使用 Modal.confirm、Modal.info 与 Modal.useModal() 发起命令式弹窗，onOk 返回 Promise 时自动展示确认加载态。">命令式弹窗与异步确认</code>
 
 ## API
 

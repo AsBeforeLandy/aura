@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, renderHook } from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import { exportChartSvg, exportChartDataUrl, downloadChart } from './export';
 import { useChartExport } from '../hooks/useChartExport';
 import { LineChart } from '../charts/line-chart';
@@ -509,8 +509,9 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
 
         const downloaded = await result.current.download({ format: 'svg' });
         expect(downloaded).toBe(dataUrl);
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:hook-dl');
+        await waitFor(() => {
+          expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:hook-dl');
+        });
       } finally {
         urlMock.restore();
       }

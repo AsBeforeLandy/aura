@@ -1,16 +1,8 @@
 import React from 'react';
 import { Popconfirm, Space, Button } from '@aura-react-comp/design';
 
-const btnStyle: React.CSSProperties = {
-  padding: '4px 12px',
-  border: '1px solid #e5e7eb',
-  borderRadius: 4,
-  cursor: 'pointer',
-  background: '#fff',
-};
-
 const Demo: React.FC = () => (
-  <Space size="md">
+  <Space size="md" wrap>
     <Popconfirm
       title="确认删除？"
       placement="top"

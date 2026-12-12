@@ -26,9 +26,7 @@ import { Badge } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
-<code src="./demo/standalone-2.tsx" description="独立模式。">独立模式</code>
-<code src="./demo/variant-2.tsx" description="变体颜色。">变体颜色</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/dynamic.tsx" description="动态变化。">动态变化</code>
 <code src="./demo/variant.tsx" description="徽标提供多种语义化颜色。">变体颜色</code>
 <code src="./demo/standalone.tsx" description="不包裹子元素时独立展示；数字超出 `overflowCount` 显示为 `N+`。">独立使用与溢出</code>

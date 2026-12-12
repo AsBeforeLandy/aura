@@ -34,8 +34,8 @@ import { Input } from '@aura-react-comp/design';
 <code src="./demo/variant-style.tsx" description="不同变体。">不同变体</code>
 <code src="./demo/error-status.tsx" description="错误状态。">错误状态</code>
 <code src="./demo/search-basic.tsx" description="搜索输入框。">搜索输入框</code>
-<code src="./demo/size-2.tsx" description="不同尺寸。">不同尺寸</code>
-<code src="./demo/variant-style-2.tsx" description="不同变体。">不同变体</code>
+<code src="./demo/search-size.tsx" description="搜索输入框的不同尺寸。">搜索框尺寸</code>
+<code src="./demo/search-variant.tsx" description="搜索输入框的不同变体。">搜索框变体</code>
 <code src="./demo/addon-count.tsx" description="`addonBefore` / `addonAfter` 渲染在边框外；`showCount` 展示字数统计；`onPressEnter` 响应回车。">附加内容与字数统计</code>
 
 ## API

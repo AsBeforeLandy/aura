@@ -42,6 +42,8 @@ const ThemeContext = createContext<ThemeContextValue>({
   toggleTheme: () => {},
 });
 
+const ThemeScopeContext = createContext(false);
+
 export interface ThemeProviderProps {
   /** 受控明暗。与 theme 是同一轴的两个名字，同时传入时 mode 优先 */
   mode?: ThemeMode;
@@ -53,6 +55,11 @@ export interface ThemeProviderProps {
   theme?: ThemeMode;
   /** @deprecated 等价于 defaultMode，保留兼容 */
   defaultTheme?: ThemeMode;
+  /**
+   * 是否仅在局部子树生效（不改写 document.documentElement）。
+   * 嵌套在父级 ThemeProvider 内时默认自动为 true，顶层默认为 false。
+   */
+  scoped?: boolean;
   children: React.ReactNode;
 }
 
@@ -62,8 +69,12 @@ export function ThemeProvider({
   defaultPalette = 'violet',
   theme: legacyTheme,
   defaultTheme = 'light',
+  scoped,
   children,
 }: ThemeProviderProps) {
+  const hasParentProvider = useContext(ThemeScopeContext);
+  const isScoped = scoped ?? hasParentProvider;
+
   // mode / theme 是同一轴：mode 优先，theme 为兼容别名
   const [internalMode, setInternalMode] = useState<ThemeMode>(defaultTheme);
   const [internalPalette, setInternalPalette] =
@@ -73,12 +84,13 @@ export function ThemeProvider({
   const palette = controlledPalette ?? internalPalette;
 
   useEffect(() => {
+    if (isScoped || typeof document === 'undefined') return;
     const root = document.documentElement;
     root.setAttribute('data-mode', mode);
     // data-theme 保留：兼容尚未迁移到 [data-mode] 选择器的自定义样式
     root.setAttribute('data-theme', mode);
     root.setAttribute('data-palette', palette);
-  }, [mode, palette]);
+  }, [isScoped, mode, palette]);
 
   const toggleMode = useCallback(() => {
     setInternalMode((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -98,8 +110,25 @@ export function ThemeProvider({
     [mode, palette, toggleMode],
   );
 
+  const renderedChildren = isScoped ? (
+    <div
+      className="aura-theme-scope"
+      data-mode={mode}
+      data-theme={mode}
+      data-palette={palette}
+    >
+      {children}
+    </div>
+  ) : (
+    children
+  );
+
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeScopeContext.Provider value={true}>
+      <ThemeContext.Provider value={value}>
+        {renderedChildren}
+      </ThemeContext.Provider>
+    </ThemeScopeContext.Provider>
   );
 }
 

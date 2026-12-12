@@ -25,7 +25,7 @@ import { Pagination } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 
 <code src="./demo/controlled.tsx" description="受控模式。">受控模式</code>
 

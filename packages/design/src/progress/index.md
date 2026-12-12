@@ -28,6 +28,7 @@ import { Progress } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="线形进度条的常规、动态流光、成功、异常及尺寸用法。">线形进度条</code>
 <code src="./demo/circle.tsx" description="环形与仪表盘形态，支持动态调整进度与自定义 format。">环形与仪表盘</code>
+<code src="./demo/segments.tsx" description="展示渐变色 strokeColor、分段步骤 steps、双段 success 进度与仪表盘形态。">渐变、分段与仪表盘</code>
 
 ## API
 

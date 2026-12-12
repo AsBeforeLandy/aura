@@ -69,6 +69,11 @@ export interface ConfigProviderProps {
   direction?: ConfigDirection;
   /** 全局弹层挂载容器解析函数（供 Select / DatePicker / Dropdown / Popover / Tooltip 等浮层复用） */
   getPopupContainer?: PopupContainerGetter;
+  /**
+   * 是否将主题属性限制在局部子树容器中，不改写 document.documentElement。
+   * 嵌套在父级 ConfigProvider / ThemeProvider 内时默认自动隔离。
+   */
+  scoped?: boolean;
   /** 子节点 */
   children: React.ReactNode;
 }
@@ -104,6 +109,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
   componentDisabled,
   direction,
   getPopupContainer,
+  scoped,
   children,
 }) => {
   const parent = useContext(ConfigSizeContext);
@@ -160,7 +166,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
   content = <LocaleProvider locale={locale}>{content}</LocaleProvider>;
 
   // 顶层或显式指定主题属性时才挂载 ThemeProvider，避免嵌套局部配置重置外层主题
-  if (!parent.hasProvider || hasThemeProps) {
+  if (!parent.hasProvider || hasThemeProps || scoped) {
     content = (
       <ThemeProvider
         theme={theme}
@@ -172,6 +178,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
           defaultPalette ??
           (parent.hasProvider ? parentTheme.palette : 'violet')
         }
+        scoped={scoped ?? (parent.hasProvider ? true : undefined)}
       >
         {content}
       </ThemeProvider>

@@ -1,0 +1,230 @@
+/* ===== Image 图片与预览样式 ===== */
+
+.aura-image {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: middle;
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-secondary);
+  line-height: 0;
+
+  &-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--aura-bg-secondary);
+    color: var(--aura-text-tertiary);
+    z-index: 1;
+  }
+
+  &-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 80px;
+    min-height: 80px;
+    background: var(--aura-bg-tertiary);
+    color: var(--aura-text-tertiary);
+  }
+
+  &-mask {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--aura-mask-bg);
+    color: var(--aura-text-inverse);
+    font-size: var(--aura-font-size-sm);
+    cursor: pointer;
+    opacity: 0;
+    z-index: 2;
+    transition: opacity var(--aura-duration-normal) var(--aura-easing);
+
+    &:focus-visible {
+      opacity: 1;
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: -2px;
+    }
+  }
+
+  &-previewable:hover > &-mask {
+    opacity: 1;
+  }
+
+  &-mask-info {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    line-height: 1;
+  }
+}
+
+/* ===== 预览浮层 ===== */
+.aura-image-preview {
+  &-root {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+    user-select: none;
+  }
+
+  &-mask {
+    position: fixed;
+    inset: 0;
+    background: var(--aura-mask-bg);
+  }
+
+  &-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: var(--aura-spacing-12);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  &-img {
+    max-width: 85vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: var(--aura-radius-sm);
+    box-shadow: var(--aura-shadow-lg);
+    transition: transform var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-switch {
+    position: fixed;
+    top: 50%;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg);
+    color: var(--aura-text);
+    box-shadow: var(--aura-shadow-md);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      opacity var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      background: var(--aura-bg-tertiary);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 2px;
+    }
+
+    &-left {
+      left: var(--aura-spacing-6);
+    }
+
+    &-right {
+      right: var(--aura-spacing-6);
+    }
+  }
+
+  &-footer {
+    position: fixed;
+    bottom: var(--aura-spacing-6);
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+    transform: translateX(-50%);
+  }
+
+  &-counter {
+    padding: var(--aura-spacing-1) var(--aura-spacing-3);
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg-secondary);
+    border: 1px solid var(--aura-border);
+    color: var(--aura-text);
+    font-size: var(--aura-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--aura-shadow-sm);
+  }
+
+  &-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-1);
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg);
+    box-shadow: var(--aura-shadow-lg);
+  }
+
+  &-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--aura-radius-full);
+    background: transparent;
+    color: var(--aura-text);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-primary-600);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 2px;
+    }
+  }
+}

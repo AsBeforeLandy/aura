@@ -104,6 +104,39 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.getAttribute('data-palette')).toBe('ocean');
     resetRootAttrs();
   });
+
+  it('scoped mode isolates theme attributes on a wrapper element without mutating documentElement', () => {
+    resetRootAttrs();
+    const { container } = render(
+      <ThemeProvider scoped mode="dark" palette="ocean">
+        <div>Scoped</div>
+      </ThemeProvider>,
+    );
+    expect(document.documentElement.getAttribute('data-mode')).toBeNull();
+    const scopeEl = container.querySelector('.aura-theme-scope');
+    expect(scopeEl).not.toBeNull();
+    expect(scopeEl?.getAttribute('data-mode')).toBe('dark');
+    expect(scopeEl?.getAttribute('data-palette')).toBe('ocean');
+  });
+
+  it('nested ThemeProvider auto-scopes and preserves outer documentElement theme', () => {
+    resetRootAttrs();
+    const { container } = render(
+      <ThemeProvider mode="light" palette="violet">
+        <ThemeProvider mode="dark" palette="sunset">
+          <div>Inner Dark</div>
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+    expect(document.documentElement.getAttribute('data-mode')).toBe('light');
+    expect(document.documentElement.getAttribute('data-palette')).toBe(
+      'violet',
+    );
+    const scopeEl = container.querySelector('.aura-theme-scope');
+    expect(scopeEl?.getAttribute('data-mode')).toBe('dark');
+    expect(scopeEl?.getAttribute('data-palette')).toBe('sunset');
+    resetRootAttrs();
+  });
 });
 
 describe('useTheme', () => {

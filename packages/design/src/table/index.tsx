@@ -558,7 +558,7 @@ function TableInner<
     paginationConfig?.defaultCurrent ?? 1,
   );
   const [internalPageSize, setInternalPageSize] = useState(
-    paginationConfig?.pageSize ?? 10,
+    paginationConfig?.pageSize ?? paginationConfig?.defaultPageSize ?? 10,
   );
 
   const isPageControlled = paginationConfig?.current !== undefined;
@@ -1114,18 +1114,48 @@ function TableInner<
       : { spinning: Boolean(loading) };
 
   // 渲染总结栏（兼容直接传入 <Table.Summary> 或直接传入 <Table.Summary.Row>）
-  const summaryNode = useMemo(() => {
-    if (!summary) return null;
+  const { topSummaryNode, bottomSummaryNode } = useMemo(() => {
+    if (!summary) return { topSummaryNode: null, bottomSummaryNode: null };
     const raw = summary(pageData);
-    if (!raw) return null;
-    if (
-      React.isValidElement(raw) &&
-      (raw.type === TableSummary || raw.type === 'tfoot')
-    ) {
-      return raw;
+    if (!raw) return { topSummaryNode: null, bottomSummaryNode: null };
+    if (React.isValidElement(raw) && raw.type === TableSummary) {
+      const fixedProp = (raw.props as { fixed?: boolean | 'top' | 'bottom' })
+        .fixed;
+      if (fixedProp === 'top') {
+        return { topSummaryNode: raw, bottomSummaryNode: null };
+      }
+      return { topSummaryNode: null, bottomSummaryNode: raw };
     }
-    return <TableSummary>{raw}</TableSummary>;
+    if (React.isValidElement(raw) && raw.type === 'tfoot') {
+      return { topSummaryNode: null, bottomSummaryNode: raw };
+    }
+    return {
+      topSummaryNode: null,
+      bottomSummaryNode: <TableSummary>{raw}</TableSummary>,
+    };
   }, [summary, pageData]);
+
+  // 顶部总结栏存在且表头吸顶时测量 thead 高度，确保 top 总结栏吸顶在表头正下方不发生遮挡
+  const theadRef = useRef<HTMLTableSectionElement | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useEffect(() => {
+    if (!topSummaryNode || !showHeader || !isHeaderSticky) {
+      setHeaderHeight(0);
+      return;
+    }
+    const el = theadRef.current;
+    if (!el) return;
+    const measure = () => {
+      setHeaderHeight(
+        el.getBoundingClientRect().height || el.offsetHeight || 0,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [topSummaryNode, showHeader, isHeaderSticky]);
 
   // 渲染单个数据表头单元格（供第 0 行与分组子行复用）
   const renderDataHeaderCell = (cell: HeaderCellMeta<T>): React.ReactNode => {
@@ -1336,9 +1366,14 @@ function TableInner<
           >
             <table
               className={prefixCls('table-element')}
-              style={
-                Object.keys(tableStyle).length > 0 ? tableStyle : undefined
-              }
+              style={{
+                ...(Object.keys(tableStyle).length > 0 ? tableStyle : {}),
+                ...(headerHeight > 0
+                  ? ({
+                      '--aura-table-header-height': `${headerHeight}px`,
+                    } as React.CSSProperties)
+                  : {}),
+              }}
             >
               {caption !== undefined && caption !== null && (
                 <caption className={prefixCls('table-caption')}>
@@ -1348,6 +1383,7 @@ function TableInner<
 
               {showHeader && (
                 <thead
+                  ref={theadRef}
                   className={classNames(
                     prefixCls('table-thead'),
                     isHeaderSticky && prefixCls('table-thead-sticky'),
@@ -1515,6 +1551,8 @@ function TableInner<
                   })}
                 </thead>
               )}
+
+              {topSummaryNode}
 
               <tbody className={prefixCls('table-tbody')}>
                 {renderRows.length === 0 ? (
@@ -1900,7 +1938,7 @@ function TableInner<
                 )}
               </tbody>
 
-              {summaryNode}
+              {bottomSummaryNode}
             </table>
           </div>
 

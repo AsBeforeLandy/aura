@@ -1,0 +1,205 @@
+/* ===== Timeline 时间轴样式 ===== */
+
+.aura-timeline {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-md);
+  line-height: 1.5;
+
+  &-item {
+    position: relative;
+    margin: 0;
+    padding-bottom: var(--aura-spacing-5);
+    list-style: none;
+
+    &-tail {
+      position: absolute;
+      top: 10px;
+      left: 5px;
+      height: calc(100% - 10px);
+      border-left: 2px solid var(--aura-border);
+    }
+
+    &-head {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      box-sizing: border-box;
+      border-radius: var(--aura-radius-full);
+      border: 2px solid var(--aura-primary-600);
+      background: var(--aura-bg);
+      color: var(--aura-primary-600);
+
+      &-primary {
+        border-color: var(--aura-primary-600);
+        color: var(--aura-primary-600);
+      }
+
+      &-success {
+        border-color: var(--aura-success);
+        color: var(--aura-success);
+      }
+
+      &-warning {
+        border-color: var(--aura-warning);
+        color: var(--aura-warning);
+      }
+
+      &-error {
+        border-color: var(--aura-error);
+        color: var(--aura-error);
+      }
+
+      &-gray {
+        border-color: var(--aura-gray-400);
+        color: var(--aura-gray-400);
+      }
+
+      &-custom {
+        top: 10px;
+        left: 6px;
+        width: auto;
+        height: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 0;
+        padding: var(--aura-spacing-1) 0;
+        background: var(--aura-bg);
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    &-content {
+      position: relative;
+      margin-left: var(--aura-spacing-6);
+      word-break: break-word;
+      color: var(--aura-text);
+    }
+
+    &-label {
+      color: var(--aura-text-secondary);
+      font-size: var(--aura-font-size-sm);
+    }
+
+    &-pending-prev > .aura-timeline-item-tail {
+      border-left-style: dotted;
+    }
+
+    &-pending > .aura-timeline-item-content {
+      min-height: 24px;
+      color: var(--aura-text-secondary);
+    }
+
+    &-pending-icon {
+      display: inline-block;
+      animation: aura-timeline-spin 1s linear infinite;
+    }
+
+    &-last {
+      padding-bottom: 0;
+
+      > .aura-timeline-item-tail {
+        display: none;
+      }
+    }
+  }
+
+  /* ===== 右侧模式（无 label） ===== */
+  &-right:not(&-label) {
+    .aura-timeline-item {
+      &-tail {
+        left: auto;
+        right: 5px;
+      }
+
+      &-head {
+        left: auto;
+        right: 0;
+
+        &-custom {
+          left: auto;
+          right: 6px;
+          transform: translate(50%, -50%);
+        }
+      }
+
+      &-content {
+        margin-left: 0;
+        margin-right: var(--aura-spacing-6);
+        text-align: right;
+      }
+    }
+  }
+
+  /* ===== 交替布局 / 带 label 双侧布局 ===== */
+  &-alternate,
+  &-label {
+    .aura-timeline-item {
+      &-tail {
+        left: 50%;
+        margin-left: -1px;
+      }
+
+      &-head {
+        left: 50%;
+        margin-left: -6px;
+
+        &-custom {
+          left: 50%;
+          margin-left: 0;
+          transform: translate(-50%, -50%);
+        }
+      }
+
+      &-left {
+        .aura-timeline-item-label {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: calc(50% - var(--aura-spacing-5));
+          text-align: right;
+        }
+
+        .aura-timeline-item-content {
+          left: calc(50% + var(--aura-spacing-5));
+          width: calc(50% - var(--aura-spacing-5));
+          margin-left: 0;
+          text-align: left;
+        }
+      }
+
+      &-right {
+        .aura-timeline-item-label {
+          position: absolute;
+          top: 0;
+          left: calc(50% + var(--aura-spacing-5));
+          width: calc(50% - var(--aura-spacing-5));
+          text-align: left;
+        }
+
+        .aura-timeline-item-content {
+          left: 0;
+          width: calc(50% - var(--aura-spacing-5));
+          margin-left: 0;
+          text-align: right;
+        }
+      }
+    }
+  }
+}
+
+@keyframes aura-timeline-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

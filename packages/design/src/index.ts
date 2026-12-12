@@ -338,4 +338,58 @@ export type {
   CascaderFieldNames,
   CascaderSearchConfig,
 } from './cascader';
+export { Statistic, Countdown } from './statistic';
+export type {
+  StatisticProps,
+  CountdownProps,
+  StatisticValue,
+} from './statistic';
+export { Timeline, TimelineItem } from './timeline';
+export type {
+  TimelineProps,
+  TimelineItemProps,
+  TimelineMode,
+  TimelineItemColor,
+} from './timeline';
+export { Image, ImagePreviewGroup } from './image';
+export type {
+  ImageProps,
+  ImagePreviewConfig,
+  ImagePreviewGroupProps,
+} from './image';
+export { List, ListItem, ListItemMeta } from './list';
+export type {
+  ListProps,
+  ListItemProps,
+  ListItemMetaProps,
+  ListGridType,
+  ListSize,
+  ListItemLayout,
+  ListPaginationConfig,
+  ListVirtualConfig,
+} from './list';
+export { AutoComplete } from './auto-complete';
+export type {
+  AutoCompleteProps,
+  AutoCompleteOption,
+  AutoCompleteOptionGroup,
+  AutoCompleteOptionItem,
+} from './auto-complete';
+export { Transfer } from './transfer';
+export type {
+  TransferProps,
+  TransferItem,
+  TransferDirection,
+  TransferPaginationConfig,
+  TransferRenderResult,
+  TransferLocale,
+} from './transfer';
+export { Anchor } from './anchor';
+export type {
+  AnchorProps,
+  AnchorLinkItemProps,
+  AnchorDirection,
+} from './anchor';
+export { Affix } from './affix';
+export type { AffixProps } from './affix';
 export type { AnchoredPlacement, OverlayContainer } from './_utils/overlay';

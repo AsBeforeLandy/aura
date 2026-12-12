@@ -25,7 +25,7 @@ import { message } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="Message 消息提示。">Message 消息提示</code>
+<code src="./demo/basic.tsx" description="Message 消息提示。">Message 消息提示</code>
 <code src="./demo/custom-duration.tsx" description="自定义持续时间（10秒）。">自定义持续时间（10秒）</code>
 <code src="./demo/update.tsx" description="用 `key` 原位更新：loading 结束后换成 success，内容支持 ReactNode。">同位更新</code>
 

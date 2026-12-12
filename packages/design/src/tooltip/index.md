@@ -25,9 +25,7 @@ import { Tooltip } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
-<code src="./demo/placement-2.tsx" description="弹出方位。">弹出方位</code>
-<code src="./demo/section-3.tsx" description="触发方式。">触发方式</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/delay.tsx" description="延迟显示。">延迟显示</code>
 <code src="./demo/disabled.tsx" description="禁用。">禁用</code>
 <code src="./demo/corner.tsx" description="角落方位。">角落方位</code>

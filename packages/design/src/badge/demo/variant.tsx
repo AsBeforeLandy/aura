@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Text, Space } from '@aura-react-comp/design';
 
 const Demo: React.FC = () => (
-  <Space align="center" size="lg">
+  <Space align="center" size="lg" wrap>
     <Badge count={5} variant="default">
       <Text>默认</Text>
     </Badge>

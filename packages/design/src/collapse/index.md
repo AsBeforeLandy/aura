@@ -25,8 +25,7 @@ import { Collapse } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
-<code src="./demo/accordion-2.tsx" description="手风琴模式。">手风琴模式</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/default-expand.tsx" description="默认展开。">默认展开</code>
 <code src="./demo/disabled-panel.tsx" description="禁用面板。">禁用面板</code>
 <code src="./demo/controlled.tsx" description="受控模式。">受控模式</code>

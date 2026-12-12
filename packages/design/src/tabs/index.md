@@ -29,7 +29,6 @@ import { Tabs } from '@aura-react-comp/design';
 <code src="./demo/card.tsx" description="Card 变体。">Card 变体</code>
 <code src="./demo/pill.tsx" description="Pill 变体。">Pill 变体</code>
 <code src="./demo/controlled.tsx" description="受控模式。">受控模式</code>
-<code src="./demo/size-2.tsx" description="不同尺寸。">不同尺寸</code>
 <code src="./demo/variant.tsx" description="标签页提供 `default`（带指示器）、`card`、`pill` 三种变体。">变体样式</code>
 <code src="./demo/size.tsx" description="标签页提供 `sm`、`md`、`lg` 三种尺寸。">尺寸</code>
 <code src="./demo/keep-state.tsx" description="默认保留已访问面板的挂载状态：切走再切回，表单输入不丢失。">面板状态保留</code>

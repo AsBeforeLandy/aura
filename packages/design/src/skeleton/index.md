@@ -28,6 +28,7 @@ import { Skeleton } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="组合骨架屏，支持头像、圆角与加载态切换。">基础用法</code>
 <code src="./demo/elements.tsx" description="使用 Skeleton.Button / Avatar / Input / Image 自由拼装占位布局。">独立占位子组件</code>
+<code src="./demo/active-node.tsx" description="通过 active 开关控制波浪流光动效，并结合 Skeleton.Node 自由组合自定义卡片骨架布局。">动效开关与自定义节点</code>
 
 ## API
 

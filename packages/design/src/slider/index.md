@@ -25,7 +25,7 @@ import { Slider } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/marks.tsx" description="带标记。">带标记</code>
 <code src="./demo/range.tsx" description="范围选择。">范围选择</code>
 <code src="./demo/disabled.tsx" description="禁用状态。">禁用状态</code>

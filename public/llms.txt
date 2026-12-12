@@ -54,9 +54,17 @@ npm install @aura-react-comp/design
 - Tree: 树形控件 (checkable 父子级联与半选, checkStrictly, showLine/showIcon, filterTreeNode, fieldNames, 键盘方向键导航)
 - TreeSelect: 树选择器 (Portal 防裁切, 单选/多选/treeCheckable, showSearch 保留祖先路径, maxTagCount, status)
 - Cascader: 级联选择器 (Portal 防裁切, 多级联展 click/hover, 单选/多选, changeOnSelect, showSearch 路径搜索, displayRender, status)
-- ConfigProvider / useConfig: 统一全局配置容器（ThemeProvider + LocaleProvider + size + componentDisabled + direction + getPopupContainer）
-- ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，兼容 data-theme="dark"）
-- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量 52 组件已接入)
+- Statistic / Statistic.Countdown: 统计数值与倒计时 (千分位/精度/前缀后缀/自定义 formatter/loading 骨架, Countdown 实时倒计时/format/onFinish)
+- Timeline / Timeline.Item: 时间轴 (items/children 双模式, left/alternate/right 排布, 语义色与自定义 dot, label 时间戳, pending, reverse)
+- Image / Image.PreviewGroup: 图片与预览器 (placeholder/fallback 容错, Portal 预览弹层支持缩放/滚轮/左右旋 90°/水平垂直翻转/ESC/Focus Trap, PreviewGroup 多图键盘切换与计数)
+- List / List.Item / List.Item.Meta: 通用列表 (horizontal/vertical 排布, actions/extra, bordered/split/size, Spin loading, grid 栅格, Pagination 分页, rAF 虚拟滚动)
+- AutoComplete: 自动完成 (Portal 防裁切, 平铺/分组建议, filterOption 筛选, backfill 键盘回填, allowClear, 自定义 children 输入控件, combobox/listbox ARIA)
+- Transfer: 穿梭框 (双栏受控/非受控, showSearch/filterOption, 全选含 indeterminate 半选, oneWay 单向模式, pagination 分页, 自定义 render/footer)
+- Anchor: 锚点导航 (多级嵌套目录, vertical/horizontal 方向与指示条, rAF 滚动监听高亮, affix 吸顶, getContainer/targetOffset/bounds)
+- Affix: 固钉 (offsetTop/offsetBottom, 自定义滚动 target, rAF + ResizeObserver 防抖动占位, onChange 状态回调)
+- ConfigProvider / useConfig: 统一全局配置容器（ThemeProvider + LocaleProvider + size + componentDisabled + direction + getPopupContainer + scoped 局部主题隔离）
+- ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，支持 scoped 局部隔离且嵌套自动不污染 documentElement）
+- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量 60 组件已接入)
 - Layout: 布局 (Header/Body/Content/Sider/Footer, Sider 受控折叠/breakpoint/collapsedWidth/trigger)
 - Flex: 弹性布局 (vertical, gap, wrap, HTMLAttributes)
 - Scrollbar: 滚动条 (onScroll, ref 滚动控制, Firefox 样式兼容)

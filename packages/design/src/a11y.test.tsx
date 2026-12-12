@@ -3,7 +3,10 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { axe } from 'jest-axe';
 import {
+  Affix,
   Alert,
+  Anchor,
+  AutoComplete,
   Avatar,
   Badge,
   Breadcrumb,
@@ -22,9 +25,11 @@ import {
   Empty,
   Flex,
   Form,
+  Image,
   Input,
   InputNumber,
   Layout,
+  List,
   Menu,
   Modal,
   Pagination,
@@ -43,6 +48,7 @@ import {
   Slider,
   Space,
   Spin,
+  Statistic,
   Steps,
   Switch,
   Table,
@@ -50,7 +56,9 @@ import {
   Tag,
   Textarea,
   TimePicker,
+  Timeline,
   Tooltip,
+  Transfer,
   Tree,
   TreeSelect,
   Typography,
@@ -501,6 +509,73 @@ describe('a11y — 导航与反馈', () => {
           },
         ]}
       />,
+    );
+  });
+
+  it('新增 P1 组件：Statistic / Timeline / Image / List / AutoComplete / Transfer / Anchor / Affix', async () => {
+    await expectNoViolations(
+      <Statistic title="活跃用户" value={112893} precision={2} />,
+    );
+    await expectNoViolations(
+      <Timeline
+        items={[
+          { key: '1', children: '创建服务现场 2026-09-01' },
+          { key: '2', color: 'success', children: '初步排查完成 2026-09-02' },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Image
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3C/svg%3E"
+        alt="示例图片"
+        width={100}
+        height={100}
+      />,
+    );
+    await expectNoViolations(
+      <List
+        header="任务列表"
+        dataSource={[
+          { id: '1', title: '架构评审', desc: '完成核心模块方案确认' },
+        ]}
+        renderItem={(item) => (
+          <List.Item key={item.id}>
+            <List.Item.Meta title={item.title} description={item.desc} />
+          </List.Item>
+        )}
+      />,
+    );
+    await expectNoViolations(
+      <AutoComplete
+        aria-label="邮箱自动补全"
+        options={[
+          { value: 'aura@example.com' },
+          { value: 'design@example.com' },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Transfer
+        dataSource={[
+          { key: '1', title: '研发部' },
+          { key: '2', title: '产品部' },
+        ]}
+        defaultTargetKeys={['2']}
+      />,
+    );
+    await expectNoViolations(
+      <Anchor
+        affix={false}
+        items={[
+          { key: 'sec-1', href: '#sec-1', title: '概览' },
+          { key: 'sec-2', href: '#sec-2', title: '细节' },
+        ]}
+      />,
+    );
+    await expectNoViolations(
+      <Affix offsetTop={12}>
+        <Button>固定按钮</Button>
+      </Affix>,
     );
   });
 });

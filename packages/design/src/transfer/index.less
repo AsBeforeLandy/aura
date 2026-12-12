@@ -1,0 +1,215 @@
+.aura-transfer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-3);
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-md);
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    height: 300px;
+    box-sizing: border-box;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    overflow: hidden;
+    transition: border-color var(--aura-duration-normal) var(--aura-easing);
+  }
+
+  &-list-header {
+    display: flex;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+    flex-shrink: 0;
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    min-height: 40px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--aura-border);
+    background: var(--aura-bg-secondary);
+    font-size: var(--aura-font-size-sm);
+  }
+
+  &-list-header-selected {
+    color: var(--aura-text-secondary);
+    white-space: nowrap;
+  }
+
+  &-list-header-title {
+    margin-left: auto;
+    font-weight: 500;
+    color: var(--aura-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-list-search {
+    flex-shrink: 0;
+    padding: var(--aura-spacing-2);
+    border-bottom: 1px solid var(--aura-border);
+  }
+
+  &-list-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  &-list-content {
+    margin: 0;
+    padding: var(--aura-spacing-1) 0;
+    list-style: none;
+  }
+
+  &-list-content-item {
+    display: flex;
+    align-items: center;
+    padding: var(--aura-spacing-1) var(--aura-spacing-3);
+    min-height: 32px;
+    box-sizing: border-box;
+    transition: background var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-secondary);
+    }
+
+    &-checked {
+      background: var(--aura-primary-50);
+
+      &:hover {
+        background: var(--aura-primary-100);
+      }
+    }
+
+    &-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  &-list-item-checkbox {
+    width: 100%;
+    min-width: 0;
+  }
+
+  &-list-item-oneway {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--aura-spacing-2);
+    width: 100%;
+    min-width: 0;
+  }
+
+  &-list-item-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--aura-font-size-sm);
+  }
+
+  &-list-item-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-sm);
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--aura-duration-fast) var(--aura-easing),
+      background var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      color: var(--aura-error);
+      background: var(--aura-error-light);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+  }
+
+  &-list-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: var(--aura-spacing-4);
+    box-sizing: border-box;
+  }
+
+  &-list-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--aura-spacing-2);
+    flex-shrink: 0;
+    padding: var(--aura-spacing-1) var(--aura-spacing-2);
+    border-top: 1px solid var(--aura-border);
+    background: var(--aura-bg-secondary);
+    font-size: var(--aura-font-size-xs);
+    color: var(--aura-text-secondary);
+  }
+
+  &-list-pagination-info {
+    min-width: 44px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &-list-footer {
+    flex-shrink: 0;
+    padding: var(--aura-spacing-2) var(--aura-spacing-3);
+    border-top: 1px solid var(--aura-border);
+    background: var(--aura-bg-secondary);
+  }
+
+  &-operation {
+    display: flex;
+    flex-direction: column;
+    gap: var(--aura-spacing-2);
+    flex-shrink: 0;
+  }
+
+  // 校验状态
+  &&-error {
+    .aura-transfer-list {
+      border-color: var(--aura-error);
+    }
+  }
+
+  &&-warning {
+    .aura-transfer-list {
+      border-color: var(--aura-warning);
+    }
+  }
+
+  // 整体禁用
+  &&-disabled {
+    .aura-transfer-list {
+      background: var(--aura-bg-secondary);
+      opacity: 0.7;
+    }
+  }
+}

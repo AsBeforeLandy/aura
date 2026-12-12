@@ -109,8 +109,8 @@ describe('ConfigProvider', () => {
     expect(getByTestId('empty-desc').textContent).toBe('Nothing here');
   });
 
-  it('should allow nested ConfigProvider to override palette while preserving parent mode', () => {
-    const { getByTestId } = render(
+  it('should allow nested ConfigProvider to override palette while preserving parent mode and documentElement', () => {
+    const { getByTestId, container } = render(
       <ConfigProvider theme="dark" palette="violet">
         <ConfigProvider palette="sunset" size="lg">
           <ConfigProbe />
@@ -121,6 +121,11 @@ describe('ConfigProvider', () => {
     expect(getByTestId('theme').textContent).toBe('dark');
     expect(getByTestId('palette').textContent).toBe('sunset');
     expect(getByTestId('size').textContent).toBe('lg');
+    expect(document.documentElement.getAttribute('data-palette')).toBe(
+      'violet',
+    );
+    const scopeEl = container.querySelector('.aura-theme-scope');
+    expect(scopeEl?.getAttribute('data-palette')).toBe('sunset');
   });
 
   // ── 异常 ──────────────────────────────────────────

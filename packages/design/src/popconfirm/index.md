@@ -25,10 +25,9 @@ import { Popconfirm } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/with-desc.tsx" description="带描述。">带描述</code>
 <code src="./demo/variant.tsx" description="变体样式。">变体样式</code>
-<code src="./demo/placement-2.tsx" description="弹出方位。">弹出方位</code>
 <code src="./demo/custom-btn.tsx" description="自定义按钮文字。">自定义按钮文字</code>
 <code src="./demo/disabled.tsx" description="禁用。">禁用</code>
 <code src="./demo/placement.tsx" description="支持 `top`、`bottom`、`left`、`right` 四个方向。">弹出方向</code>

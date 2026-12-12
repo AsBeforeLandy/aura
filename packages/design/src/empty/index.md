@@ -25,7 +25,7 @@ import { Empty } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/custom-desc.tsx" description="自定义描述文字。">自定义描述文字</code>
 <code src="./demo/custom-image.tsx" description="自定义图片。">自定义图片</code>
 <code src="./demo/extra-actions.tsx" description="附加操作按钮。">附加操作按钮</code>

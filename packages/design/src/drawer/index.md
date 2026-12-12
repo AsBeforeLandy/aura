@@ -28,6 +28,7 @@ import { Drawer } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="默认从右侧滑出的基础抽屉。">基础用法</code>
 <code src="./demo/placement.tsx" description="自定义四个弹出方向，搭配 extra 与 footer 操作区。">多方向与操作区</code>
+<code src="./demo/nested.tsx" description="多层抽屉嵌套时通过 push 自动推开父级抽屉，支持自定义尺寸与底部操作栏。">多层嵌套与推开联动</code>
 
 ## API
 

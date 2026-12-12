@@ -25,7 +25,7 @@ import { Flex } from '@aura-react-comp/design';
 
 ## 代码演示
 
-<code src="./demo/basic-2.tsx" description="基础用法。">基础用法</code>
+<code src="./demo/basic.tsx" description="基础用法。">基础用法</code>
 <code src="./demo/direction.tsx" description="方向。">方向</code>
 <code src="./demo/align.tsx" description="对齐方式。">对齐方式</code>
 <code src="./demo/gap.tsx" description="间距。">间距</code>

@@ -28,6 +28,7 @@ import { Popover } from '@aura-react-comp/design';
 
 <code src="./demo/basic.tsx" description="支持 click、hover、focus 三种触发方式。">触发方式</code>
 <code src="./demo/placement.tsx" description="支持上下左右四个弹出方向以及受控关闭。">方位与受控模式</code>
+<code src="./demo/trigger.tsx" description="演示 hover、click、focus 三种触发方式（含移入延迟与输入框聚焦），以及受控 open 状态管理。">触发方式与受控展开</code>
 
 ## API
 

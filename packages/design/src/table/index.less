@@ -57,7 +57,7 @@
     &-sticky {
       position: sticky;
       top: 0;
-      z-index: 3;
+      z-index: 4;
     }
   }
 
@@ -198,7 +198,7 @@
   }
 
   &-thead &-cell-fix {
-    z-index: 4;
+    z-index: 5;
     background: var(--aura-bg-secondary);
   }
 
@@ -468,8 +468,13 @@
 
     &-fixed-top {
       position: sticky;
-      top: 0;
+      top: var(--aura-table-header-height, 0px);
       z-index: 3;
+
+      .aura-table-summary-cell {
+        border-top: none;
+        border-bottom: 1px solid var(--aura-border);
+      }
     }
   }
 
