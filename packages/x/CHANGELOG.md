@@ -1,5 +1,12 @@
 # @aura-react-comp/x
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [67189bb]
+  - @aura-react-comp/design@0.7.0
+
 ## 0.6.2
 
 ### Patch Changes
