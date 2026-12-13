@@ -155,7 +155,7 @@ interface ToolButtonProps {
   disabled?: boolean;
   expanded?: boolean;
   hasPopup?: 'dialog';
-  buttonRef?: React.RefObject<HTMLButtonElement>;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   onClick: () => void;
   children: React.ReactNode;
 }
@@ -204,7 +204,7 @@ function Popover({
   trigger: (props: {
     open: boolean;
     toggle: () => void;
-    triggerRef: React.RefObject<HTMLButtonElement>;
+    triggerRef: React.Ref<HTMLButtonElement>;
   }) => React.ReactNode;
   children: (props: { close: () => void }) => React.ReactNode;
   align?: 'left' | 'right';
