@@ -30,11 +30,13 @@ const lowlight = createLowlight(common);
 export interface BuildExtensionsOptions {
   features: ResolvedFeatures;
   placeholder?: string;
+  locale?: 'zh-CN' | 'en-US';
 }
 
 export function buildExtensions({
   features,
   placeholder,
+  locale = 'zh-CN',
 }: BuildExtensionsOptions): Extensions {
   const extensions: Extensions = [
     StarterKit.configure({
@@ -126,7 +128,9 @@ export function buildExtensions({
 
   extensions.push(
     Placeholder.configure({
-      placeholder: placeholder ?? '请输入内容…',
+      placeholder:
+        placeholder ??
+        (locale === 'en-US' ? 'Start writing...' : '请输入内容…'),
       showOnlyWhenEditable: true,
     }),
   );

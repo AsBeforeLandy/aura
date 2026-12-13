@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { readAssetFile } from '../../utils/assets.js';
+import { MISSING_ASSETS_HINT, readAssetFile } from '../../utils/assets.js';
 
 export type TokenScope = 'all' | 'design' | 'x' | 'motion';
 
@@ -140,7 +140,7 @@ export function getDesignTokens(
 
   const tokens = parseDesignTokens(options);
   if (tokens === null) {
-    return '错误：未找到 tokens.css 文件，请先运行 `pnpm -C packages/cli build`。';
+    return `错误：未找到 tokens.css 文件，${MISSING_ASSETS_HINT}`;
   }
 
   const { scope = 'all', filter } = options;

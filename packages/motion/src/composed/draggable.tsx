@@ -43,6 +43,18 @@ export function Draggable({
     );
   }
 
+  const validGrid = grid && grid[0] > 0 && grid[1] > 0 ? grid : undefined;
+  const snapStep = validGrid ? (axis === 'y' ? validGrid[1] : validGrid[0]) : 0;
+  const dragTransition =
+    inertia && snapStep > 0
+      ? {
+          power: 0.3,
+          timeConstant: 700,
+          modifyTarget: (target: number) =>
+            Math.round(target / snapStep) * snapStep,
+        }
+      : { power: 0.3, timeConstant: 700 };
+
   return (
     <div
       ref={wrapRef}
@@ -55,8 +67,8 @@ export function Draggable({
         dragMomentum={inertia}
         /* 拖出边界时的橡皮筋系数；0.5 是 Motion 的默认值，手感最接近原生 */
         dragElastic={0.5}
-        /* 松手惯性：power 控制甩出的力度，timeConstant 控制滑行时长 */
-        dragTransition={{ power: 0.3, timeConstant: 700 }}
+        /* 松手惯性：inertia=true 且启用网格时交由 modifyTarget 丝滑吸附 */
+        dragTransition={dragTransition}
         style={{
           x,
           y,
@@ -66,9 +78,9 @@ export function Draggable({
         }}
         whileDrag={{ cursor: 'grabbing' }}
         onDragEnd={() => {
-          if (grid) {
-            x.set(Math.round(x.get() / grid[0]) * grid[0]);
-            y.set(Math.round(y.get() / grid[1]) * grid[1]);
+          if (!inertia && validGrid) {
+            x.set(Math.round(x.get() / validGrid[0]) * validGrid[0]);
+            y.set(Math.round(y.get() / validGrid[1]) * validGrid[1]);
           }
         }}
       >

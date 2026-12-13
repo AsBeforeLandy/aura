@@ -23,7 +23,7 @@ export interface DownloadChartOptions extends ExportChartOptions {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
-const VAR_RE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)/g;
+const VAR_NAME_RE = /^--[\w-]+$/;
 const INLINE_ATTRS = [
   'fill',
   'stroke',
@@ -45,6 +45,58 @@ function isTransparent(value: string | null | undefined): boolean {
   );
 }
 
+/** 括号平衡扫描替换 var(--name, fallback)，兼容嵌套括号如 var(--x, rgba(0, 0, 0, 0.5)) */
+function replaceVarExpressions(
+  input: string,
+  resolver: (name: string, fallback: string | undefined, raw: string) => string,
+): string {
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    const idx = input.indexOf('var(', i);
+    if (idx === -1) {
+      out += input.slice(i);
+      break;
+    }
+    out += input.slice(i, idx);
+    let depth = 0;
+    let end = -1;
+    for (let j = idx + 3; j < input.length; j += 1) {
+      const ch = input[j];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') {
+        depth -= 1;
+        if (depth === 0) {
+          end = j;
+          break;
+        }
+      }
+    }
+    if (end === -1) {
+      out += input.slice(idx);
+      break;
+    }
+    const raw = input.slice(idx, end + 1);
+    const inner = input.slice(idx + 4, end);
+    let comma = -1;
+    let innerDepth = 0;
+    for (let j = 0; j < inner.length; j += 1) {
+      const ch = inner[j];
+      if (ch === '(') innerDepth += 1;
+      else if (ch === ')') innerDepth -= 1;
+      else if (ch === ',' && innerDepth === 0) {
+        comma = j;
+        break;
+      }
+    }
+    const name = (comma === -1 ? inner : inner.slice(0, comma)).trim();
+    const fallback = comma === -1 ? undefined : inner.slice(comma + 1).trim();
+    out += VAR_NAME_RE.test(name) ? resolver(name, fallback, raw) : raw;
+    i = end + 1;
+  }
+  return out;
+}
+
 /** 递归解析字符串中的 CSS 变量（var(--aura-*, fallback)） */
 function resolveCssVars(value: string, el: Element, depth = 0): string {
   if (depth > 4 || !value.includes('var(') || typeof window === 'undefined') {
@@ -56,17 +108,14 @@ function resolveCssVars(value: string, el: Element, depth = 0): string {
       ? window.getComputedStyle(document.documentElement)
       : null;
 
-  const replaced = value.replace(
-    VAR_RE,
-    (match, name: string, fallback?: string) => {
-      const resolved =
-        computed.getPropertyValue(name).trim() ||
-        rootComputed?.getPropertyValue(name).trim() ||
-        '';
-      if (resolved) return resolved;
-      return fallback !== undefined ? fallback.trim() : match;
-    },
-  );
+  const replaced = replaceVarExpressions(value, (name, fallback, match) => {
+    const resolved =
+      computed.getPropertyValue(name).trim() ||
+      rootComputed?.getPropertyValue(name).trim() ||
+      '';
+    if (resolved) return resolved;
+    return fallback !== undefined ? fallback : match;
+  });
   return replaced !== value && replaced.includes('var(')
     ? resolveCssVars(replaced, el, depth + 1)
     : replaced;
@@ -530,7 +579,7 @@ export function downloadChart(
           ) {
             URL.revokeObjectURL(urlToRevoke);
           }
-        }, 0);
+        }, 1000);
       }
     }
     return dataUrl;

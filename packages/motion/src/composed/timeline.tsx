@@ -7,21 +7,29 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { motion, type HTMLMotionProps } from 'motion/react';
+import {
+  animate,
+  motion,
+  useReducedMotion,
+  type HTMLMotionProps,
+} from 'motion/react';
 import { motionDurations, motionEases, type DurationToken } from '../tokens';
 
 const TimelineContext = createContext<{ playing: boolean }>({ playing: false });
 
 export interface TimelineProps {
   children: ReactNode;
-  /** 进入视口自动播放；默认 true。false 时配合受控 state 手动触发 */
+  /** 进入视口自动播放；默认 true。传 playing 受控时此项不生效 */
   autoplay?: boolean;
+  /** 受控播放态：传入时完全由外部控制，跳过 IntersectionObserver 监听 */
+  playing?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -29,35 +37,52 @@ export interface TimelineProps {
 export function Timeline({
   children,
   autoplay = true,
+  playing: playingProp,
   className,
   style,
 }: TimelineProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const reduced = useReducedMotion();
+  const isControlled = playingProp !== undefined;
+  const [innerPlaying, setInnerPlaying] = useState(false);
 
   useEffect(() => {
-    if (!autoplay) return;
+    if (isControlled || !autoplay) return;
+    if (reduced) {
+      setInnerPlaying(true);
+      return;
+    }
     const el = ref.current;
     if (!el) return;
     // 无 IntersectionObserver 的环境（jsdom、老旧浏览器、SSR 水合前）直接播放，
     // 避免 ReferenceError 与「内容永远停在 opacity 0」
     if (typeof IntersectionObserver === 'undefined') {
-      setPlaying(true);
+      setInnerPlaying(true);
       return;
     }
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setPlaying(true);
+        if (entry?.isIntersecting) {
+          setInnerPlaying(true);
+          io.disconnect();
+        }
       },
       { threshold: 0.2 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [autoplay]);
+  }, [autoplay, isControlled, reduced]);
+
+  const playing = isControlled ? playingProp : reduced ? true : innerPlaying;
 
   return (
     <TimelineContext.Provider value={{ playing }}>
-      <div ref={ref} className={className} style={style}>
+      <div
+        ref={ref}
+        className={className}
+        style={style}
+        data-motion-state={playing ? 'playing' : 'paused'}
+      >
         {children}
       </div>
     </TimelineContext.Provider>
@@ -79,6 +104,19 @@ export function TimelineStepBase({
   ...rest
 }: TimelineStepProps) {
   const { playing } = useContext(TimelineContext);
+  const reduced = useReducedMotion();
+
+  if (reduced) {
+    return (
+      <motion.div
+        initial={false}
+        animate={{ opacity: playing ? 1 : 0, y: 0 }}
+        transition={{ duration: 0, delay: 0 }}
+        {...rest}
+      />
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -100,21 +138,8 @@ TimelineWithStep.Step = TimelineStepBase;
 
 /**
  * 命令式编排：按绝对时刻（秒）调度多个元素的动画，支持并行与精确时序。
- *
- * ```ts
- * const play = useSequence();
- * const onClick = () => play([
- *   { at: 0,   target: cardRef,  to: { scale: 1.06 } },
- *   { at: 0.2, target: badgeRef, to: { opacity: 1, y: 0 } },
- * ]);
- * ```
+ * 卸载或重新触发播放时会自动清理未触发的定时器并停止在播动画。
  */
-
-import { animate } from 'motion/react';
-import { useCallback } from 'react';
-
-const waitMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export interface SequenceStep {
   /** 绝对触发时刻（秒） */
   at: number;
@@ -123,20 +148,65 @@ export interface SequenceStep {
   options?: { duration?: number; ease?: [number, number, number, number] };
 }
 
+interface StoppableAnimation extends PromiseLike<unknown> {
+  stop?: () => void;
+}
+
 export function useSequence() {
-  return useCallback(async (steps: SequenceStep[]) => {
-    const start = performance.now();
-    await Promise.all(
-      steps.map(async (step) => {
-        const wait = step.at * 1000 - (performance.now() - start);
-        if (wait > 0) await waitMs(wait);
-        if (step.target.current) {
-          await animate(step.target.current, step.to, {
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const resolversRef = useRef<Set<() => void>>(new Set());
+  const controlsRef = useRef<Set<StoppableAnimation>>(new Set());
+  const runIdRef = useRef(0);
+
+  const cleanup = useCallback(() => {
+    runIdRef.current += 1;
+    timersRef.current.forEach((id) => clearTimeout(id));
+    timersRef.current.clear();
+    resolversRef.current.forEach((resolve) => resolve());
+    resolversRef.current.clear();
+    controlsRef.current.forEach((ctrl) => ctrl.stop?.());
+    controlsRef.current.clear();
+  }, []);
+
+  useEffect(() => cleanup, [cleanup]);
+
+  return useCallback(
+    async (steps: SequenceStep[]) => {
+      cleanup();
+      const runId = runIdRef.current;
+      const start = performance.now();
+
+      await Promise.all(
+        steps.map(async (step) => {
+          const wait = step.at * 1000 - (performance.now() - start);
+          if (wait > 0) {
+            await new Promise<void>((resolve) => {
+              const finish = () => {
+                resolversRef.current.delete(finish);
+                resolve();
+              };
+              resolversRef.current.add(finish);
+              const timerId = setTimeout(() => {
+                timersRef.current.delete(timerId);
+                finish();
+              }, wait);
+              timersRef.current.add(timerId);
+            });
+          }
+          if (runId !== runIdRef.current || !step.target.current) return;
+          const ctrl = animate(step.target.current, step.to, {
             duration: 0.4,
             ...step.options,
-          });
-        }
-      }),
-    );
-  }, []);
+          }) as unknown as StoppableAnimation;
+          controlsRef.current.add(ctrl);
+          try {
+            await ctrl;
+          } finally {
+            controlsRef.current.delete(ctrl);
+          }
+        }),
+      );
+    },
+    [cleanup],
+  );
 }

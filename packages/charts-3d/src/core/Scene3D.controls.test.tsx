@@ -492,4 +492,29 @@ describe('Scene3D 视角预设控件与降级渲染', () => {
       globalThis.IntersectionObserver = originalIO;
     }
   });
+
+  // P1 回归：切换 enableRotate / autoRotate 原地更新控件属性，不销毁重建导致 controls.target 丢失
+  it('切换 enableRotate 与 autoRotate 不重建 OrbitControls 且保留 controls.target', () => {
+    const { rerender } = render(
+      <Scene3D height={360} enableRotate autoRotate={false}>
+        {null}
+      </Scene3D>,
+    );
+    expect(mockState.controlsInstances).toHaveLength(1);
+    const controls = mockState.controlsInstances[0];
+    controls.target.set(42, 18, -9);
+
+    rerender(
+      <Scene3D height={360} enableRotate={false} autoRotate autoRotateSpeed={3}>
+        {null}
+      </Scene3D>,
+    );
+
+    expect(mockState.controlsInstances).toHaveLength(1);
+    expect(controls.dispose).not.toHaveBeenCalled();
+    expect(controls.enabled).toBe(false);
+    expect(controls.autoRotate).toBe(true);
+    expect(controls.autoRotateSpeed).toBe(3);
+    expect(controls.target.toArray()).toEqual([42, 18, -9]);
+  });
 });

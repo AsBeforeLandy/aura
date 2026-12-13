@@ -223,21 +223,21 @@ function InstancedBars({
   animated: boolean;
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const progress = useRef(animated ? 1 : 0);
+  const progress = useRef(animated ? 0 : 1);
 
   const instanceColors = useMemo(
     () => buildInstanceColors(instances, colorRange),
     [instances, colorRange],
   );
 
-  // 初始：矩阵与颜色一次写入
+  // 初始与数据/主题更新：按当前 progress 写入矩阵与颜色，避免二次更新后柱体被压扁
   React.useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
     const { matrices } = buildInstanceTransforms(
       instances,
       cellSize,
-      0,
+      progress.current,
       GROWTH_STAGGER,
     );
     matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
@@ -360,6 +360,14 @@ export function Bar3D({
     );
     return () => scene.setOverlay(null);
   }, [scene, legend, data, range]);
+
+  // 卸载时清理可能残留的提示框
+  React.useEffect(
+    () => () => {
+      scene?.showTooltip(null, new THREE.Vector3());
+    },
+    [scene],
+  );
 
   const model = useMemo(() => {
     const xLabels: string[] = [];
@@ -510,7 +518,10 @@ export function Bar3D({
             setHover(null);
             if (tooltip && scene) scene.showTooltip(null, new THREE.Vector3());
           }}
-          onClick={(index) => onBarClick?.(model.bars[index].item)}
+          onClick={(index) => {
+            const bar = model.bars[index];
+            if (bar) onBarClick?.(bar.item);
+          }}
         />
       ) : (
         model.bars.map((bar, index) => (

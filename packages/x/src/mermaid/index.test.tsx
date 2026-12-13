@@ -131,18 +131,39 @@ describe('Mermaid', () => {
     expect(await screen.findByRole('button', { name: '已复制' })).toBeDefined();
   });
 
-  it('正常：下载导出 SVG 并释放 object URL', async () => {
+  it('正常：下载导出 SVG 并延后释放 object URL', async () => {
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});
     render(<Mermaid>{CODE}</Mermaid>);
     await screen.findByTestId('mock-graph');
 
+    vi.useFakeTimers();
     fireEvent.click(screen.getByRole('button', { name: '下载 SVG' }));
 
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+  });
+
+  it('安全：强制锁定 securityLevel=strict，且空内容跳过渲染', async () => {
+    const looseConfig = { securityLevel: 'loose', theme: 'dark' };
+    render(<Mermaid config={looseConfig}>{CODE}</Mermaid>);
+    await screen.findByTestId('mock-graph');
+
+    expect(runtime.initialize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        theme: 'dark',
+        securityLevel: 'strict',
+      }),
+    );
+
+    runtime.render.mockClear();
+    render(<Mermaid>{'   '}</Mermaid>);
+    expect(runtime.render).not.toHaveBeenCalled();
   });
 
   it('边界：header=null 不渲染头部', async () => {

@@ -1,4 +1,8 @@
-import { formatComponentList, loadManifest } from '../utils/assets.js';
+import {
+  MISSING_ASSETS_HINT,
+  formatComponentList,
+  loadManifest,
+} from '../utils/assets.js';
 
 export interface ListComponentsOptions {
   /** 可选按包名过滤（如 design / x / charts-3d） */
@@ -19,7 +23,7 @@ export function buildComponentListOutput(options: ListComponentsOptions = {}): {
   if (!manifest) {
     return {
       ok: false,
-      text: '未找到离线组件清单，请先执行 `pnpm -C packages/cli build`。',
+      text: `未找到离线组件清单，${MISSING_ASSETS_HINT}`,
     };
   }
 

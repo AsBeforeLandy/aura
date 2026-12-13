@@ -1,23 +1,13 @@
 import React from 'react';
-import type { IconProps } from '../types';
+import { createIcon } from '../types';
 
-export const EmptyDefault: React.FC<IconProps> = ({
-  size = 200,
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg viewBox="0 0 200 160" width={size} height={size * 0.8}>
+export const EmptyDefault = /*#__PURE__*/ createIcon('EmptyDefault', {
+  defaultSize: 200,
+  heightRatio: 0.8,
+  viewBox: '0 0 200 160',
+  mode: 'raw',
+  content: (
+    <>
       <rect
         x="30"
         y="40"
@@ -65,27 +55,17 @@ export const EmptyDefault: React.FC<IconProps> = ({
         strokeWidth="1.5"
       />
       <circle cx="100" cy="24" r="4" fill="var(--aura-border, #d9d9d9)" />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const Empty404: React.FC<IconProps> = ({
-  size = 200,
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg viewBox="0 0 200 160" width={size} height={size * 0.8}>
+export const Empty404 = /*#__PURE__*/ createIcon('Empty404', {
+  defaultSize: 200,
+  heightRatio: 0.8,
+  viewBox: '0 0 200 160',
+  mode: 'raw',
+  content: (
+    <>
       <text
         x="100"
         y="90"
@@ -107,6 +87,6 @@ export const Empty404: React.FC<IconProps> = ({
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});

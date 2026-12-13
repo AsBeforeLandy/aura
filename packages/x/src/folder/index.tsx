@@ -82,6 +82,11 @@ export interface FolderProps {
   defaultSelectedFile?: string[];
   onSelectedFileChange?: (file: FolderSelectedFile) => void;
   /** 目录树宽度 @default 278 */
+  directoryTreeWidth?: number | string;
+  /**
+   * 目录树宽度（历史拼写别名，请改用 `directoryTreeWidth`）
+   * @deprecated 请改用 `directoryTreeWidth`
+   */
   directoryTreeWith?: number | string;
   /**
    * 空状态展示内容：
@@ -184,7 +189,8 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
       selectedFile,
       defaultSelectedFile = [],
       onSelectedFileChange,
-      directoryTreeWith = 278,
+      directoryTreeWidth,
+      directoryTreeWith,
       emptyRender,
       previewRender,
       expandedPaths,
@@ -217,10 +223,13 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
       text?: string;
       error?: string;
     }>({ status: 'idle' });
+    const resolvedTreeWidth = directoryTreeWidth ?? directoryTreeWith ?? 278;
     const [activeMenu, setActiveMenu] = useState<ActiveContextMenuState | null>(
       null,
     );
     const lastMenuTriggerRef = useRef<HTMLElement | null>(null);
+    const nodeRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+    const [focusedKey, setFocusedKey] = useState<string>('');
 
     const closeContextMenu = useCallback((restoreFocus = false) => {
       setActiveMenu(null);
@@ -243,15 +252,46 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
     );
     const selectedKey = keyOfPath(activePath);
     const selectedName = selectedNode?.title ?? '';
+    const hasSelectedNode = Boolean(selectedNode);
+    const selectedIsFolder = selectedNode ? isFolder(selectedNode) : false;
+    const selectedInlineContent = selectedNode?.content;
+
+    const visibleKeys = useMemo(() => {
+      const keys: string[] = [];
+      const walk = (nodes: FolderTreeData[], parentPath: string[]) => {
+        for (const node of nodes) {
+          const path = [...parentPath, node.path];
+          const key = keyOfPath(path);
+          keys.push(key);
+          if (isFolder(node) && expanded.has(key) && node.children?.length) {
+            walk(node.children, path);
+          }
+        }
+      };
+      walk(treeData, []);
+      return keys;
+    }, [treeData, expanded]);
+
+    const activeFocusKey = useMemo(() => {
+      if (focusedKey && visibleKeys.includes(focusedKey)) return focusedKey;
+      if (selectedKey && visibleKeys.includes(selectedKey)) return selectedKey;
+      return visibleKeys[0] ?? '';
+    }, [focusedKey, selectedKey, visibleKeys]);
+
+    const focusNodeByKey = useCallback((targetKey: string) => {
+      setFocusedKey(targetKey);
+      nodeRefs.current.get(targetKey)?.focus();
+    }, []);
 
     // ===== 预览内容解析：内联 content 优先，其次交给 fileContentService =====
+    // 依赖收敛至 selectedKey 与 selectedNode?.content 等原始值，避免父组件重建 treeData 引用导致重复拉取
     useEffect(() => {
-      if (!selectedNode || isFolder(selectedNode)) {
+      if (!hasSelectedNode || selectedIsFolder) {
         setContent({ status: 'idle' });
         return undefined;
       }
-      if (selectedNode.content !== undefined) {
-        setContent({ status: 'ready', text: selectedNode.content });
+      if (selectedInlineContent !== undefined) {
+        setContent({ status: 'ready', text: selectedInlineContent });
         return undefined;
       }
       if (!fileContentService) {
@@ -277,7 +317,13 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
       return () => {
         cancelled = true;
       };
-    }, [selectedNode, selectedKey, fileContentService]);
+    }, [
+      hasSelectedNode,
+      selectedIsFolder,
+      selectedInlineContent,
+      selectedKey,
+      fileContentService,
+    ]);
 
     const toggleExpand = useCallback(
       (key: string) => {
@@ -383,17 +429,25 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
         return (
           <React.Fragment key={key}>
             <div
+              ref={(el) => {
+                if (el) nodeRefs.current.set(key, el);
+                else nodeRefs.current.delete(key);
+              }}
               role="treeitem"
               aria-level={level}
               aria-selected={selected}
               aria-expanded={folder ? open : undefined}
-              tabIndex={0}
+              tabIndex={key === activeFocusKey ? 0 : -1}
               className={classNames(
                 prefixCls('x-folder-node'),
                 selected && prefixCls('x-folder-node--selected'),
                 folder && prefixCls('x-folder-node--folder'),
               )}
-              onClick={() => activate(node, path)}
+              onFocus={() => setFocusedKey(key)}
+              onClick={() => {
+                setFocusedKey(key);
+                activate(node, path);
+              }}
               onContextMenu={(event) => {
                 onRightClick?.({ event, node });
                 const menuItems = resolveMenu(node, key);
@@ -417,14 +471,54 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
                   activate(node, path);
                   return;
                 }
-                if (!folder) return;
-                if (event.key === 'ArrowRight' && !open) {
+                const currentIdx = visibleKeys.indexOf(key);
+                if (event.key === 'ArrowDown') {
                   event.preventDefault();
-                  toggleExpand(key);
+                  const nextKey = visibleKeys[currentIdx + 1];
+                  if (nextKey) focusNodeByKey(nextKey);
+                  return;
                 }
-                if (event.key === 'ArrowLeft' && open) {
+                if (event.key === 'ArrowUp') {
                   event.preventDefault();
-                  toggleExpand(key);
+                  const prevKey = visibleKeys[currentIdx - 1];
+                  if (prevKey) focusNodeByKey(prevKey);
+                  return;
+                }
+                if (event.key === 'Home') {
+                  event.preventDefault();
+                  const firstKey = visibleKeys[0];
+                  if (firstKey) focusNodeByKey(firstKey);
+                  return;
+                }
+                if (event.key === 'End') {
+                  event.preventDefault();
+                  const lastKey = visibleKeys[visibleKeys.length - 1];
+                  if (lastKey) focusNodeByKey(lastKey);
+                  return;
+                }
+                if (event.key === 'ArrowRight') {
+                  if (folder && !open) {
+                    event.preventDefault();
+                    toggleExpand(key);
+                  } else if (
+                    folder &&
+                    open &&
+                    (node.children?.length ?? 0) > 0
+                  ) {
+                    event.preventDefault();
+                    const firstChild = visibleKeys[currentIdx + 1];
+                    if (firstChild) focusNodeByKey(firstChild);
+                  }
+                  return;
+                }
+                if (event.key === 'ArrowLeft') {
+                  if (folder && open) {
+                    event.preventDefault();
+                    toggleExpand(key);
+                  } else if (parentPath.length > 0) {
+                    event.preventDefault();
+                    focusNodeByKey(keyOfPath(parentPath));
+                  }
                 }
               }}
             >
@@ -538,7 +632,7 @@ export const Folder = forwardRef<FolderRef, FolderProps>(
       >
         <div
           className={prefixCls('x-folder-directory')}
-          style={{ width: directoryTreeWith }}
+          style={{ width: resolvedTreeWidth }}
         >
           {directoryTitle !== false ? (
             <div className={prefixCls('x-folder-directory-title')}>

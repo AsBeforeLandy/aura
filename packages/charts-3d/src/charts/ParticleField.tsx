@@ -1,4 +1,10 @@
-import React, { useMemo, useRef } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useElementSize } from '@aura-react-comp/charts';
@@ -7,6 +13,7 @@ import {
   collectLinks,
   initParticles,
 } from '../core/particles';
+import { useRenderActive } from '../core/useThemeVersion';
 
 /**
  * ParticleField：粒子背景装饰层。
@@ -38,6 +45,8 @@ export interface ParticleFieldProps {
   speed?: number;
   /** 鼠标视差：相机随光标轻微偏移 */
   interactive?: boolean;
+  /** 离屏或标签页隐藏时自动暂停 GPU 渲染。@default true */
+  pauseWhenHidden?: boolean;
   /** 容器高度（px） */
   height?: number;
   className?: string;
@@ -46,6 +55,21 @@ export interface ParticleFieldProps {
 
 /** 世界坐标范围：铺满正视相机的视锥并留出环绕余量 */
 const BOUNDS = { width: 560, height: 340, depth: 220 };
+/** 粒子连线上限：与预分配 Float32Array 槽位严格对齐，防止缓冲区越界 */
+const MAX_LINKS = 400;
+
+class ParticleErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 /** 降级占位：极简的静态星点（纯 CSS，WebGL 不可用时也有氛围） */
 function StaticFallback({ color }: { color: string }) {
@@ -116,15 +140,17 @@ function ParticlePoints({
 
   const particles = useMemo(() => initParticles(count, BOUNDS, 1), [count]);
 
-  // 连线的几何槽位：预分配上限，每帧只改 drawRange 与坐标
+  // 连线的几何槽位：按 MAX_LINKS * 6 预分配上限，每帧只改 drawRange 与坐标
   const linkGeometry = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       'position',
-      new THREE.BufferAttribute(new Float32Array(count * 6), 3),
+      new THREE.BufferAttribute(new Float32Array(MAX_LINKS * 6), 3),
     );
     return geometry;
-  }, [count]);
+  }, []);
+
+  useEffect(() => () => linkGeometry.dispose(), [linkGeometry]);
 
   React.useEffect(() => {
     if (!interactive) return undefined;
@@ -160,7 +186,11 @@ function ParticlePoints({
     }
 
     if (showLinks && linksRef.current) {
-      const segments = collectLinks(particles.positions, linkDistance, 400);
+      const segments = collectLinks(
+        particles.positions,
+        linkDistance,
+        MAX_LINKS,
+      );
       const linkAttribute = linksRef.current.geometry.getAttribute(
         'position',
       ) as THREE.BufferAttribute;
@@ -223,39 +253,54 @@ export function ParticleField({
   linkColor = '#0ea5e9',
   speed = 1,
   interactive = true,
+  pauseWhenHidden = true,
   height = 300,
   className,
   style,
 }: ParticleFieldProps) {
-  const { ref: containerRef, size } = useElementSize<HTMLDivElement>();
+  const { ref: sizeRef, size } = useElementSize<HTMLDivElement>();
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const setContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      sizeRef.current = node;
+      setContainerEl(node);
+    },
+    [sizeRef],
+  );
+  const isRenderActive = useRenderActive(containerEl, pauseWhenHidden);
+  const fallback = <StaticFallback color={color} />;
 
   return (
     <div
-      ref={containerRef}
+      ref={setContainerRef}
       className={className}
       style={{ width: '100%', height, position: 'relative', ...style }}
       aria-hidden
     >
       {size.width > 0 && size.height > 0 ? (
-        <Canvas
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 0, 420], fov: 50 }}
-          gl={{ alpha: true, antialias: false }}
-        >
-          <ParticlePoints
-            count={count}
-            color={color}
-            particleSize={particleSize}
-            opacity={opacity}
-            showLinks={showLinks}
-            linkDistance={linkDistance}
-            linkColor={linkColor}
-            speed={speed}
-            interactive={interactive}
-          />
-        </Canvas>
+        <ParticleErrorBoundary fallback={fallback}>
+          <Canvas
+            dpr={[1, 1.5]}
+            frameloop={isRenderActive ? 'always' : 'never'}
+            camera={{ position: [0, 0, 420], fov: 50 }}
+            gl={{ alpha: true, antialias: false }}
+            fallback={fallback}
+          >
+            <ParticlePoints
+              count={count}
+              color={color}
+              particleSize={particleSize}
+              opacity={opacity}
+              showLinks={showLinks}
+              linkDistance={linkDistance}
+              linkColor={linkColor}
+              speed={speed}
+              interactive={interactive}
+            />
+          </Canvas>
+        </ParticleErrorBoundary>
       ) : (
-        <StaticFallback color={color} />
+        fallback
       )}
     </div>
   );

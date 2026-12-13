@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useXChat, type XMessage } from './index';
@@ -290,5 +291,82 @@ describe('useXChat', () => {
     act(() => result.current.clear());
     expect(result.current.messages).toHaveLength(1);
     expect(result.current.messages[0].content).toBe('基线消息');
+  });
+
+  it('边界：卸载时自动 abort 在途请求', async () => {
+    const signalBox: { current: AbortSignal | null } = { current: null };
+    const { result, unmount } = renderHook(() =>
+      useXChat({
+        onRequest: ({ signal }) => {
+          signalBox.current = signal;
+          return new Promise<void>(() => {});
+        },
+      }),
+    );
+
+    act(() => result.current.send('卸载中止测试'));
+    expect(signalBox.current?.aborted).toBe(false);
+
+    unmount();
+    expect(signalBox.current?.aborted).toBe(true);
+  });
+
+  it('边界：同一 tick 连续调用 send() 时 loadingRef 同步守卫防止双发', async () => {
+    const onRequest = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    const { result } = renderHook(() => useXChat({ onRequest }));
+
+    act(() => {
+      result.current.send('第一条');
+      result.current.send('第二条');
+    });
+
+    expect(onRequest).toHaveBeenCalledTimes(1);
+    expect(result.current.messages).toHaveLength(2);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+  });
+
+  it('异常：异步 defaultMessages 抛错走 onError 回调且结束 requesting', async () => {
+    const onError = vi.fn();
+    const { result } = renderHook(() =>
+      useXChat({
+        conversationKey: 'err-conv',
+        defaultMessages: async () => {
+          throw new Error('历史加载失败');
+        },
+        onRequest: async () => {},
+        onError,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.isDefaultMessagesRequesting).toBe(false),
+    );
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: '历史加载失败' }),
+    );
+  });
+
+  it('边界：StrictMode 下数组型 defaultMessages 不重复加载', () => {
+    const initial: XMessage[] = [
+      { id: 's1', role: 'assistant', content: '欢迎' },
+    ];
+    const { result } = renderHook(
+      () =>
+        useXChat({
+          conversationKey: 'k1',
+          defaultMessages: initial,
+          onRequest: async () => {},
+        }),
+      {
+        wrapper: ({ children }) =>
+          React.createElement(React.StrictMode, null, children),
+      },
+    );
+
+    expect(result.current.isDefaultMessagesRequesting).toBe(false);
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0].content).toBe('欢迎');
   });
 });

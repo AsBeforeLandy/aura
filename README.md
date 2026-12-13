@@ -9,9 +9,9 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/AsBeforeLandy/aura/pulls)
 [![GitHub stars](https://img.shields.io/github/stars/AsBeforeLandy/aura.svg)](https://github.com/AsBeforeLandy/aura/stargazers)
 
-[快速开始](#安装) · [在线文档](https://asbeforelandy.github.io/aura) · [更新日志](docs/changelog.md) · [GitHub](https://github.com/AsBeforeLandy/aura) · [English](#english)
+[快速开始](#安装) · [在线文档](https://asbeforelandy.github.io/aura) · [1.0 升级指南](docs/guide/migration-v1.md) · [更新日志](docs/changelog.md) · [GitHub](https://github.com/AsBeforeLandy/aura) · [English](#english)
 
-  <img src="https://img.shields.io/badge/react-18+-61dafb.svg" alt="React 18+" />
+  <img src="https://img.shields.io/badge/react-18%20%7C%2019-61dafb.svg" alt="React 18 | 19" />
   <img src="https://img.shields.io/badge/typescript-6+-3178c6.svg" alt="TypeScript 6+" />
 </div>
 
@@ -19,19 +19,18 @@
 
 ## 特性
 
-- **💎 优雅设计** — Violet 紫罗兰色系主色调，精心调配的视觉体系
-- **🌙 双模式主题** — 亮色柔和 + 暗色光晕，CSS Variables 驱动，支持运行时切换
-- **🧩 41+ 基础组件 + i18n** — 覆盖通用、表单、数据展示、反馈、导航、布局六大分类，内置 `LocaleProvider`（中/英语言包）
-- **🔒 TypeScript 优先** — 完整类型定义，所有 Props 均有详细 JSDoc 注释
-- **⚡ React 18** — `forwardRef`、Compound Component 等 React 最新特性
-- **♿ 无障碍** — 静态 25 条 `eslint-plugin-jsx-a11y` 硬门禁 + 运行期 `jest-axe` 双检，支持 `aria-*` 属性与键盘导航
-- **🤖 AI Agent 原生** — 内置离线 MCP Server（9 工具 + 5 Resources + 2 Prompts，覆盖全 10 库包 140+ 组件）、9 命令 CLI 与标准 `SKILL.md`，一键适配 Claude Code / Codex / Antigravity / WorkBuddy / ZCode / Qoder / Trae / Cursor / Windsurf
-- **🧱 业务组件** — `@aura-react-comp/business` 基于 `antd v6` 二次封装（`pdfjs-dist` 为可选 `peerDependency`，按需安装），覆盖中后台列表页、查询区、弹窗表单、PDF 预览等高频场景
-- **💬 AI 对话组件** — `@aura-react-comp/x` 彻底解耦 `antd` 强依赖（零 `antd` 即可独立使用），提供 23 项对话式 AI / Agentic UI 原子组件、主流 AI SDK 适配器与 `useXChat` / `useXStream` 数据流 Hooks
-- **✨ 动效组件** — `@aura-react-comp/motion` 提供 30 个令牌驱动的场景化动画组件
-- **📊 2D / 3D 图表库** — `@aura-react-comp/charts`（18 个自研 SVG/Canvas 图表）与 `@aura-react-comp/charts-3d`（13 项：12 个 Three.js / R3F 3D 图表与氛围组件 + `Scene3D` 容器，含 `Tooltip3D` 与视角预设控件）
-- **✍️ 富文本编辑器** — `@aura-react-comp/editor` 基于 Tiptap / ProseMirror 封装，功能开关同时作用于扩展注册与工具栏
-- **🛡️ 生产级工程防线** — `pnpm 10` + Node 24、9 步 `pnpm verify` 门禁、156+ 测试文件 / 2,000+ 用例（语句覆盖率 85%+）、10 条 Playwright 浏览器与 WebGL 冒烟、消费侧 Starter `.tgz` 真实构建与 React 19 兼容矩阵 CI
+- **💎 优雅设计** — Violet / Ocean / Sunset 三套色板 × 明暗双轴主题，CSS Variables 驱动，支持全局与 `scoped` 局部隔离切换
+- **🧩 60 个基础组件 + i18n** — 覆盖通用、布局、导航、表单、表单高级、数据展示、反馈七大分类，内置 `LocaleProvider`（中/英语言包）与 `ConfigProvider`
+- **🔒 TypeScript 优先** — 完整类型定义与 1.0 公共 API 冻结契约，所有 Props 均有详细 JSDoc 注释
+- **⚡ React 18 & 19 全包兼容** — 全仓 11 个公开包（含 `@aura-react-comp/charts-3d` 适配 `@react-three/fiber` v8/v9）均通过 React 18 & 19 双版本构建与单测矩阵验证
+- **♿ 无障碍** — 静态 25 条 `eslint-plugin-jsx-a11y` 硬门禁 + 运行期 `jest-axe` 60/60 全量基线检测，支持 `aria-*` 属性与键盘导航
+- **🤖 AI Agent 原生** — 内置离线 MCP Server（9 工具 + 5 Resources + 2 Prompts，覆盖全 11 公开包 164 条元数据）、9 命令 CLI 与标准 `SKILL.md`，一键适配 Claude Code / Codex / Antigravity / WorkBuddy / ZCode / Qoder / Trae / Cursor / Windsurf
+- **🧱 业务组件** — `@aura-react-comp/business` 提供 9 个中后台高频业务组件（`pdfjs-dist` 为可选 `peerDependency` 按需加载）
+- **💬 AI 对话组件** — `@aura-react-comp/x` 独立轻量零多余 UI 库强依赖，提供 24 项 Agentic UI 原子组件、`useAgent` / `useXChat` / `useXStream` 数据流 Hooks 与主流 AI SDK 适配器
+- **✨ 动效组件** — `@aura-react-comp/motion` 提供 30 个令牌驱动、全量支持 `prefers-reduced-motion` 降级的场景化动画组件
+- **📊 2D / 3D 图表库** — `@aura-react-comp/charts`（18 个自研 SVG/Canvas 图表）与 `@aura-react-comp/charts-3d`（15 项：`Scene3D`、`Tooltip3D` 与 13 个 Three.js / R3F 3D 图表、地球、网络、极光与氛围组件）
+- **✍️ 富文本编辑器** — `@aura-react-comp/editor` 基于 Tiptap v3 / ProseMirror 封装，功能开关同时作用于扩展注册与工具栏，内置中英国际化与暗色模式适配
+- **🛡️ 生产级工程防线** — `pnpm 10` + Node 24、9 步 `pnpm verify` 门禁、175+ 测试文件 / 2,400+ 用例（语句覆盖率 89%+）、14 条 Playwright 浏览器与 WebGL 冒烟、消费侧 Starter `.tgz` 真实构建与全 11 包 React 19 兼容矩阵 CI
 
 ## 兼容环境
 

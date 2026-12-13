@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { execSync } from 'child_process';
-import { readAssetFile } from '../../utils/assets.js';
+import { MISSING_ASSETS_HINT, readAssetFile } from '../../utils/assets.js';
 import { workspaceRoot } from '../../utils/paths.js';
 
 /**
@@ -27,7 +27,7 @@ export function getRecentChangelog(assetsDir?: string): string {
     }
   }
 
-  return bundled ?? '暂无离线变更日志，请先运行 `pnpm -C packages/cli build`。';
+  return bundled ?? `暂无离线变更日志，${MISSING_ASSETS_HINT}`;
 }
 
 export function registerChangelogTool(server: McpServer): void {

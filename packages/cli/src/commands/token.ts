@@ -1,3 +1,4 @@
+import { MISSING_ASSETS_HINT } from '../utils/assets.js';
 import {
   getDesignTokens,
   parseDesignTokens,
@@ -39,7 +40,7 @@ export function buildTokenOutput(options: ShowTokensOptions = {}): {
   if (parsed === null) {
     return {
       ok: false,
-      text: '错误：未找到离线 tokens 资产，请先运行 `pnpm -C packages/cli build`。',
+      text: `错误：未找到离线 tokens 资产，${MISSING_ASSETS_HINT}`,
     };
   }
 

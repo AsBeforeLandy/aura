@@ -6,7 +6,14 @@
  */
 
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { motion, useScroll, useSpring, type MotionValue } from 'motion/react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  type MotionValue,
+} from 'motion/react';
 import { useScrollContainer } from '../hooks/use-scroll-container';
 
 /** 直接复用引擎的 offset 类型（字符串联合 + 模板字面量，比自造类型精确） */
@@ -37,6 +44,44 @@ export interface ScrollDrivenProps {
   className?: string;
 }
 
+function ScrollDriver({
+  mode,
+  targetRef,
+  scrollContainer,
+  offset,
+  smooth,
+  children,
+}: {
+  mode: 'container' | 'target';
+  targetRef: RefObject<HTMLDivElement | null>;
+  scrollContainer: RefObject<HTMLElement | null> | undefined;
+  offset: ScrollOffsetOption;
+  smooth: number;
+  children: (progress: MotionValue<number>) => ReactNode;
+}) {
+  // 每次挂载仅创建一个 useScroll 实例（不再同时创建 container 与 target 两套监听）
+  const { scrollYProgress } = useScroll(
+    mode === 'container'
+      ? { container: scrollContainer }
+      : { target: targetRef, container: scrollContainer, offset },
+  );
+  const springed = useSpring(scrollYProgress, {
+    stiffness: 200,
+    damping: 40,
+  });
+  const progress = smooth > 0 ? springed : scrollYProgress;
+  return <>{children(progress)}</>;
+}
+
+function ReducedScrollDriver({
+  children,
+}: {
+  children: (progress: MotionValue<number>) => ReactNode;
+}) {
+  const staticProgress = useMotionValue(1);
+  return <>{children(staticProgress)}</>;
+}
+
 export function ScrollDriven({
   children,
   mode = 'target',
@@ -47,41 +92,48 @@ export function ScrollDriven({
   className,
 }: ScrollDrivenProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
   const scrollContainer = useScrollContainer(ref, container);
-
-  // 容器自身的滚动位置（无内层容器时即页面滚动轴）：顶部 0 → 底部 1
-  const containerScroll = useScroll({
-    container: scrollContainer,
-  }).scrollYProgress;
-  // 元素相对容器的可见进度（需要 offset 锚点）
-  const targetScroll = useScroll({
-    target: ref,
-    container: scrollContainer,
-    offset,
-  }).scrollYProgress;
-
-  const raw = mode === 'container' ? containerScroll : targetScroll;
-  const springed = useSpring(raw, {
-    stiffness: 200,
-    damping: 40,
-  });
-  const progress = smooth > 0 ? springed : raw;
 
   return (
     <div ref={ref} className={className} style={style}>
-      {children(progress)}
+      {reduced ? (
+        <ReducedScrollDriver>{children}</ReducedScrollDriver>
+      ) : (
+        <ScrollDriver
+          key={mode}
+          mode={mode}
+          targetRef={ref}
+          scrollContainer={scrollContainer}
+          offset={offset}
+          smooth={smooth}
+        >
+          {children}
+        </ScrollDriver>
+      )}
     </div>
   );
 }
 
-/** 预置：顶部线性进度条（跟随页面纵向滚动） */
-export function ScrollProgressBar({ smooth = 0.2 }: { smooth?: number }) {
+export interface ScrollProgressBarProps {
+  /** 给进度加一层弹簧平滑（0 关闭） */
+  smooth?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+function ScrollProgressBarMotion({
+  smooth = 0.2,
+  className,
+  style,
+}: ScrollProgressBarProps) {
   const { scrollYProgress } = useScroll();
   const springed = useSpring(scrollYProgress, { stiffness: 300, damping: 40 });
   const scaleX = smooth > 0 ? springed : scrollYProgress;
   return (
     <motion.div
       aria-hidden
+      className={className}
       style={{
         position: 'fixed',
         top: 0,
@@ -91,7 +143,15 @@ export function ScrollProgressBar({ smooth = 0.2 }: { smooth?: number }) {
         transformOrigin: '0 50%',
         background: 'var(--aura-motion-focus-color, #7c3aed)',
         scaleX,
+        ...style,
       }}
     />
   );
+}
+
+/** 预置：顶部线性进度条（跟随页面纵向滚动；reduced-motion 下不渲染） */
+export function ScrollProgressBar(props: ScrollProgressBarProps) {
+  const reduced = useReducedMotion();
+  if (reduced) return null;
+  return <ScrollProgressBarMotion {...props} />;
 }

@@ -140,10 +140,15 @@ function RibbonWall({
     const material = new THREE.LineBasicMaterial({
       color: mixColor(color, '#ffffff', 0.45),
       transparent: true,
-      opacity: dimmed ? 0.3 : 0.95,
+      opacity: 0.95,
     });
     return new THREE.Line(ridgeGeometry, material);
-  }, [color, dimmed, ridgeGeometry]);
+  }, [color, ridgeGeometry]);
+  useEffect(() => {
+    (ridgeLine.material as THREE.LineBasicMaterial).opacity = dimmed
+      ? 0.3
+      : 0.95;
+  }, [dimmed, ridgeLine]);
   useEffect(
     () => () => (ridgeLine.material as THREE.Material).dispose(),
     [ridgeLine],

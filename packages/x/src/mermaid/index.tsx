@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { Button } from '@aura-react-comp/design';
 import { CodeHighlighter } from '../code-highlighter';
@@ -56,9 +56,7 @@ const DEFAULT_CONFIG: MermaidConfig = {
   securityLevel: 'strict',
 };
 
-/** mermaid 实例 id 需为 CSS 安全字符，故不用 useId（其返回值含冒号） */
-let instanceSeq = 0;
-const nextInstanceId = () => `aura-x-mermaid-${instanceSeq++}`;
+const OBJECT_URL_REVOKE_DELAY = 1000;
 
 interface MermaidRuntime {
   initialize: (config: MermaidConfig) => void;
@@ -95,19 +93,41 @@ export const Mermaid: React.FC<MermaidProps> = ({
   style,
 }) => {
   const code = children ?? '';
-  const [instanceId] = useState(nextInstanceId);
+  const rawId = useId();
+  const instanceId = `aura-x-mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [view, setView] = useState<'image' | 'code'>('image');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
-    'loading',
+    code.trim() ? 'loading' : 'ready',
   );
   const [svg, setSvg] = useState('');
   const [error, setError] = useState('');
   const [scale, setScale] = useState(1);
   const renderSeq = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const lastRenderedRef = useRef<{
+    code: string;
+    config?: MermaidConfig;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (view === 'code') return undefined;
+    if (!code.trim()) {
+      lastRenderedRef.current = null;
+      setSvg('');
+      setError('');
+      setStatus('ready');
+      return undefined;
+    }
+    if (
+      lastRenderedRef.current &&
+      lastRenderedRef.current.code === code &&
+      lastRenderedRef.current.config === config
+    ) {
+      return undefined;
+    }
+
     let cancelled = false;
     const seq = ++renderSeq.current;
     const isCurrent = () => !cancelled && seq === renderSeq.current;
@@ -121,22 +141,30 @@ export const Mermaid: React.FC<MermaidProps> = ({
         runtime = await loadMermaid();
       } catch (loadError) {
         if (!isCurrent()) return;
+        lastRenderedRef.current = null;
         setError((loadError as Error).message);
         setStatus('error');
         return;
       }
 
       try {
-        runtime.initialize({ ...DEFAULT_CONFIG, ...config });
+        // 强制锁定 securityLevel: 'strict'，防止外部 config 覆写带来 XSS 风险
+        runtime.initialize({
+          ...DEFAULT_CONFIG,
+          ...config,
+          securityLevel: 'strict',
+        });
         const { svg: output } = await runtime.render(
           `${instanceId}-${seq}`,
           code,
         );
         if (!isCurrent()) return;
+        lastRenderedRef.current = { code, config };
         setSvg(output);
         setStatus('ready');
       } catch (renderError) {
         if (!isCurrent()) return;
+        lastRenderedRef.current = null;
         // 语法错误等：保留错误信息，同时把代码视图作为兜底呈现
         setError(
           renderError instanceof Error
@@ -150,14 +178,15 @@ export const Mermaid: React.FC<MermaidProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [code, config, instanceId]);
+  }, [code, config, instanceId, view]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const changeView = useCallback(
     (next: 'image' | 'code') => {
@@ -177,16 +206,21 @@ export const Mermaid: React.FC<MermaidProps> = ({
   }, []);
 
   const handleDownload = useCallback(() => {
-    if (!svg) return;
+    if (!svg || typeof URL?.createObjectURL !== 'function') return;
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${instanceId}.svg`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${instanceId}.svg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } finally {
+      window.setTimeout(() => {
+        URL.revokeObjectURL?.(url);
+      }, OBJECT_URL_REVOKE_DELAY);
+    }
   }, [svg, instanceId]);
 
   const handleCopy = useCallback(async () => {
@@ -198,9 +232,12 @@ export const Mermaid: React.FC<MermaidProps> = ({
     } catch {
       return;
     }
+    if (!mountedRef.current) return;
     setCopied(true);
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setCopied(false), 1500);
+    timerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setCopied(false);
+    }, 1500);
   }, [code]);
 
   const showZoom = actions?.enableZoom !== false;

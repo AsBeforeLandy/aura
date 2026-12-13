@@ -230,7 +230,7 @@ interface CameraTransitionRequest {
   nonce: number;
 }
 
-interface SceneContextValue {
+export interface SceneContextValue {
   /** 子组件命中图元时调用；payload 传 null 关闭提示框 */
   showTooltip: (payload: TooltipPayload | null, worldPosition: Vector3) => void;
   /** 让子组件把世界坐标投影到屏幕（含相机与容器尺寸） */
@@ -343,11 +343,6 @@ function SceneControls({
     const controls = new OrbitControlsImpl(camera, gl.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    // 不允许钻到地面以下，保持图表的可读朝向
-    controls.maxPolarAngle = maxPolarAngle;
-    controls.enabled = enableRotate;
-    controls.autoRotate = autoRotate;
-    controls.autoRotateSpeed = autoRotateSpeed;
     controlsRef.current = controls;
     onControlsChange?.(controls);
     return () => {
@@ -355,15 +350,18 @@ function SceneControls({
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [
-    camera,
-    gl,
-    enableRotate,
-    autoRotate,
-    maxPolarAngle,
-    autoRotateSpeed,
-    onControlsChange,
-  ]);
+  }, [camera, gl, onControlsChange]);
+
+  // 独立同步交互属性，避免 enableRotate / autoRotate 等切换时重建控件导致 controls.target 丢失
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    // 不允许钻到地面以下，保持图表的可读朝向
+    controls.maxPolarAngle = maxPolarAngle;
+    controls.enabled = enableRotate;
+    controls.autoRotate = autoRotate;
+    controls.autoRotateSpeed = autoRotateSpeed;
+  }, [camera, gl, enableRotate, autoRotate, maxPolarAngle, autoRotateSpeed]);
 
   useFrame(() => {
     controlsRef.current?.update();

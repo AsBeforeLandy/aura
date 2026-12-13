@@ -36,12 +36,24 @@ import '@aura-react-comp/design/style.css';
 import '@aura-react-comp/x/style.css';
 
 const App = () => {
-  const { messages, onRequest } = useXChat({ request: callModel });
+  const { messages, loading, send, stop } = useXChat({
+    onRequest: async ({ message, signal, update }) => {
+      const reply = await callModel(message, { signal });
+      update({ content: reply, status: 'success' });
+    },
+  });
 
   return (
     <XProvider>
-      <Bubble.List items={messages} />
-      <Sender onSubmit={({ message }) => onRequest({ message })} />
+      <Bubble.List
+        items={messages.map((m) => ({
+          key: m.id,
+          role: m.role,
+          content: m.content,
+          loading: m.status === 'loading' && !m.content,
+        }))}
+      />
+      <Sender loading={loading} onSubmit={send} onCancel={stop} />
     </XProvider>
   );
 };

@@ -65,13 +65,35 @@ describe('SearchForm', () => {
   });
 
   it('边界：折叠时隐藏多余字段，展开后显示', () => {
-    const { getByText, queryByText } = render(
+    const { getByText } = render(
       <SearchForm fields={fields} collapseAfter={2} />,
     );
-    expect(queryByText('创建日期')).toBeNull();
+    // Form.Item 内部自带 label .ant-col，需向上定位到承载 Form.Item 的外层栅格 Col
+    const createdCol = getByText('创建日期').closest('.ant-form-item')
+      ?.parentElement as HTMLElement;
+    expect(createdCol.style.display).toBe('none');
     fireEvent.click(getByText(/展\s*开/));
-    expect(getByText('创建日期')).toBeDefined();
+    expect(createdCol.style.display).not.toBe('none');
     expect(getByText(/收\s*起/)).toBeDefined();
+  });
+
+  it('边界：展开填写被折叠字段后再收起，查询提交仍保留已填条件', async () => {
+    const onSearch = vi.fn();
+    const extraFields: SearchField[] = [
+      { name: 'keyword', label: '关键词', type: 'input' },
+      { name: 'note', label: '备注', type: 'input', placeholder: '输入备注' },
+    ];
+    const { getByText, getByPlaceholderText } = render(
+      <SearchForm fields={extraFields} collapseAfter={1} onSearch={onSearch} />,
+    );
+    fireEvent.click(getByText(/展\s*开/));
+    fireEvent.change(getByPlaceholderText('输入备注'), {
+      target: { value: '重要订单' },
+    });
+    fireEvent.click(getByText(/收\s*起/));
+    fireEvent.click(getByText(/查\s*询/));
+    await waitFor(() => expect(onSearch).toHaveBeenCalledTimes(1));
+    expect(onSearch.mock.calls[0][0]).toMatchObject({ note: '重要订单' });
   });
 
   it('边界：defaultCollapsed=false 时默认展开全部字段', () => {

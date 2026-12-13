@@ -175,4 +175,30 @@ describe('YearCalendar', () => {
   it('异常：传入非法年份字符串不崩溃', () => {
     expect(() => render(<YearCalendar year={Number('  ')} />)).not.toThrow();
   });
+
+  // ---- 时区无关月份解析与键盘无障碍 ----
+  it('正常：12 个月首列的 data-month 索引精确对应 0-11（与时区无关）', () => {
+    const { container } = render(<YearCalendar year={2026} />);
+    const monthAttrs = Array.from(
+      container.querySelectorAll<HTMLElement>(
+        '.aura-year-calendar-week[data-month]',
+      ),
+    ).map((el) => Number(el.dataset.month));
+    expect(monthAttrs).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  it('正常：日期格支持 tabIndex 与键盘 Space / Enter 切换选中', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <YearCalendar year={2026} onChange={onChange} />,
+    );
+    const target = day(container, '2026-03-10');
+    expect(target.getAttribute('tabindex')).toBe('0');
+
+    fireEvent.keyDown(target, { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith(['2026-03-10']);
+
+    fireEvent.keyDown(target, { key: ' ' });
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
 });

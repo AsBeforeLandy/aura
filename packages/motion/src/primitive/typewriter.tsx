@@ -5,7 +5,7 @@
  * reduced-motion 下直接呈现全文；文本变化时重放。
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
 export interface TypewriterProps {
@@ -30,21 +30,23 @@ export function Typewriter({
   className,
 }: TypewriterProps) {
   const reduced = useReducedMotion();
+  // 用 Array.from 按 Unicode 码点切分，避免拆断 emoji 代理对产生乱码字符
+  const chars = useMemo(() => Array.from(text), [text]);
   const [count, setCount] = useState(0);
   const doneRef = useRef(false);
 
   useEffect(() => {
+    doneRef.current = false;
     if (reduced) {
-      setCount(text.length);
+      setCount(chars.length);
       return;
     }
     setCount(0);
-    doneRef.current = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     const startTimer = setTimeout(() => {
       timer = setInterval(() => {
         setCount((c) => {
-          if (c >= text.length) {
+          if (c >= chars.length) {
             clearInterval(timer);
             return c;
           }
@@ -56,20 +58,20 @@ export function Typewriter({
       clearTimeout(startTimer);
       clearInterval(timer);
     };
-  }, [text, speed, delay, reduced]);
+  }, [chars, speed, delay, reduced]);
 
   useEffect(() => {
-    if (count >= text.length && text.length > 0 && !doneRef.current) {
+    if (count >= chars.length && chars.length > 0 && !doneRef.current) {
       doneRef.current = true;
       onComplete?.();
     }
-  }, [count, text, onComplete]);
+  }, [count, chars, onComplete]);
 
-  const done = count >= text.length;
+  const done = count >= chars.length;
 
   return (
     <span className={className}>
-      {text.slice(0, count)}
+      {chars.slice(0, count).join('')}
       {caret && !done && (
         <motion.span
           aria-hidden

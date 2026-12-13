@@ -207,4 +207,22 @@ describe('WeekTimeRange', () => {
     );
     expect(container.querySelectorAll('[data-slot]').length).toBe(7 * 48);
   });
+
+  it('边界：非法时间格式与缺天数组被安全规范化，且支持键盘 Space / Enter 切换', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <WeekTimeRange
+        defaultValue={[[{ start: 'invalid', end: '25:99' }]]}
+        onChange={onChange}
+      />,
+    );
+    const target = cell(container, SLOT_0900);
+    expect(target.getAttribute('role')).toBe('checkbox');
+    expect(target.getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(target, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const nextVal = onChange.mock.calls[0][0] as WeekTimeRangeValue;
+    expect(nextVal).toHaveLength(7);
+    expect(nextVal[0]).toEqual([{ start: '09:00', end: '09:30' }]);
+  });
 });

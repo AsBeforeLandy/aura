@@ -57,10 +57,21 @@ export function formatMinutes(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** `HH:mm` → 分钟数 */
+const TIME_PATTERN = /^(\d{1,2}):(\d{2})$/;
+
+/** `HH:mm` → 分钟数（格式或范围非法时返回 NaN） */
 export function parseTime(time: string): number {
-  const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
+  const match = TIME_PATTERN.exec(time.trim());
+  if (!match) return Number.NaN;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h < 0 || h > 24 || m < 0 || m > 59) return Number.NaN;
+  const total = h * 60 + m;
+  return total <= 24 * 60 ? total : Number.NaN;
+}
+
+function isValidMinutesRange([s, e]: [number, number]): boolean {
+  return Number.isFinite(s) && Number.isFinite(e) && s < e;
 }
 
 /** 按指定粒度生成一整天的连续时间槽 */
@@ -85,7 +96,11 @@ export function toMinutes(range: TimeRange): [number, number] {
 /** 合并重叠 / 相邻的时间段 */
 export function mergeRanges(ranges: TimeRange[]): TimeRange[] {
   if (!ranges.length) return [];
-  const parsed = ranges.map(toMinutes).sort((a, b) => a[0] - b[0]);
+  const parsed = ranges
+    .map(toMinutes)
+    .filter(isValidMinutesRange)
+    .sort((a, b) => a[0] - b[0]);
+  if (!parsed.length) return [];
   const merged: Array<[number, number]> = [];
   let [curStart, curEnd] = parsed[0];
   for (let i = 1; i < parsed.length; i += 1) {
@@ -111,7 +126,9 @@ export function subtractRange(
 ): TimeRange[] {
   const result: Array<[number, number]> = [];
   ranges.forEach((range) => {
-    const [s, e] = toMinutes(range);
+    const parsed = toMinutes(range);
+    if (!isValidMinutesRange(parsed)) return;
+    const [s, e] = parsed;
     if (ts <= s && te >= e) return; // 完全覆盖 → 整段移除
     if (ts > s && te < e) {
       // 命中中段 → 切成两段
@@ -136,7 +153,9 @@ export function isCovered(
   [ss, se]: [number, number],
 ): boolean {
   return ranges.some((range) => {
-    const [s, e] = toMinutes(range);
+    const parsed = toMinutes(range);
+    if (!isValidMinutesRange(parsed)) return false;
+    const [s, e] = parsed;
     return ss >= s && se <= e;
   });
 }
@@ -144,4 +163,13 @@ export function isCovered(
 /** 生成 7 天的空值 */
 export function createEmptyValue(): WeekTimeRangeValue {
   return Array.from({ length: DAY_COUNT }, () => []);
+}
+
+/** 规范化为固定 7 天长度的二维数组，补齐缺失天并截断多余项 */
+export function normalizeWeekValue(
+  value?: WeekTimeRangeValue,
+): WeekTimeRangeValue {
+  return Array.from({ length: DAY_COUNT }, (_, i) =>
+    Array.isArray(value?.[i]) ? value[i] : [],
+  );
 }

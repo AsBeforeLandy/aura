@@ -159,8 +159,11 @@ export function paintScene(
   const dpr =
     options.dpr ??
     (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-  const width = canvas.clientWidth || canvas.width;
-  const height = canvas.clientHeight || canvas.height;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  // 隐藏容器（display: none）下 clientWidth/clientHeight 为 0，直接跳过，
+  // 避免回退到物理 canvas.width 再次乘 dpr 引发物理尺寸指数膨胀
+  if (width <= 0 || height <= 0) return;
 
   if (
     canvas.width !== Math.floor(width * dpr) ||

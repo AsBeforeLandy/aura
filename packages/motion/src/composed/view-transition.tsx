@@ -9,25 +9,33 @@
  */
 
 import { useCallback } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 /**
  * 以原生 View Transition 执行一次 DOM 更新。
- * 浏览器不支持时直接同步执行更新（渐进增强，功能零损失）。
+ * 浏览器不支持、SSR 环境或用户偏好减少动效时直接同步执行更新（渐进增强，功能零损失）。
  */
 export function useViewTransition() {
-  return useCallback((update: () => void) => {
-    // TS lib.dom 已收录 startViewTransition 但签名与运行时存在版本差，
-    // 这里用最小结构探测，不与 lib 类型对接
-    const doc = document as unknown as {
-      startViewTransition?: (update: () => void) => unknown;
-    };
-    if (typeof doc.startViewTransition === 'function') {
-      doc.startViewTransition(update);
-      return;
-    }
-    update();
-  }, []);
+  const reduced = useReducedMotion();
+  return useCallback(
+    (update: () => void) => {
+      if (reduced || typeof document === 'undefined') {
+        update();
+        return;
+      }
+      // TS lib.dom 已收录 startViewTransition 但签名与运行时存在版本差，
+      // 这里用最小结构探测，不与 lib 类型对接
+      const doc = document as unknown as {
+        startViewTransition?: (update: () => void) => unknown;
+      };
+      if (typeof doc.startViewTransition === 'function') {
+        doc.startViewTransition(update);
+        return;
+      }
+      update();
+    },
+    [reduced],
+  );
 }
 
 export interface ViewTransitionProps {
@@ -45,6 +53,14 @@ export function ViewTransition({
   className,
   style,
 }: ViewTransitionProps) {
+  const reduced = useReducedMotion();
+  if (reduced) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
   // React 的 CSSProperties 尚未收录该属性，显式断言
   const styleWithVT = {
     ...style,

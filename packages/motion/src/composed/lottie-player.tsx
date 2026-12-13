@@ -15,6 +15,8 @@ export interface LottiePlayerProps {
   autoplay?: boolean;
   width?: number | string;
   height?: number | string;
+  /** 无障碍替代文本；默认 '动画' */
+  ariaLabel?: string;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -29,6 +31,7 @@ export function LottiePlayer({
   autoplay = true,
   width = 120,
   height = 120,
+  ariaLabel = '动画',
   className,
   style,
 }: LottiePlayerProps) {
@@ -70,6 +73,7 @@ export function LottiePlayer({
       className={className}
       style={{ width, height, ...style }}
       role="img"
+      aria-label={ariaLabel}
     />
   );
 }

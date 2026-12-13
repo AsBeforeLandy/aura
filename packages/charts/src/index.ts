@@ -61,7 +61,9 @@ export type { GraphChartProps } from './charts/graph-chart';
 
 // Tooltip 组件（3D 图表等外部场景复用）
 export { Tooltip } from './components/Tooltip';
+export type { TooltipProps } from './components/Tooltip';
 export { useElementSize } from './hooks/useElementSize';
+export type { Size } from './hooks/useElementSize';
 
 // 跨图表联动
 export { ChartSyncProvider, useChartSync } from './core/sync';
@@ -91,6 +93,7 @@ export type {
   ChartProps,
   ChartOption,
   ChartOptionSeries,
+  ChartOptionPieDataItem,
 } from './components/chart';
 
 // 通用类型
@@ -106,7 +109,11 @@ export type {
   TooltipSeriesItem,
   ChartRenderer,
   ChartAnimationInput,
+  DataZoomOptions,
 } from './types';
+export type { ChartAnimationOptions } from './core/animation';
+export type { SankeyNode, SankeyLinkInput } from './core/sankey';
+export type { ForceNode, ForceLink } from './core/force';
 
 // 主题
 export {

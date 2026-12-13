@@ -2,6 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { getBundledAssetsDir, getWorkspacePathOrNull } from './paths.js';
 
+/** 统一的离线资产缺失修复指引（面向外部用户优先重装/升级，同时保留仓内构建提示）。 */
+export const MISSING_ASSETS_HINT =
+  '请尝试重新安装或升级 `@aura-react-comp/cli`（如 `npx -y @aura-react-comp/cli@latest`）；若在 Aura 源码仓库内开发，请先执行 `pnpm -C packages/cli build`。';
+
 /** 单个组件/模块的离线元数据条目（由 scripts/gen-ai-assets.mjs 生成）。 */
 export interface ComponentAsset {
   name: string;

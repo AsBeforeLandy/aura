@@ -3,6 +3,7 @@ import {
   EditorContent,
   useEditor,
   type Editor as TiptapEditor,
+  type UseEditorOptions,
 } from '@tiptap/react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { buildExtensions } from '../extensions';
@@ -42,6 +43,7 @@ export function Editor({
   className,
   style,
   onReady,
+  editorProps,
 }: EditorProps) {
   const resolved = useMemo(() => resolveFeatures(features), [features]);
 
@@ -53,10 +55,34 @@ export function Editor({
   const featuresKey = JSON.stringify(resolved);
 
   const extensions = useMemo(
-    () => buildExtensions({ features: resolved, placeholder }),
+    () => buildExtensions({ features: resolved, placeholder, locale }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [featuresKey, placeholder],
+    [featuresKey, placeholder, locale],
   );
+
+  const mergedEditorProps = useMemo<
+    NonNullable<UseEditorOptions['editorProps']>
+  >(() => {
+    const extProps = editorProps as
+      NonNullable<UseEditorOptions['editorProps']> | undefined;
+    const extAttrs =
+      extProps?.attributes && typeof extProps.attributes === 'object'
+        ? extProps.attributes
+        : undefined;
+    const baseAttrs: Record<string, string> = {
+      spellcheck: 'false',
+      'aria-label': locale === 'en-US' ? 'Rich text editor' : '富文本编辑区',
+      ...extAttrs,
+      class: classNames(prefixCls('editor__content'), extAttrs?.class),
+    };
+    return {
+      ...extProps,
+      attributes:
+        typeof extProps?.attributes === 'function'
+          ? extProps.attributes
+          : baseAttrs,
+    };
+  }, [editorProps, locale]);
 
   const [, forceRender] = useReducer((tick: number) => tick + 1, 0);
 
@@ -74,12 +100,7 @@ export function Editor({
       // SSR 下必须关闭立即渲染，否则服务端与客户端 DOM 不一致
       immediatelyRender: false,
       autofocus: autoFocus,
-      editorProps: {
-        attributes: {
-          class: prefixCls('editor__content'),
-          spellcheck: 'false',
-        },
-      },
+      editorProps: mergedEditorProps,
       onUpdate: ({ editor: instance }) => {
         const count = instance.storage.characterCount as
           { characters: () => number; words: () => number } | undefined;
@@ -121,6 +142,12 @@ export function Editor({
   useEffect(() => {
     editor?.setEditable(!readOnly);
   }, [readOnly, editor]);
+
+  useEffect(() => {
+    if (editor && editorProps) {
+      editor.setOptions({ editorProps: mergedEditorProps });
+    }
+  }, [editor, editorProps, mergedEditorProps]);
 
   useEffect(() => {
     if (editor) onReadyRef.current?.(editor as TiptapEditor);

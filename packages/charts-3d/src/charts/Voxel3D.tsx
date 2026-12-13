@@ -76,21 +76,21 @@ function InstancedVoxels({
     [model, colorRange],
   );
 
-  // 初始：矩阵与颜色一次写入
+  // 初始与数据/主题更新：按当前 progress 写入矩阵与颜色，避免二次更新后体素重置消失
   React.useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
     const matrices = buildVoxelTransforms(
       model.instances,
       voxelSize,
-      animated ? 0 : 1,
+      progress.current,
       GROWTH_STAGGER,
     );
     matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
     instanceColors.forEach((color, index) => mesh.setColorAt(index, color));
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [model, instanceColors, voxelSize, animated]);
+  }, [model, instanceColors, voxelSize]);
 
   // 生长动画：每帧按错峰进度重建实例矩阵
   useFrame((_, delta) => {
@@ -203,6 +203,14 @@ export function Voxel3D({
     return () => scene.setOverlay(null);
   }, [scene, legend, data, model, range]);
 
+  // 卸载时清理可能残留的提示框
+  React.useEffect(
+    () => () => {
+      scene?.showTooltip(null, new THREE.Vector3());
+    },
+    [scene],
+  );
+
   const handleHover = (index: number) => {
     setHoverIndex(index);
     if (!tooltip || !scene) return;
@@ -284,17 +292,22 @@ export function Voxel3D({
         </line>
       ))}
 
-      {/* 体素阵列 */}
-      <InstancedVoxels
-        model={model}
-        voxelSize={voxelSize}
-        colorRange={range}
-        hoverIndex={hoverIndex}
-        animated={animation}
-        onHover={handleHover}
-        onOut={handleOut}
-        onClick={(index) => onVoxelClick?.(model.instances[index].datum)}
-      />
+      {/* 体素阵列：空数据时不创建 instancedMesh */}
+      {model.instances.length > 0 ? (
+        <InstancedVoxels
+          model={model}
+          voxelSize={voxelSize}
+          colorRange={range}
+          hoverIndex={hoverIndex}
+          animated={animation}
+          onHover={handleHover}
+          onOut={handleOut}
+          onClick={(index) => {
+            const instance = model.instances[index];
+            if (instance) onVoxelClick?.(instance.datum);
+          }}
+        />
+      ) : null}
 
       {/* 三轴标签：X 前缘 / Z 右缘 / Y 层左缘 */}
       {model.xLabels.map((label, index) => (

@@ -4,6 +4,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { HeatmapChart } from './heatmap-chart';
 import { CandlestickChart } from './candlestick-chart';
 import { ComboChart } from './combo-chart';
+import { AreaChart } from './area-chart';
+import { PieChart } from './pie-chart';
+import { ScatterChart } from './scatter-chart';
 
 const RECT = {
   width: 640,
@@ -126,6 +129,23 @@ describe('HeatmapChart', () => {
     fills.forEach((fill) => expect(fill).not.toContain('NaN'));
   });
 
+  // P0 回归：默认色阶低端色使用实色渐变而非带 alpha 被忽略的纯强调色
+  it('默认色阶下不同数值渲染出可区分的渐变颜色', () => {
+    const { container } = render(
+      <HeatmapChart
+        data={data}
+        xLabels={['A', 'B']}
+        yLabels={['甲', '乙']}
+        animation={false}
+      />,
+    );
+    const fills = Array.from(container.querySelectorAll('path')).map(
+      (node) => node.getAttribute('fill') ?? '',
+    );
+    expect(fills).toHaveLength(3);
+    expect(new Set(fills).size).toBe(3);
+  });
+
   it('悬浮时显示 tooltip', () => {
     const { container } = render(
       <HeatmapChart
@@ -231,6 +251,46 @@ describe('CandlestickChart', () => {
     const rect = container.querySelector('rect');
     expect(Number(rect?.getAttribute('height'))).toBeGreaterThanOrEqual(1);
   });
+
+  // P1 回归：全零 [0,0]、负等值、非有限值及 data 缩短后 activeIndex 安全判空
+  it('全零与负等值 K 线及含 Infinity/数据缩短时不崩溃且无 NaN', () => {
+    const zeroData = [
+      { date: 'D1', open: 0, high: 0, low: 0, close: 0 },
+      { date: 'D2', open: 0, high: 0, low: 0, close: 0 },
+    ];
+    const { container, rerender } = render(
+      <CandlestickChart
+        data={zeroData}
+        animation={false}
+        showVolume={false}
+        ma={[2]}
+      />,
+    );
+    Array.from(container.querySelectorAll('rect, line')).forEach((el) => {
+      expect(el.outerHTML).not.toContain('NaN');
+    });
+
+    // 悬停到第二根后缩短 data 长度，不抛出 TypeError
+    const plot = container.querySelector('.aura-chart__plot') as HTMLElement;
+    fireEvent(
+      plot,
+      new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 500,
+        clientY: 100,
+      }),
+    );
+    rerender(
+      <CandlestickChart
+        data={[{ date: 'D1', open: -10, high: -10, low: -10, close: -10 }]}
+        animation={false}
+        showVolume={false}
+        ma={[]}
+      />,
+    );
+    expect(container.querySelectorAll('rect')).toHaveLength(1);
+    expect(container.innerHTML).not.toContain('NaN');
+  });
 });
 
 describe('双 y 轴', () => {
@@ -278,6 +338,104 @@ describe('双 y 轴', () => {
       (node) => node.textContent ?? '',
     );
     expect(texts.filter((text) => text.endsWith('%'))).toHaveLength(0);
+  });
+
+  // P1 回归：左轴大整数与右轴小数并存时，右轴应使用独立小数位而不是复用左轴 0 位
+  it('右轴小数刻度独立计算精度，不复用左轴整数精度', () => {
+    const { container } = render(
+      <ComboChart
+        data={[
+          { month: '1月', revenue: 1000, ratio: 0.1 },
+          { month: '2月', revenue: 2000, ratio: 0.45 },
+          { month: '3月', revenue: 3000, ratio: 0.8 },
+        ]}
+        xKey="month"
+        animation={false}
+        yAxisRight
+        series={[
+          { key: 'revenue', name: '营收', type: 'bar' },
+          { key: 'ratio', name: '占比', type: 'line', yAxisIndex: 1 },
+        ]}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(
+      (node) => node.textContent ?? '',
+    );
+    expect(texts.some((text) => text.includes('.'))).toBe(true);
+  });
+});
+
+describe('P0/P1 专项回归（堆叠面积 / 饼图稳色 / 散点过滤）', () => {
+  it('堆叠面积图上层系列沿下边界 base 逆序闭合而非画回 0 基线', () => {
+    const { container } = render(
+      <AreaChart
+        animation={false}
+        stack
+        data={[
+          { x: 'A', s1: 30, s2: 20 },
+          { x: 'B', s1: 60, s2: 40 },
+          { x: 'C', s1: 30, s2: 20 },
+        ]}
+        xKey="x"
+        series={[
+          { key: 's1', name: '底层', curve: 'linear' },
+          { key: 's2', name: '上层', curve: 'linear' },
+        ]}
+      />,
+    );
+    const areaPaths = Array.from(container.querySelectorAll('path')).filter(
+      (node) => (node.getAttribute('fill') ?? 'none') !== 'none',
+    );
+    expect(areaPaths).toHaveLength(2);
+    // 上层面积路径不应只回到同一水平基线，应包含中间点 B 对应的 s1 下边界折返（3 个回程点）
+    const upperD = areaPaths[1].getAttribute('d') ?? '';
+    const coords = upperD.match(/[ML]-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/g) ?? [];
+    // 3 个上边界点 + 3 个下边界逆序点 = 6 个顶点命令
+    expect(coords).toHaveLength(6);
+    expect(upperD).not.toContain('NaN');
+  });
+
+  it('PieChart 隐藏首项图例后剩余扇区颜色不漂移且负值被截断为 0', () => {
+    const { container } = render(
+      <PieChart
+        animation={false}
+        palette={['#111111', '#222222', '#333333']}
+        data={[
+          { name: '甲', value: 40 },
+          { name: '乙', value: 60 },
+          { name: '丙', value: -20 },
+        ]}
+      />,
+    );
+    const beforeFills = Array.from(container.querySelectorAll('path'))
+      .map((n) => n.getAttribute('fill'))
+      .filter((f) => f && f !== 'none');
+    expect(beforeFills).toContain('#222222');
+
+    fireEvent.click(screen.getByTitle('隐藏 甲'));
+    const afterFills = Array.from(container.querySelectorAll('path'))
+      .map((n) => n.getAttribute('fill'))
+      .filter((f) => f && f !== 'none');
+    // 隐藏「甲」后「乙」仍保持原色 #222222，而非漂移成 #111111
+    expect(afterFills[0]).toBe('#222222');
+  });
+
+  it('ScatterChart 忽略 null/空串不画成 (0, 0)', () => {
+    const { container } = render(
+      <ScatterChart
+        animation={false}
+        data={[
+          { x: 10, y: 20 },
+          { x: null, y: 30 },
+          { x: '', y: '' },
+          { x: 30, y: null },
+        ]}
+        xKey="x"
+        series={[{ key: 'y', name: '样本' }]}
+      />,
+    );
+    // 仅有 (10, 20) 1 个有效散点
+    expect(container.querySelectorAll('path')).toHaveLength(1);
   });
 });
 

@@ -19,6 +19,7 @@ export type {
   UseXChatResult,
   XMessage,
   XChatRequestContext,
+  XChatDefaultMessages,
 } from './use-x-chat';
 export { useAgent } from './use-agent';
 export type {

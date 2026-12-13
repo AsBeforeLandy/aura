@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useXStream, type XStreamChunk } from './index';
@@ -215,8 +216,59 @@ describe('useXStream', () => {
 
       expect(firstOnError).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(result.current.streaming).toBe(false);
+      // 第二条流仍在挂起，第一条流收尾不得把第二条流的 streaming 误置为 false
+      expect(result.current.streaming).toBe(true);
+
+      act(() => {
+        result.current.abort();
+      });
+      await waitFor(() => expect(result.current.streaming).toBe(false));
     },
     { timeout: 10000 },
   );
+
+  it('边界：React StrictMode 双挂载后 fetchData 正常完成并回落 streaming', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => sseResponse('data: strict-ok\n\n')),
+    );
+    const onMessage = vi.fn();
+    const { result } = renderHook(() => useXStream(), {
+      wrapper: ({ children }) =>
+        React.createElement(React.StrictMode, null, children),
+    });
+
+    await act(() => result.current.fetchData({ url: '/api/chat', onMessage }));
+
+    expect(receivedData(onMessage)).toEqual(['strict-ok']);
+    expect(result.current.streaming).toBe(false);
+  });
+
+  it('边界：纯文本流跨 chunk 拆分的 UTF-8 字节与尾部 flush 完整还原', async () => {
+    const encoded = new TextEncoder().encode('你好世界');
+    const splitStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // 故意在多字节汉字中间切分字节块
+        controller.enqueue(encoded.slice(0, 2));
+        controller.enqueue(encoded.slice(2, 5));
+        controller.enqueue(encoded.slice(5));
+        controller.close();
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(splitStream, {
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          }),
+      ),
+    );
+    const onMessage = vi.fn();
+    const { result } = renderHook(() => useXStream());
+
+    await act(() => result.current.fetchData({ url: '/api/plain', onMessage }));
+
+    expect(receivedData(onMessage).join('')).toBe('你好世界');
+  });
 });

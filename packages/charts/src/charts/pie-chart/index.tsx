@@ -81,17 +81,25 @@ export function PieChart({
   const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
+  // 按原始 data 索引绑定颜色（避免隐藏图例后扇区颜色漂移），并把负值/非有限值安全截断为 0
+  const normalizedData = useMemo(
+    () =>
+      data.map((item, originalIndex) => ({
+        ...item,
+        color:
+          item.color ?? theme.palette[originalIndex % theme.palette.length],
+        safeValue: Number.isFinite(item.value) ? Math.max(0, item.value) : 0,
+      })),
+    [data, theme.palette],
+  );
+
   const visibleData = useMemo(
-    () => data.filter((item) => !hiddenKeys.includes(item.name)),
-    [data, hiddenKeys],
+    () => normalizedData.filter((item) => !hiddenKeys.includes(item.name)),
+    [normalizedData, hiddenKeys],
   );
 
   const total = useMemo(
-    () =>
-      visibleData.reduce(
-        (sum, item) => sum + (Number.isFinite(item.value) ? item.value : 0),
-        0,
-      ),
+    () => visibleData.reduce((sum, item) => sum + item.safeValue, 0),
     [visibleData],
   );
 
@@ -107,27 +115,28 @@ export function PieChart({
 
   // 用插值后的数值重算角度：数据更新时扇区会平滑重排，而不是整块重画
   const valueMatrix = useMemo(
-    () => [
-      visibleData.map((item) => (Number.isFinite(item.value) ? item.value : 0)),
-    ],
+    () => [visibleData.map((item) => item.safeValue)],
     [visibleData],
   );
   const transition = useChartTransition(valueMatrix, animConfig);
   const progress = transition.progress;
   const animatedValues = transition.values[0] ?? valueMatrix[0];
   const animatedTotal =
-    animatedValues.reduce<number>((sum, value) => sum + (value ?? 0), 0) || 1;
+    animatedValues.reduce<number>(
+      (sum, value) => sum + Math.max(0, value ?? 0),
+      0,
+    ) || 1;
 
   const slices = useMemo<Slice[]>(() => {
     const sum = animatedTotal || 1;
     let angle = -Math.PI / 2;
     return visibleData.map((item, index) => {
-      const ratio = (animatedValues[index] ?? 0) / sum;
+      const ratio = Math.max(0, animatedValues[index] ?? 0) / sum;
       const sweep = ratio * Math.PI * 2;
       const slice: Slice = {
         ...item,
         index,
-        color: item.color ?? theme.palette[index % theme.palette.length],
+        color: item.color,
         startAngle: angle,
         endAngle: angle + sweep,
         percent: ratio,
@@ -135,7 +144,7 @@ export function PieChart({
       angle += sweep;
       return slice;
     });
-  }, [visibleData, animatedValues, animatedTotal, theme.palette]);
+  }, [visibleData, animatedValues, animatedTotal]);
 
   const geometry = useMemo(() => {
     const outer = Math.max(
@@ -334,10 +343,10 @@ export function PieChart({
       }
     : null;
 
-  const legendItems = data.map((item, index) => ({
+  const legendItems = normalizedData.map((item) => ({
     key: item.name,
     name: item.name,
-    color: item.color ?? theme.palette[index % theme.palette.length],
+    color: item.color,
     visible: !hiddenKeys.includes(item.name),
   }));
 

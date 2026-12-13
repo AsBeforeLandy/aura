@@ -31,4 +31,5 @@ export type {
   EditorChangeContext,
   EditorToolbarMode,
   ResolvedFeatures,
+  ResolvedImageFeature,
 } from './types';

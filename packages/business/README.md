@@ -7,10 +7,16 @@ Aura 业务组件库：基于 antd v6 二次封装的 B 端中后台业务组件
 ## 安装
 
 ```bash
-pnpm add @aura-react-comp/business react react-dom
+pnpm add @aura-react-comp/business antd @ant-design/icons react react-dom
 ```
 
-主流企业级 UI 框架（v6）、`react` / `react-dom`（>=18）为 peerDependencies，需由使用方提供。
+`antd`（>=6）、`@ant-design/icons`（>=5）、`react` / `react-dom`（>=18）为必选 peerDependencies，需由使用方提供。
+`pdfjs-dist`（^6.0.0）为**可选** peerDependency，仅在使用 `PdfViewer` 组件时按需安装加载：
+
+```bash
+# 仅使用 PdfViewer 时安装
+pnpm add pdfjs-dist@^6.0.0
+```
 
 ## 样式引入（重要）
 
@@ -59,7 +65,7 @@ const App = () => (
 | `YearCalendar`     | 年历选择器，一年一张连续网格，支持拖拽框选                       |
 | `PdfViewer`        | 基于 pdf.js 的弹窗式 PDF 预览，支持翻页 / 缩放 / 旋转 / 拖拽平移 |
 
-> `PdfViewer` 由 `pdfjs-dist` 提供渲染能力，该依赖已随包声明（常规依赖，安装即得）。
+> `PdfViewer` 依赖可选 peerDependency `pdfjs-dist`（^6.0.0），在运行期按需动态加载，不使用 `PdfViewer` 的业务项目无需安装。
 > worker 默认使用与依赖同版本的资源文件，由打包器解析；webpack 4 等场景
 > 可通过 `workerSrc` 传入同源副本地址，详见文档站。
 

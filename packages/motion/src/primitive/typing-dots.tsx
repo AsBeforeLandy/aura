@@ -37,12 +37,16 @@ export function TypingDots({
   if (reduced) {
     return (
       <span
+        role="status"
+        aria-label="正在输入"
+        data-motion-state="static"
         className={className}
         style={{ display: 'inline-flex', gap, alignItems: 'center', ...style }}
       >
         {dots.map((i) => (
           <span
             key={i}
+            aria-hidden
             style={{
               width: size,
               height: size,

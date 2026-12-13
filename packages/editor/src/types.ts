@@ -1,4 +1,4 @@
-import type { JSONContent } from '@tiptap/react';
+import type { Editor as TiptapEditor, JSONContent } from '@tiptap/react';
 
 /** 图片能力的配置 */
 export interface EditorImageOptions {
@@ -83,8 +83,8 @@ export interface EditorProps {
   className?: string;
   style?: React.CSSProperties;
   /** 编辑器实例就绪回调，可拿到 Tiptap 原生 API */
-  onReady?: (editor: unknown) => void;
-  /** 快捷键映射覆盖 */
+  onReady?: (editor: TiptapEditor) => void;
+  /** 透传给 ProseMirror / Tiptap 的 editorProps 配置 */
   editorProps?: Record<string, unknown>;
 }
 

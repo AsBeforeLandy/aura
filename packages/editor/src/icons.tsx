@@ -140,6 +140,14 @@ export const AlignRightIcon = ({ size }: IconProps) =>
     size,
   );
 
+export const AlignJustifyIcon = ({ size }: IconProps) =>
+  wrap(
+    <>
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+    </>,
+    size,
+  );
+
 export const ListBulletIcon = ({ size }: IconProps) =>
   wrap(
     <>

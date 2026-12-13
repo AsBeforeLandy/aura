@@ -8,7 +8,9 @@
   --aura-yc-month-gap: 0;
   --aura-yc-weeks-width: 26px;
   --aura-yc-label-height: 18px;
-  /* 非本年日期（首尾凑整周）的底色 */
+  /* 日期格底色与非本年日期底色（由 CSS 变量承接，确保 :hover 与暗色适配正常生效） */
+  --aura-yc-day-bg: var(--aura-border);
+  --aura-yc-day-selected-bg: var(--aura-primary-700);
   --aura-yc-outside-bg: var(--aura-bg-tertiary);
 
   position: relative;
@@ -91,14 +93,25 @@
     width: var(--aura-yc-cell);
     height: var(--aura-yc-cell);
     border-radius: 2px;
+    background: var(--aura-yc-day-bg);
     cursor: pointer;
     transition:
       transform var(--aura-duration-fast) var(--aura-easing),
-      background var(--aura-duration-fast) var(--aura-easing);
+      background var(--aura-duration-fast) var(--aura-easing),
+      opacity var(--aura-duration-fast) var(--aura-easing);
 
     &:hover {
       background: var(--aura-gray-300);
       transform: scale(1.25);
+    }
+  }
+
+  &-day-selected {
+    background: var(--aura-yc-day-selected-bg);
+
+    &:hover {
+      background: var(--aura-yc-day-selected-bg);
+      opacity: 0.85;
     }
   }
 
@@ -134,5 +147,23 @@
     margin-top: var(--aura-spacing-3);
     font-size: var(--aura-font-size-sm);
     color: var(--aura-text-secondary);
+  }
+}
+
+/* 暗色模式 */
+[data-theme='dark'],
+[data-mode='dark'] {
+  .aura-year-calendar {
+    &-day:hover {
+      background: var(--aura-gray-600);
+    }
+
+    &-day-selected:hover {
+      background: var(--aura-yc-day-selected-bg);
+    }
+
+    &-day-outside:hover {
+      background: var(--aura-yc-outside-bg);
+    }
   }
 }

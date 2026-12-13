@@ -49,6 +49,18 @@ describe('resolveSeries', () => {
     const [, b] = build([{ key: 'a' }, { key: 'b' }], ['b']);
     expect(b.visible).toBe(false);
   });
+
+  // P0 回归：Infinity / -Infinity 必须视为缺失（null），不得污染值域或坐标
+  it('将 Infinity / -Infinity 拦截为 null', () => {
+    const [item] = build([
+      {
+        key: 'inf',
+        data: [10, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 25],
+      },
+    ]);
+    expect(item.values).toEqual([10, null, null, 25]);
+    expect(resolveYDomain([item])).toEqual([10, 25]);
+  });
 });
 
 describe('applyStacking', () => {

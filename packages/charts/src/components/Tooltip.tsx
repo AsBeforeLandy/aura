@@ -61,7 +61,17 @@ export function Tooltip({
   const fitsAbove = y - estimatedHeight - EDGE_GAP >= 0;
   const placeBelow = Boolean(containerHeight) && !fitsAbove;
 
-  const top = placeBelow ? y + 12 : Math.max(y - HEAD_GAP, 0);
+  const top = placeBelow
+    ? Math.max(
+        EDGE_GAP,
+        Math.min(
+          y + HEAD_GAP,
+          (containerHeight ?? y + HEAD_GAP + estimatedHeight + EDGE_GAP) -
+            estimatedHeight -
+            EDGE_GAP,
+        ),
+      )
+    : Math.max(y - HEAD_GAP, 0);
 
   return (
     <div

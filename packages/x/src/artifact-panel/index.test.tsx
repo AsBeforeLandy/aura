@@ -28,9 +28,9 @@ afterEach(() => {
 
 describe('ArtifactPanel', () => {
   // ── 正常 ──────────────────────────────────────────
-  it('正常：code 类型默认展示代码高亮，并支持非受控切换预览与代码', () => {
+  it('正常：code 类型默认展示代码高亮，无预览能力时隐藏视图切换；传 renderPreview 时可切换', () => {
     const onViewChange = vi.fn();
-    const { container } = render(
+    const { container, rerender } = render(
       <ArtifactPanel
         title="App.tsx"
         subtitle="v1"
@@ -44,13 +44,24 @@ describe('ArtifactPanel', () => {
     expect(screen.getByText('v1')).toBeDefined();
     expect(screen.getByText('tsx')).toBeDefined();
     expect(container.querySelector('pre')?.className).toContain('language-tsx');
+    // code 无 renderPreview 时无预览能力，隐藏视图切换组
+    expect(screen.queryByRole('button', { name: '预览' })).toBeNull();
 
-    // 点击预览切换
+    // 传入 renderPreview 后展示视图切换并可切换
+    rerender(
+      <ArtifactPanel
+        title="App.tsx"
+        subtitle="v1"
+        type="code"
+        content="const x = 1;"
+        renderPreview={() => <div data-testid="code-preview">预览态</div>}
+        onViewChange={onViewChange}
+      />,
+    );
+
     fireEvent.click(screen.getByRole('button', { name: '预览' }));
     expect(onViewChange).toHaveBeenCalledWith('preview');
-    expect(container.querySelector('pre')?.textContent).toContain(
-      'const x = 1;',
-    );
+    expect(screen.getByTestId('code-preview')).toBeDefined();
 
     // 重复点击当前视图不重复触发
     fireEvent.click(screen.getByRole('button', { name: '预览' }));
@@ -196,10 +207,15 @@ describe('ArtifactPanel', () => {
     });
     expect(screen.getByText('复制')).toBeDefined();
 
-    // 下载：创建 Blob URL 并立即 revoke
+    // 下载：创建 Blob URL 并延后 1000ms revoke，确保浏览器开始下载
     fireEvent.click(screen.getByRole('button', { name: '下载' }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-artifact');
 
     // 非受控全屏切换

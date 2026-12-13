@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Cursor,
   Draggable,
@@ -36,6 +37,21 @@ describe('Draggable', () => {
     );
     expect(screen.getByText('水平拖拽')).toBeTruthy();
   });
+
+  it('grid 配置正步距与非正步距（0）均安全渲染', () => {
+    const { rerender } = render(
+      <Draggable grid={[24, 24]} inertia>
+        <span>吸附拖拽</span>
+      </Draggable>,
+    );
+    expect(screen.getByText('吸附拖拽')).toBeTruthy();
+    rerender(
+      <Draggable grid={[0, -10]} inertia={false}>
+        <span>吸附拖拽</span>
+      </Draggable>,
+    );
+    expect(screen.getByText('吸附拖拽')).toBeTruthy();
+  });
 });
 
 describe('ReorderGroup / ReorderItem', () => {
@@ -66,6 +82,33 @@ describe('Cursor', () => {
       <Cursor variant="blob" hoverTargets="[data-x]" />,
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it('精细指针下 blob 与 dot-ring 呈现真实视觉差异', () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(pointer: fine)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const { container: ringC } = render(
+        <Cursor variant="dot-ring" size={8} />,
+      );
+      const { container: blobC } = render(<Cursor variant="blob" size={8} />);
+      const ringOuter = ringC.firstElementChild?.children[0] as HTMLElement;
+      const blobOuter = blobC.firstElementChild?.children[0] as HTMLElement;
+      expect(ringOuter.style.width).toBe('32px');
+      expect(blobOuter.style.width).toBe('44px');
+      expect(blobOuter.style.mixBlendMode).toBe('difference');
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });
 
@@ -117,6 +160,71 @@ describe('Timeline', () => {
     );
     expect(screen.getByText('步骤一')).toBeTruthy();
     expect(screen.getByText('步骤二')).toBeTruthy();
+  });
+
+  it('支持 playing 受控 prop 切换播放状态', () => {
+    const { container, rerender } = render(
+      <Timeline playing={false}>
+        <TimelineStep at={0}>
+          <div>受控步骤</div>
+        </TimelineStep>
+      </Timeline>,
+    );
+    expect(container.firstElementChild?.getAttribute('data-motion-state')).toBe(
+      'paused',
+    );
+
+    rerender(
+      <Timeline playing>
+        <TimelineStep at={0}>
+          <div>受控步骤</div>
+        </TimelineStep>
+      </Timeline>,
+    );
+    expect(container.firstElementChild?.getAttribute('data-motion-state')).toBe(
+      'playing',
+    );
+  });
+
+  it('autoplay 模式下 IntersectionObserver 命中后立即 disconnect', () => {
+    const disconnect = vi.fn();
+    let ioCallback:
+      ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
+
+    class MockIO {
+      constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        ioCallback = cb;
+      }
+      observe = vi.fn();
+      disconnect = disconnect;
+    }
+
+    const originalIO = globalThis.IntersectionObserver;
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+      MockIO;
+    try {
+      const { container } = render(
+        <Timeline autoplay>
+          <TimelineStep at={0}>
+            <div>自动步骤</div>
+          </TimelineStep>
+        </Timeline>,
+      );
+      expect(
+        container.firstElementChild?.getAttribute('data-motion-state'),
+      ).toBe('paused');
+
+      act(() => {
+        ioCallback?.([{ isIntersecting: true }]);
+      });
+      expect(
+        container.firstElementChild?.getAttribute('data-motion-state'),
+      ).toBe('playing');
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+        originalIO;
+    }
   });
 });
 

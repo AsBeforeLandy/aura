@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Button,
   Col,
@@ -46,9 +46,8 @@ export interface SearchField {
    * @default 8
    */
   span?: number;
-  /** 透传给控件的额外属性（类型交由使用者保证，与 antd 生态惯例一致） */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fieldProps?: Record<string, any>;
+  /** 透传给控件的额外属性 */
+  fieldProps?: Record<string, unknown>;
   /** type 为 custom 时的自定义渲染 */
   render?: () => React.ReactNode;
 }
@@ -112,10 +111,6 @@ export const SearchForm: React.FC<SearchFormProps> = ({
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   const collapsible = fields.length > collapseAfter;
-  const visibleFields = useMemo(
-    () => (collapsed && collapsible ? fields.slice(0, collapseAfter) : fields),
-    [collapsed, collapsible, fields, collapseAfter],
-  );
 
   const handleFinish = (values: Record<string, unknown>) => {
     onSearch?.(values);
@@ -177,17 +172,26 @@ export const SearchForm: React.FC<SearchFormProps> = ({
       wrapperCol={{ flex: '1 1 auto' }}
     >
       <Row gutter={[16, 0]} align="middle">
-        {visibleFields.map((field) => (
-          <Col key={field.name} xs={24} sm={12} md={field.span ?? 8}>
-            <Form.Item
-              name={field.name}
-              label={field.label}
-              className={`${prefix}-field`}
+        {fields.map((field, index) => {
+          const hidden = collapsed && collapsible && index >= collapseAfter;
+          return (
+            <Col
+              key={field.name}
+              xs={24}
+              sm={12}
+              md={field.span ?? 8}
+              style={hidden ? { display: 'none' } : undefined}
             >
-              {renderControl(field)}
-            </Form.Item>
-          </Col>
-        ))}
+              <Form.Item
+                name={field.name}
+                label={field.label}
+                className={`${prefix}-field`}
+              >
+                {renderControl(field)}
+              </Form.Item>
+            </Col>
+          );
+        })}
 
         <Col flex="auto" className={`${prefix}-actions`}>
           <Space size="small">

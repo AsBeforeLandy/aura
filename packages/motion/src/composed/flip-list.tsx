@@ -5,7 +5,12 @@
  * items 变化时：新增项淡入、删除项淡出、存量项平滑移动到新位置。
  */
 
-import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type HTMLMotionProps,
+} from 'motion/react';
 import { motionDurations, motionEases, motionSprings } from '../tokens';
 
 export interface FlipListItem<T extends string = string> {
@@ -34,7 +39,21 @@ export function FlipList<T extends string = string>({
   style,
   ...rest
 }: FlipListProps<T>) {
+  const reduced = useReducedMotion();
   const ListTag = motion[Tag] as typeof motion.ul;
+
+  if (reduced) {
+    return (
+      <ListTag
+        style={{ listStyle: 'none', margin: 0, padding: 0, ...style }}
+        {...rest}
+      >
+        {items.map((item) => (
+          <li key={item.id}>{item.node}</li>
+        ))}
+      </ListTag>
+    );
+  }
   // 分层过渡（Motion 的 per-value transition）：位置重排走弹簧（跟手、无拖影），
   // 进出场的透明度 / 位移 / 缩放仍走时长（节奏可预测，便于与列表其它动画对齐）。
   const fade = {

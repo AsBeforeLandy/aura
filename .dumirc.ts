@@ -407,6 +407,7 @@ export default defineConfig({
             { title: '开发规范与性能指标', link: '/guide/standards' },
             { title: '工程化工具链', link: '/guide/toolchain' },
             { title: '发布流程', link: '/guide/releasing' },
+            { title: '1.0 升级指南', link: '/guide/migration-v1' },
             { title: 'AI 智能协同', link: '/guide/ai' },
             { title: '常见问题', link: '/guide/faq' },
           ],

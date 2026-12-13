@@ -1,4 +1,5 @@
 import React from 'react';
+import { axe } from 'jest-axe';
 import { describe, it, expect, vi } from 'vitest';
 import {
   render,
@@ -7,30 +8,21 @@ import {
   act,
   fireEvent,
 } from '@testing-library/react';
+import type { Editor as TiptapEditor } from '@tiptap/react';
 import { Editor } from './index';
 
-/** Tiptap 实例的最小结构，避免测试里到处写 any */
-interface EditorLike {
-  commands: {
-    insertContent: (content: string) => void;
-    setContent: (content: string) => void;
-    selectAll: () => void;
-  };
-  getHTML: () => string;
-}
-
 async function renderEditor(props: React.ComponentProps<typeof Editor>) {
-  let instance: EditorLike | null = null;
+  let instance: TiptapEditor | null = null;
   const result = render(
     <Editor
       {...props}
       onReady={(editor) => {
-        instance = editor as unknown as EditorLike;
+        instance = editor;
       }}
     />,
   );
   await waitFor(() => expect(instance).not.toBeNull());
-  return { ...result, editor: instance as EditorLike | null };
+  return { ...result, editor: instance as TiptapEditor | null };
 }
 
 describe('Editor', () => {
@@ -103,9 +95,42 @@ describe('Editor', () => {
     expect(screen.getByRole('toolbar')).toBeTruthy();
   });
 
-  it('英文语言包替换工具栏文案', async () => {
-    await renderEditor({ defaultValue: '<p>x</p>', locale: 'en-US' });
+  it('英文语言包替换工具栏文案、aria-label 与默认 placeholder', async () => {
+    const { container } = await renderEditor({
+      defaultValue: '',
+      locale: 'en-US',
+    });
     expect(screen.getByLabelText('Bold')).toBeTruthy();
+    expect(screen.getByLabelText('Justify')).toBeTruthy();
+    expect(
+      screen.getByRole('toolbar', { name: 'Editor toolbar' }),
+    ).toBeTruthy();
+    const emptyP = container.querySelector('p[data-placeholder]');
+    expect(emptyP?.getAttribute('data-placeholder')).toBe('Start writing...');
+  });
+
+  it('透传 editorProps 至 ProseMirror 编辑区', async () => {
+    const { container } = await renderEditor({
+      defaultValue: '<p>props</p>',
+      editorProps: {
+        attributes: {
+          'data-custom-editor': 'yes',
+          class: 'extra-editor-cls',
+        },
+      },
+    });
+    const pm = container.querySelector('.ProseMirror');
+    expect(pm?.getAttribute('data-custom-editor')).toBe('yes');
+    expect(pm?.className).toContain('aura-editor__content');
+    expect(pm?.className).toContain('extra-editor-cls');
+  });
+
+  it('a11y：默认编辑器无 axe 违规', async () => {
+    const { container } = await renderEditor({
+      defaultValue: '<p>可访问富文本</p>',
+    });
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
   });
 });
 
@@ -177,5 +202,83 @@ describe('Toolbar 交互', () => {
     fireEvent.click(screen.getByLabelText('图片'));
     expect(await screen.findByPlaceholderText('输入图片地址')).toBeTruthy();
     expect(screen.queryByText('上传图片')).toBeNull();
+  });
+
+  it('边界：表内点击表格按钮不再无确认删除表格，需通过删表格按钮删除', async () => {
+    const { editor } = await renderEditor({ defaultValue: '<p>x</p>' });
+    fireEvent.click(screen.getByLabelText('表格'));
+    await waitFor(() => expect(editor?.getHTML()).toContain('<table'));
+
+    // 再次点击顶部表格图标按钮，不应直接删表
+    fireEvent.click(screen.getByLabelText('表格'));
+    expect(editor?.getHTML()).toContain('<table');
+
+    // 点击表格操作区的「删表格」按钮才删除
+    fireEvent.click(screen.getByRole('button', { name: '删表格' }));
+    await waitFor(() => expect(editor?.getHTML()).not.toContain('<table'));
+  });
+
+  it('无障碍：Popover 带 role=dialog / aria-expanded，支持 ESC 归还焦点与点外关闭', async () => {
+    render(
+      <div>
+        <button type="button">外部按钮</button>
+        <Editor defaultValue="<p>test</p>" />
+      </div>,
+    );
+
+    const linkBtn = await screen.findByLabelText('链接');
+    expect(linkBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(linkBtn.getAttribute('aria-haspopup')).toBe('dialog');
+
+    fireEvent.click(linkBtn);
+    expect(linkBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('dialog', { name: '插入链接' })).toBeTruthy();
+
+    // ESC 关闭并归还焦点到触发按钮
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(linkBtn);
+
+    // 再次打开后点击外部关闭
+    fireEvent.click(linkBtn);
+    expect(screen.getByRole('dialog', { name: '插入链接' })).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('button', { name: '外部按钮' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('异常：图片上传失败安全提示并重置 input，编辑器销毁后上传完成不报错', async () => {
+    const upload = vi.fn().mockRejectedValueOnce(new Error('network error'));
+    const { container, unmount } = await renderEditor({
+      defaultValue: '<p>img</p>',
+      features: { image: { upload } },
+    });
+
+    fireEvent.click(screen.getByLabelText('图片'));
+    // 可聚焦的上传按钮
+    const uploadBtn = screen.getByRole('button', { name: '上传图片' });
+    expect(uploadBtn).toBeTruthy();
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(fileInput.value).toBe('');
+
+    // 第二次上传在组件卸载后才 resolve，不应抛错
+    let resolveUpload!: (url: string) => void;
+    upload.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+    fireEvent.change(fileInput, { target: { files: [file] } });
+    unmount();
+    await act(async () => {
+      resolveUpload('https://example.com/late.png');
+    });
   });
 });

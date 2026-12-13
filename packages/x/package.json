@@ -21,6 +21,9 @@
   "author": "Aura Team",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "main": "esm/index.js",
   "module": "esm/index.js",
   "types": "esm/index.d.ts",

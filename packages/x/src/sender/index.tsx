@@ -171,10 +171,21 @@ export const Sender: React.FC<SenderProps> = ({
   const currentMentions = isMentionsCtrl ? selectedMentions : innerMentions;
 
   const composingRef = useRef(false);
+  const lastInternalValRef = useRef<string | undefined>(undefined);
   const [caret, setCaret] = useState(current.length);
   const [dismissedVal, setDismissedVal] = useState<string | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const popupId = useId();
+
+  // 受控 value 由外部直接修改时同步光标位置（不影响内部输入已记录的光标）
+  useEffect(() => {
+    if (!isControlled) return;
+    if (lastInternalValRef.current === value) {
+      lastInternalValRef.current = undefined;
+      return;
+    }
+    setCaret(value.length);
+  }, [isControlled, value]);
 
   // 检测 `/` 与 `@` 触发态（斜杠命令优先；邮箱 a@b.com 不误触发）
   const slashMatch =
@@ -246,7 +257,8 @@ export const Sender: React.FC<SenderProps> = ({
 
   const setVal = useCallback(
     (next: string, pos?: number) => {
-      if (!isControlled) setInner(next);
+      if (isControlled) lastInternalValRef.current = next;
+      else setInner(next);
       setCaret(pos ?? next.length);
       onChange?.(next);
     },
@@ -283,10 +295,12 @@ export const Sender: React.FC<SenderProps> = ({
   const triggerSubmit = useCallback(() => {
     if (disabled || loading || !current.trim()) return;
     onSubmit?.(current);
-    if (!isControlled && clearOnSubmit) {
-      setInner('');
-      setCaret(0);
-      setDismissedVal(null);
+    if (clearOnSubmit) {
+      if (!isControlled) {
+        setInner('');
+        setCaret(0);
+        setDismissedVal(null);
+      }
       if (!isMentionsCtrl && innerMentions.length > 0) {
         setInnerMentions([]);
         onMentionsChange?.([]);
@@ -367,6 +381,14 @@ export const Sender: React.FC<SenderProps> = ({
 
   const isSlash = panel === 'slash';
   const popupEntries = isSlash ? filteredCmds : filteredMentions;
+  const hasComboboxPopup = Boolean(slashCommands?.length || mentions?.length);
+  const activeOptionId =
+    panel &&
+    activeIdx >= 0 &&
+    activeIdx < popupEntries.length &&
+    !popupEntries[activeIdx]?.disabled
+      ? `${popupId}-opt-${activeIdx}`
+      : undefined;
 
   return (
     <div
@@ -391,6 +413,7 @@ export const Sender: React.FC<SenderProps> = ({
             return (
               <div
                 key={entry.key}
+                id={`${popupId}-opt-${idx}`}
                 role="option"
                 aria-selected={isActive}
                 aria-disabled={entry.disabled || undefined}
@@ -494,29 +517,40 @@ export const Sender: React.FC<SenderProps> = ({
           ))}
         </div>
       ) : null}
-      <Textarea
-        className={prefixCls('x-sender-input')}
-        value={current}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        onKeyUp={syncCaret}
-        onClick={syncCaret}
-        onPaste={onPasteFiles ? handlePaste : undefined}
-        onCompositionStart={() => {
-          composingRef.current = true;
-        }}
-        onCompositionEnd={() => {
-          composingRef.current = false;
-        }}
-        placeholder={placeholder}
-        disabled={disabled}
-        autoFocus={autoFocus}
-        autoSize={{
-          minRows: autoSize?.minRows ?? 1,
-          maxRows: autoSize?.maxRows ?? 6,
-        }}
-        aria-label="消息输入框"
-      />
+      <div
+        role={hasComboboxPopup ? 'combobox' : undefined}
+        aria-label={hasComboboxPopup ? '消息输入框' : undefined}
+        aria-haspopup={hasComboboxPopup ? 'listbox' : undefined}
+        aria-expanded={hasComboboxPopup ? Boolean(panel) : undefined}
+        aria-controls={panel ? popupId : undefined}
+      >
+        <Textarea
+          className={prefixCls('x-sender-input')}
+          value={current}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onKeyUp={syncCaret}
+          onClick={syncCaret}
+          onPaste={onPasteFiles ? handlePaste : undefined}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          autoSize={{
+            minRows: autoSize?.minRows ?? 1,
+            maxRows: autoSize?.maxRows ?? 6,
+          }}
+          aria-label="消息输入框"
+          aria-autocomplete={hasComboboxPopup ? 'list' : undefined}
+          aria-controls={panel ? popupId : undefined}
+          aria-activedescendant={activeOptionId}
+        />
+      </div>
       <div className={prefixCls('x-sender-actions')}>
         <Button
           variant="primary"

@@ -58,14 +58,22 @@ export interface CandlestickChartProps {
   emptyText?: string;
 }
 
-/** 简单移动平均；不足周期的位置返回 null（不能拿 0 顶替，否则线会拉到轴上） */
+/** 简单移动平均；不足周期或窗口含非有限值的位置返回 null（不能拿 0 顶替，否则线会拉到轴上） */
 function movingAverage(values: number[], period: number): (number | null)[] {
+  if (!Number.isFinite(period) || period <= 0) return values.map(() => null);
   const result: (number | null)[] = [];
   let sum = 0;
+  let invalid = 0;
   for (let index = 0; index < values.length; index += 1) {
-    sum += values[index];
-    if (index >= period) sum -= values[index - period];
-    result.push(index >= period - 1 ? sum / period : null);
+    const curr = values[index];
+    if (Number.isFinite(curr)) sum += curr;
+    else invalid += 1;
+    if (index >= period) {
+      const old = values[index - period];
+      if (Number.isFinite(old)) sum -= old;
+      else invalid -= 1;
+    }
+    result.push(index >= period - 1 && invalid === 0 ? sum / period : null);
   }
   return result;
 }
@@ -113,15 +121,15 @@ export function CandlestickChart({
   const hasVolume =
     showVolume && data.some((item) => Number.isFinite(item.volume));
 
-  // 每行 [open, high, low, close, volume]，更新时逐项插值
+  // 每行 [open, high, low, close, volume]，过滤非有限值防止污染插值与坐标
   const matrix = useMemo(
     () =>
       data.map((item) => [
-        item.open,
-        item.high,
-        item.low,
-        item.close,
-        item.volume ?? 0,
+        Number.isFinite(item.open) ? item.open : null,
+        Number.isFinite(item.high) ? item.high : null,
+        Number.isFinite(item.low) ? item.low : null,
+        Number.isFinite(item.close) ? item.close : null,
+        Number.isFinite(item.volume) ? Math.max(0, item.volume as number) : 0,
       ]),
     [data],
   );
@@ -129,18 +137,33 @@ export function CandlestickChart({
   const progress = transition.progress;
 
   const priceRange = useMemo<[number, number]>(() => {
-    if (!data.length) return [0, 1];
-    const lows = data.map((item) => item.low);
-    const highs = data.map((item) => item.high);
-    const min = Math.min(...lows);
-    const max = Math.max(...highs);
-    if (min === max) return [min * 0.98, max * 1.02];
+    const values: number[] = [];
+    for (const item of data) {
+      if (Number.isFinite(item.open)) values.push(item.open);
+      if (Number.isFinite(item.high)) values.push(item.high);
+      if (Number.isFinite(item.low)) values.push(item.low);
+      if (Number.isFinite(item.close)) values.push(item.close);
+    }
+    if (!values.length) return [0, 1];
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (min === max) {
+      // 全零 [0, 0] 或负等值区间统一对称外扩，防止范围退化为 [0, 0] 或上下倒置
+      const pad = Math.abs(min) * 0.02 || 1;
+      return [min - pad, max + pad];
+    }
     const pad = (max - min) * 0.06;
     return [min - pad, max + pad];
   }, [data]);
 
   const volumeMax = useMemo(
-    () => Math.max(1, ...data.map((item) => item.volume ?? 0)),
+    () =>
+      Math.max(
+        1,
+        ...data.map((item) =>
+          Number.isFinite(item.volume) ? Math.max(0, item.volume as number) : 0,
+        ),
+      ),
     [data],
   );
 
@@ -253,7 +276,19 @@ export function CandlestickChart({
         item.close,
         item.volume ?? 0,
       ];
-      const [open, high, low, close] = row as number[];
+      const [open, high, low, close] = row;
+      if (
+        open === null ||
+        high === null ||
+        low === null ||
+        close === null ||
+        !Number.isFinite(open) ||
+        !Number.isFinite(high) ||
+        !Number.isFinite(low) ||
+        !Number.isFinite(close)
+      ) {
+        return;
+      }
       const rising = close >= open;
       const color = rising ? upColor : downColor;
       const local = staggerProgress(
@@ -302,7 +337,13 @@ export function CandlestickChart({
 
       // 成交量副图
       if (hasVolume && geometry.volumeHeight > 0) {
-        const volume = row[4] ?? 0;
+        const rawVolume = row[4];
+        const volume =
+          rawVolume !== null &&
+          rawVolume !== undefined &&
+          Number.isFinite(rawVolume)
+            ? Math.max(0, rawVolume)
+            : 0;
         const barHeight = Math.max(
           1,
           (volume / volumeMax) * geometry.volumeHeight * local,
@@ -341,11 +382,13 @@ export function CandlestickChart({
     maSeries.forEach((item) => {
       const points: CurvePoint[] = item.values
         .map((value, index) => {
-          if (value === null) return null;
-          const cx = xScale.center(data[index].date);
+          if (value === null || !Number.isFinite(value)) return null;
+          const datum = data[index];
+          if (!datum || !Number.isFinite(datum.close)) return null;
+          const cx = xScale.center(datum.date);
           if (cx === undefined) return null;
           const target = yScale.scale(value);
-          const anchor = yScale.scale(data[index].close);
+          const anchor = yScale.scale(datum.close);
           return { x: cx, y: anchor + (target - anchor) * progress };
         })
         .filter((point): point is CurvePoint => point !== null);
@@ -394,7 +437,7 @@ export function CandlestickChart({
     return index >= 0 && index < data.length ? index : null;
   };
 
-  const active = activeIndex !== null ? data[activeIndex] : null;
+  const active = activeIndex !== null ? (data[activeIndex] ?? null) : null;
   const tooltipPayload = active
     ? {
         label: active.date,
@@ -476,11 +519,7 @@ export function CandlestickChart({
 
         <Tooltip
           payload={tooltipPayload}
-          x={
-            activeIndex !== null
-              ? (xScale.center(data[activeIndex].date) ?? 0)
-              : 0
-          }
+          x={active ? (xScale.center(active.date) ?? 0) : 0}
           y={geometry.top + 12}
           containerWidth={size.width}
           containerHeight={size.height}

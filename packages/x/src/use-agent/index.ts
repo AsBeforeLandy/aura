@@ -386,7 +386,24 @@ export function useAgent(options: UseAgentOptions): UseAgentResult {
       const userId = `agent-msg-${++rt.current.seq}`;
       const aid = `agent-msg-${++rt.current.seq}`;
       setMsgs((prev) => [
-        ...prev,
+        ...prev.map((m) => {
+          const hasAwaitingCall = m.toolCalls?.some(
+            (t) => t.status === 'awaiting-approval',
+          );
+          if (!hasAwaitingCall) return m;
+          return {
+            ...m,
+            status:
+              m.status === 'loading' || m.status === 'streaming'
+                ? 'done'
+                : m.status,
+            toolCalls: m.toolCalls?.map((t) =>
+              t.status === 'awaiting-approval'
+                ? { ...t, status: 'error' as const, error: '已取消审批' }
+                : t,
+            ),
+          };
+        }),
         { id: userId, role: 'user', content: input, status: 'done' },
         { id: aid, role: 'assistant', content: '', status: 'loading' },
       ]);
@@ -398,6 +415,7 @@ export function useAgent(options: UseAgentOptions): UseAgentResult {
 
   const approveToolCall = useCallback(
     async (callId: string) => {
+      if (rt.current.status === 'running') return;
       const hit = findAwaiting(callId);
       if (!hit) return;
       const { runId, ctrl } = startRun();
@@ -415,6 +433,7 @@ export function useAgent(options: UseAgentOptions): UseAgentResult {
 
   const rejectToolCall = useCallback(
     (callId: string, reason?: string) => {
+      if (rt.current.status === 'running') return;
       const hit = findAwaiting(callId);
       if (!hit) return;
       patchCall(hit.msg.id, callId, {

@@ -42,6 +42,8 @@ export function FocusRing({
     const el = containerRef.current;
     if (!el) return;
     const onFocusIn = (e: FocusEvent) => {
+      // 忽略容器自身（tabIndex=-1）点击获得的焦点，避免整个容器被套上焦点环
+      if (e.target === el) return;
       const target = e.target as HTMLElement;
       const container = el.getBoundingClientRect();
       const r = target.getBoundingClientRect();
@@ -52,7 +54,12 @@ export function FocusRing({
         height: r.height,
       });
     };
-    const onFocusOut = () => setRect(null);
+    const onFocusOut = (e: FocusEvent) => {
+      // 焦点仍在容器内兄弟元素间切换时不清空，保持焦点环平滑跟随无闪烁
+      const next = e.relatedTarget as Node | null;
+      if (next && el.contains(next)) return;
+      setRect(null);
+    };
     el.addEventListener('focusin', onFocusIn);
     el.addEventListener('focusout', onFocusOut);
     return () => {

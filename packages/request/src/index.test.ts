@@ -23,7 +23,13 @@ function mockResponse(
     status,
     statusText,
     json: vi.fn(async () => body),
-    text: vi.fn(async () => String(body)),
+    text: vi.fn(async () =>
+      typeof body === 'string'
+        ? body
+        : body == null
+          ? ''
+          : JSON.stringify(body),
+    ),
     blob: vi.fn(async () => ({ kind: 'blob', body })),
     arrayBuffer: vi.fn(async () => ({ kind: 'arrayBuffer', body })),
   };
@@ -74,7 +80,7 @@ describe('@aura-react-comp/request', () => {
   });
 
   // ---- 基础请求与向后兼容 ----
-  it('GET：拼接 baseURL 与查询参数，默认 JSON 头与凭证策略，不发送请求体', async () => {
+  it('GET：拼接 baseURL 与查询参数，默认不设 Content-Type，不发送请求体', async () => {
     const result = await get<{ code: number }>('/users', {
       page: 1,
       active: true,
@@ -85,15 +91,15 @@ describe('@aura-react-comp/request', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/users?page=1&active=true&q=a+b');
     expect(init.method).toBe('GET');
-    expect((init.headers as Record<string, string>)['Content-Type']).toBe(
-      'application/json',
-    );
+    expect(
+      (init.headers as Record<string, string>)['Content-Type'],
+    ).toBeUndefined();
     expect(init.credentials).toBe('same-origin');
     expect(init.body).toBeUndefined();
     expect(init.signal).toBeDefined();
   });
 
-  it('POST / PUT / PATCH：序列化请求体；DELETE 不带请求体', async () => {
+  it('POST / PUT / PATCH：序列化对象请求体并自动设 JSON Content-Type；DELETE 不带请求体与默认 Content-Type', async () => {
     await post('/a', { name: 'aura' });
     await put('/b', { id: 1 });
     await patch('/c', { flag: false });
@@ -103,27 +109,57 @@ describe('@aura-react-comp/request', () => {
       url,
       method: init.method,
       body: init.body,
+      contentType: (init.headers as Record<string, string>)['Content-Type'],
     }));
     expect(calls).toEqual([
-      { url: '/a', method: 'POST', body: '{"name":"aura"}' },
-      { url: '/b', method: 'PUT', body: '{"id":1}' },
-      { url: '/c', method: 'PATCH', body: '{"flag":false}' },
-      { url: '/d', method: 'DELETE', body: undefined },
+      {
+        url: '/a',
+        method: 'POST',
+        body: '{"name":"aura"}',
+        contentType: 'application/json',
+      },
+      {
+        url: '/b',
+        method: 'PUT',
+        body: '{"id":1}',
+        contentType: 'application/json',
+      },
+      {
+        url: '/c',
+        method: 'PATCH',
+        body: '{"flag":false}',
+        contentType: 'application/json',
+      },
+      {
+        url: '/d',
+        method: 'DELETE',
+        body: undefined,
+        contentType: undefined,
+      },
     ]);
   });
 
-  it('setRequestDefaults 合并全局配置与默认头，单次显式配置优先', async () => {
+  it('setRequestDefaults 浅合并默认头且不共享外部引用，单次显式配置优先', async () => {
+    const sharedHeaders: Record<string, string> = {
+      'X-App': 'aura',
+      'X-Trace': '0',
+    };
     setRequestDefaults({
       baseURL: 'https://api.example.com',
-      headers: { 'X-App': 'aura', 'X-Trace': '0' },
+      headers: sharedHeaders,
     });
+    // 外部修改原对象不应污染默认配置
+    sharedHeaders['X-App'] = 'mutated';
+    // 二次 setDefaults 应浅合并 headers 而非覆盖丢弃旧头
+    setRequestDefaults({ headers: { 'X-Env': 'prod' } });
+
     await get('/ping', undefined, { headers: { 'X-Trace': '1' } });
     await request({ url: '/ping', baseURL: 'https://other.example.com' });
 
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.example.com/ping');
-    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
-      'Content-Type': 'application/json',
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
       'X-App': 'aura',
+      'X-Env': 'prod',
       'X-Trace': '1',
     });
     expect(fetchMock.mock.calls[1][0]).toBe('https://other.example.com/ping');
@@ -422,9 +458,67 @@ describe('@aura-react-comp/request', () => {
     });
   });
 
-  it('边界：HEAD 请求即使传入 data 也不发送请求体', async () => {
+  it('边界：HEAD 请求即使传入 data 也不发送请求体且不自动设 Content-Type', async () => {
     await request({ url: '/head', method: 'HEAD', data: { ignored: true } });
     expect(fetchMock.mock.calls[0][1].body).toBeUndefined();
+    expect(
+      (fetchMock.mock.calls[0][1].headers as Record<string, string>)[
+        'Content-Type'
+      ],
+    ).toBeUndefined();
+  });
+
+  it('边界：responseType=json 时 204 / 205 与空文本响应返回 undefined 而不抛 SyntaxError', async () => {
+    const res204 = mockResponse(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    const res205 = mockResponse(null, {
+      status: 205,
+      statusText: 'Reset Content',
+    });
+    const resEmpty = mockResponse('   ', { status: 200, statusText: 'OK' });
+
+    fetchMock
+      .mockResolvedValueOnce(res204)
+      .mockResolvedValueOnce(res205)
+      .mockResolvedValueOnce(resEmpty);
+
+    await expect(del('/items/1')).resolves.toBeUndefined();
+    await expect(post('/reset', { a: 1 })).resolves.toBeUndefined();
+    await expect(get('/empty-body')).resolves.toBeUndefined();
+
+    expect(res204.json).not.toHaveBeenCalled();
+    expect(res204.text).not.toHaveBeenCalled();
+    expect(res205.json).not.toHaveBeenCalled();
+    expect(res205.text).not.toHaveBeenCalled();
+    expect(resEmpty.json).not.toHaveBeenCalled();
+  });
+
+  it('异常：responseType=json 解析失败封装为 ERR_PARSE RequestError 且绝不重试', async () => {
+    const invalidRes = mockResponse('<html>bad gateway</html>', {
+      status: 200,
+      statusText: 'OK',
+    });
+    fetchMock.mockResolvedValueOnce(invalidRes);
+
+    const retryOn = vi.fn(() => true);
+    const error = await post(
+      '/orders',
+      { amount: 100 },
+      { retry: { count: 3, delay: 0, retryOn } },
+    ).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(RequestError);
+    expect(error).toMatchObject({
+      name: 'RequestError',
+      code: 200,
+      errorCode: 'ERR_PARSE',
+      message: '响应 JSON 解析失败',
+      response: invalidRes,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(retryOn).not.toHaveBeenCalled();
   });
 
   // ---- 外部取消 vs 超时与信号清理 ----
@@ -710,6 +804,88 @@ describe('@aura-react-comp/request', () => {
 
     // 再推进远超退避时间，确认不会发起后续请求
     await vi.advanceTimersByTimeAsync(5000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('重试：指数退避按 maxDelay 封顶（默认 30_000ms），负数 delay / maxDelay 钳制为 0', async () => {
+    vi.useFakeTimers();
+
+    // 1. 自定义 maxDelay=250，delay=100 -> 第 1 次 100ms，第 2 次 200ms，第 3 次被封顶为 250ms（而非 400ms）
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('e1'))
+      .mockRejectedValueOnce(new TypeError('e2'))
+      .mockRejectedValueOnce(new TypeError('e3'))
+      .mockResolvedValueOnce(mockResponse({ ok: 'capped' }));
+
+    const p1 = get('/capped', undefined, {
+      retry: { count: 3, delay: 100, maxDelay: 250, backoff: 'exponential' },
+    });
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(249);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await expect(p1).resolves.toEqual({ ok: 'capped' });
+
+    // 2. 默认 maxDelay=30_000ms 封顶
+    fetchMock.mockClear();
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('e1'))
+      .mockRejectedValueOnce(new TypeError('e2'))
+      .mockResolvedValueOnce(mockResponse({ ok: 'default-cap' }));
+
+    const p2 = get('/default-cap', undefined, {
+      retry: { count: 2, delay: 20_000, backoff: 'exponential' },
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // 第 2 次退避为 min(40_000, 30_000) = 30_000ms
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await expect(p2).resolves.toEqual({ ok: 'default-cap' });
+
+    // 3. 负数 delay 与 maxDelay 钳制为 0 立即重试
+    fetchMock.mockClear();
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('neg'))
+      .mockResolvedValueOnce(mockResponse({ ok: 'non-negative' }));
+
+    await expect(
+      get('/neg-delay', undefined, {
+        retry: { count: 1, delay: -100, maxDelay: -50 },
+      }),
+    ).resolves.toEqual({ ok: 'non-negative' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('重试：retryOn 触发期间外部 signal 已被取消时，waitRetry 入口立即拒绝 ERR_CANCELED', async () => {
+    const ac = new AbortController();
+    fetchMock.mockRejectedValueOnce(new TypeError('net err'));
+
+    const promise = get('/abort-in-retry-on', undefined, {
+      signal: ac.signal,
+      retry: {
+        count: 2,
+        delay: 0,
+        retryOn: () => {
+          // 模拟在进入 waitRetry 前一刻信号变为已中止
+          ac.abort();
+          return true;
+        },
+      },
+    });
+
+    await expect(promise).rejects.toMatchObject({
+      code: 0,
+      errorCode: 'ERR_CANCELED',
+      isCanceled: true,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

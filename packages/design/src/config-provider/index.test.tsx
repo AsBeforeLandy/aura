@@ -92,6 +92,35 @@ describe('ConfigProvider', () => {
     expect(getByTestId('theme').textContent).toBe('dark');
   });
 
+  it('should support defaultMode and prioritize it over defaultTheme', () => {
+    const { getByTestId, getByText } = render(
+      <ConfigProvider defaultMode="dark" defaultTheme="light">
+        <ConfigProbe />
+      </ConfigProvider>,
+    );
+
+    expect(getByTestId('theme').textContent).toBe('dark');
+    expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
+    fireEvent.click(getByText('toggle-theme'));
+    expect(getByTestId('theme').textContent).toBe('light');
+    expect(document.documentElement.getAttribute('data-mode')).toBe('light');
+  });
+
+  it('should isolate nested ConfigProvider when only defaultMode is provided', () => {
+    const { getByTestId, container } = render(
+      <ConfigProvider defaultMode="light" defaultPalette="violet">
+        <ConfigProvider defaultMode="dark">
+          <ConfigProbe />
+        </ConfigProvider>
+      </ConfigProvider>,
+    );
+
+    expect(document.documentElement.getAttribute('data-mode')).toBe('light');
+    expect(getByTestId('theme').textContent).toBe('dark');
+    const scopeEl = container.querySelector('.aura-theme-scope');
+    expect(scopeEl?.getAttribute('data-mode')).toBe('dark');
+  });
+
   // ── 边界 ──────────────────────────────────────────
   it('should support nested partial overrides without resetting parent theme or size', () => {
     const { getByTestId } = render(

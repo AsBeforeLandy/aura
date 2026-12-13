@@ -62,7 +62,7 @@ export const auraTokens = {
     sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
     md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)',
     lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
-    glow: '0 0 20px rgba(124,58,237, 0.3)',
+    glow: '0 0 20px rgba(124, 58, 237, 0.3)',
   },
   fontSize: {
     xs: '12px',
@@ -83,17 +83,30 @@ export const auraTokens = {
 
 export type AuraTokens = typeof auraTokens;
 
+/** 将驼峰命名转换为短横线命名（如 fontSize -> font-size） */
+function toKebabCase(key: string): string {
+  return key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+}
+
 function flattenTokens(
   tokens: Record<string, unknown>,
   prefix = '--aura',
+  rootGroup?: string,
 ): string[] {
   const lines: string[] = [];
   for (const [key, value] of Object.entries(tokens)) {
-    const varName = `${prefix}-${key}`;
+    const varName = `${prefix}-${toKebabCase(key)}`;
+    const group = rootGroup ?? key;
     if (typeof value === 'object' && value !== null) {
-      lines.push(...flattenTokens(value as Record<string, unknown>, varName));
+      lines.push(
+        ...flattenTokens(value as Record<string, unknown>, varName, group),
+      );
     } else {
-      lines.push(`  ${varName}: ${value};`);
+      const formatted =
+        typeof value === 'number' && group === 'spacing'
+          ? `${value}px`
+          : String(value);
+      lines.push(`  ${varName}: ${formatted};`);
     }
   }
   return lines;

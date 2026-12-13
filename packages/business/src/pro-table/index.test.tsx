@@ -57,11 +57,13 @@ describe('ProTable', () => {
   });
 
   // ---- 边界 ----
-  it('边界：search=false 时不渲染查询区', async () => {
+  it('边界：search 未传或为 false 时不渲染空查询区', async () => {
     const request = createRequest([]);
-    const { container } = render(
-      <ProTable columns={columns} request={request} search={false} />,
+    const { container, rerender } = render(
+      <ProTable columns={columns} request={request} />,
     );
+    expect(container.querySelector('.aura-search-form')).toBeNull();
+    rerender(<ProTable columns={columns} request={request} search={false} />);
     expect(container.querySelector('.aura-search-form')).toBeNull();
     await waitFor(() => expect(request).toHaveBeenCalled());
   });

@@ -1,4 +1,8 @@
-import { findComponent, loadManifest } from '../utils/assets.js';
+import {
+  MISSING_ASSETS_HINT,
+  findComponent,
+  loadManifest,
+} from '../utils/assets.js';
 
 export interface BuildComponentDocOptions {
   /** 可选自定义离线资产目录 */
@@ -38,7 +42,7 @@ export function buildComponentDocText(
         ? `你是否在找：${suggestions.map((s) => `${s.name} (${s.package})`).join('、')}`
         : manifest
           ? `当前共收录 ${manifest.count} 个组件/模块，可尝试 Button、Modal、ProTable、Bubble、ToolCallCard、LineChart、DandelionField、Editor 等。`
-          : '未找到离线元数据资产，请先执行 `pnpm -C packages/cli build`。';
+          : `未找到离线元数据资产，${MISSING_ASSETS_HINT}`;
     return {
       found: false,
       text: `组件 "${component}" 不存在。\n${hint}`,

@@ -71,11 +71,20 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
 }) => {
   const components = useMemo<Components>(
     () => ({
-      a: ({ node, children: linkChildren, ...rest }) => (
-        <a {...rest} target="_blank" rel="noreferrer">
-          {linkChildren}
-        </a>
-      ),
+      a: ({ node, href, children: linkChildren, ...rest }) => {
+        const isExternal =
+          typeof href === 'string' && /^https?:\/\//i.test(href);
+        return (
+          <a
+            {...rest}
+            href={href}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noreferrer' : undefined}
+          >
+            {linkChildren}
+          </a>
+        );
+      },
 
       // 行内代码走这里；围栏代码块交给下面的 pre 覆写统一处理
       code: ({ node, ...rest }) => <code {...rest} />,

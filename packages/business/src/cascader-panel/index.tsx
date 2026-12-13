@@ -1,7 +1,6 @@
 import React, {
   forwardRef,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -55,45 +54,79 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
     ref,
   ) => {
     const prefix = prefixCls('cascader-panel');
-    const scrollRef = useRef<HTMLDivElement>(null);
-
-    /** 展开路径：每一级当前点开的选项 */
-    const [selectedPaths, setSelectedPaths] = useState<CascaderOption[]>([]);
-    /** 选中值（含级联子孙） */
-    const [selectedValues, setSelectedValues] = useState<string[]>([]);
-    /** 半选值（父级的部分子级被选中） */
-    const [indeterminateValues, setIndeterminateValues] = useState<string[]>(
-      [],
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const mergedRef = useCallback(
+      (node: HTMLDivElement | null) => {
+        scrollRef.current = node;
+        if (typeof ref === 'function') {
+          ref(node);
+        } else if (ref) {
+          ref.current = node;
+        }
+      },
+      [ref],
     );
 
-    /**
-     * 同步受控 value
-     *
-     * 依赖直接用 options / value 本身，不再对整棵树做 JSON.stringify 生成签名：
-     * 序列化成本随节点数线性增长，且发生在每次渲染中，是大数据量下的热点。
-     */
-    useEffect(() => {
-      if (value) {
-        setSelectedValues([...expandWithDescendants(options, new Set(value))]);
-      }
-    }, [options, value]);
+    const isControlled = value !== undefined;
 
-    /** 提交一次状态变更：重算树状态并只触发一次 onChange */
+    /** 展开路径：仅存每一级当前点开选项的 value，渲染期按最新 options 动态解析节点 */
+    const [selectedPathValues, setSelectedPathValues] = useState<string[]>([]);
+    /** 非受控态选中值（含级联子孙） */
+    const [innerSelectedValues, setInnerSelectedValues] = useState<string[]>(
+      [],
+    );
+    /** 非受控态半选值（父级的部分子级被选中） */
+    const [innerIndeterminateValues, setInnerIndeterminateValues] = useState<
+      string[]
+    >([]);
+
+    /** 受控态由外部 value 经展开与全树重算派生，完整覆盖父级选中与半选态 */
+    const controlledState = useMemo(() => {
+      if (!isControlled) return null;
+      const expanded = expandWithDescendants(options, new Set(value));
+      return refreshTreeStates(options, expanded, new Set());
+    }, [isControlled, options, value]);
+
+    /** 选中态与半选态的 Set 视图：把逐项查找降为 O(1) */
+    const selectedSet = useMemo<ReadonlySet<string>>(
+      () =>
+        controlledState ? controlledState.values : new Set(innerSelectedValues),
+      [controlledState, innerSelectedValues],
+    );
+
+    const indeterminateSet = useMemo<ReadonlySet<string>>(
+      () =>
+        controlledState
+          ? controlledState.indeterminate
+          : new Set(innerIndeterminateValues),
+      [controlledState, innerIndeterminateValues],
+    );
+
+    /** 沿 selectedPathValues 从最新 options 动态解析当前展开的节点链 */
+    const resolvedPaths = useMemo(() => {
+      const paths: CascaderOption[] = [];
+      let current = options;
+      for (const val of selectedPathValues) {
+        const found = current.find((opt) => opt.value === val);
+        if (!found) break;
+        paths.push(found);
+        current = found.children ?? [];
+      }
+      return paths;
+    }, [options, selectedPathValues]);
+
+    /** 提交一次状态变更：受控态不擅改内部 state，仅触发一次 onChange */
     const commit = useCallback(
       (values: Iterable<string>, indeterminate: Iterable<string>) => {
-        setSelectedValues([...values]);
-        setIndeterminateValues([...indeterminate]);
         const selected = new Set(values);
+        if (!isControlled) {
+          setInnerSelectedValues([...selected]);
+          setInnerIndeterminateValues([...indeterminate]);
+        }
         const result = pickTopSelected(options, selected);
         onChange?.(result.selectedValues, result.selectedOptions);
       },
-      [options, onChange],
-    );
-
-    /** 选中态的 Set 视图：把逐项 includes 的 O(n) 查找降为 O(1) */
-    const selectedSet = useMemo(
-      () => new Set(selectedValues),
-      [selectedValues],
+      [isControlled, options, onChange],
     );
 
     const isChecked = useCallback(
@@ -106,21 +139,22 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
         opts.some(
           (opt) =>
             selectedSet.has(opt.value) ||
+            indeterminateSet.has(opt.value) ||
             (opt.children?.length ? someSelectedFn(opt.children) : false),
         ),
-      [selectedSet],
+      [selectedSet, indeterminateSet],
     );
 
     /** 点开某一级：截断展开路径并自动向右滚动 */
     const handleSelect = useCallback(
       (level: number, option: CascaderOption) => {
-        scrollRef.current?.scrollBy({
+        scrollRef.current?.scrollBy?.({
           left: level * 212,
           behavior: 'smooth',
         });
-        setSelectedPaths((prev) => {
+        setSelectedPathValues((prev) => {
           const paths = prev.slice(0, level);
-          paths[level] = option;
+          paths[level] = option.value;
           return paths;
         });
         onCurrentClick?.(option);
@@ -138,7 +172,7 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
       ) => {
         if (alsoExpand) handleSelect(level, option);
 
-        const values = new Set(selectedValues);
+        const values = new Set(selectedSet);
         const subtree = new Set<string>();
         collectSubtree(option, subtree);
 
@@ -148,20 +182,16 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
           subtree.forEach((val) => values.delete(val));
         }
 
-        const state = refreshTreeStates(
-          options,
-          values,
-          new Set(indeterminateValues),
-        );
+        const state = refreshTreeStates(options, values, indeterminateSet);
         commit(state.values, state.indeterminate);
       },
-      [selectedValues, indeterminateValues, options, handleSelect, commit],
+      [selectedSet, indeterminateSet, options, handleSelect, commit],
     );
 
     /** 整列全选 / 取消全选（含全部子孙） */
     const handleCheckLevelAll = useCallback(
       (checked: boolean, opts: CascaderOption[]) => {
-        const values = new Set(selectedValues);
+        const values = new Set(selectedSet);
         const subtree = new Set<string>();
         opts.forEach((opt) => collectSubtree(opt, subtree));
 
@@ -171,14 +201,10 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
           subtree.forEach((val) => values.delete(val));
         }
 
-        const state = refreshTreeStates(
-          options,
-          values,
-          new Set(indeterminateValues),
-        );
+        const state = refreshTreeStates(options, values, indeterminateSet);
         commit(state.values, state.indeterminate);
       },
-      [selectedValues, indeterminateValues, options, commit],
+      [selectedSet, indeterminateSet, options, commit],
     );
 
     const renderColumn = (opts: CascaderOption[], level: number) => {
@@ -186,7 +212,7 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
 
       const allSelected = opts.every((opt) => isChecked(opt.value));
       const someSelected = someSelectedFn(opts);
-      const columnTitle = level === 0 ? title : selectedPaths[level - 1]?.label;
+      const columnTitle = level === 0 ? title : resolvedPaths[level - 1]?.label;
 
       return (
         <div className={`${prefix}-column`} key={level}>
@@ -203,30 +229,47 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
             全选
           </Checkbox>
 
-          <div className={`${prefix}-column-list`}>
+          <div className={`${prefix}-column-list`} role="listbox">
             {opts.map((option) => {
               const isSelected = isChecked(option.value);
-              const isIndeterminate = someSelectedFn(option.children ?? []);
+              const isIndeterminate = indeterminateSet.has(option.value);
               const hasChildren = !!option.children?.length;
-              const expanded = selectedPaths[level]?.value === option.value;
+              const expanded = resolvedPaths[level]?.value === option.value;
 
               return (
                 <div
                   key={option.value}
+                  role="option"
+                  tabIndex={0}
+                  aria-selected={expanded}
                   className={classNames(
                     `${prefix}-option`,
                     expanded && `${prefix}-option-active`,
                   )}
                   onClick={() => handleSelect(level, option)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      handleSelect(level, option);
+                    } else if (e.key === ' ') {
+                      e.preventDefault();
+                      handleCheck(!isSelected, option, level, true);
+                    }
+                  }}
                 >
                   <div className={`${prefix}-option-main`}>
-                    <Checkbox
-                      checked={isSelected}
-                      indeterminate={isIndeterminate && !isSelected}
-                      onChange={(e) =>
-                        handleCheck(e.target.checked, option, level, true)
-                      }
-                    />
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        indeterminate={isIndeterminate && !isSelected}
+                        onChange={(e) =>
+                          handleCheck(e.target.checked, option, level, true)
+                        }
+                      />
+                    </span>
                     <Tooltip title={option.tooltips} mouseEnterDelay={0.5}>
                       <span className={`${prefix}-option-label`}>
                         {option.label}
@@ -234,7 +277,9 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
                     </Tooltip>
                   </div>
                   {hasChildren && (
-                    <span className={`${prefix}-option-arrow`}>›</span>
+                    <span className={`${prefix}-option-arrow`} aria-hidden>
+                      ›
+                    </span>
                   )}
                 </div>
               );
@@ -249,17 +294,21 @@ export const CascaderPanel = forwardRef<HTMLDivElement, CascaderPanelProps>(
       const columns: React.ReactNode[] = [];
       let current = options;
 
-      for (let level = 0; level <= selectedPaths.length; level += 1) {
+      for (let level = 0; level <= resolvedPaths.length; level += 1) {
         columns.push(renderColumn(current, level));
-        const next = selectedPaths[level];
-        if (next?.children) current = next.children;
+        const next = resolvedPaths[level];
+        if (next?.children?.length) current = next.children;
         else break;
       }
       return columns;
     };
 
     return (
-      <div ref={ref} className={classNames(prefix, className)} style={style}>
+      <div
+        ref={mergedRef}
+        className={classNames(prefix, className)}
+        style={style}
+      >
         {renderColumns()}
       </div>
     );

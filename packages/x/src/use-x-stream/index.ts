@@ -55,14 +55,14 @@ export function useXStream(): UseXStreamResult {
   const controllerRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
-  // 卸载时中止在途流，避免对已卸载组件回调 setState
-  useEffect(
-    () => () => {
+  // 挂载时复位标志（兼容 React 18 StrictMode 重复挂载）；卸载时中止在途流
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
       controllerRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const abort = useCallback(() => {
     controllerRef.current?.abort();
@@ -76,8 +76,10 @@ export function useXStream(): UseXStreamResult {
     setStreaming(true);
 
     const finishStreaming = () => {
-      if (mountedRef.current) setStreaming(false);
-      if (controllerRef.current === controller) controllerRef.current = null;
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        if (mountedRef.current) setStreaming(false);
+      }
     };
 
     try {
@@ -118,14 +120,20 @@ export function useXStream(): UseXStreamResult {
           options.onMessage(chunk);
         }
       } else if (response.body) {
-        // 纯文本增量流模式：每个字节块原样产出
+        // 纯文本增量流模式：每个字节块原样产出，退出后 flush 尾部多字节 UTF-8
         const reader = response.body.getReader();
         const decoder = new TextDecoder('utf-8');
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          if (text) options.onMessage({ data: text, event: 'message' });
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const text = decoder.decode(value, { stream: true });
+            if (text) options.onMessage({ data: text, event: 'message' });
+          }
+          const tail = decoder.decode();
+          if (tail) options.onMessage({ data: tail, event: 'message' });
+        } finally {
+          reader.releaseLock();
         }
       } else {
         // 兜底：无读流的响应，整体作为一条消息

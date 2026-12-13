@@ -72,6 +72,35 @@ const LANG: Record<ArtifactType, string> = {
   custom: 'text',
 };
 
+const OBJECT_URL_REVOKE_DELAY = 1000;
+
+/** 复制文本：优先 Clipboard API，不可用时回退临时 textarea + execCommand */
+async function copyArtifactText(text: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  if (
+    typeof document === 'undefined' ||
+    typeof document.execCommand !== 'function'
+  ) {
+    throw new Error('clipboard unavailable');
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  try {
+    const ok = document.execCommand('copy');
+    if (!ok) throw new Error('execCommand copy returned false');
+  } finally {
+    document.body.removeChild(area);
+  }
+}
+
 export const ArtifactPanel: FC<ArtifactPanelProps> = ({
   title,
   subtitle,
@@ -94,16 +123,17 @@ export const ArtifactPanel: FC<ArtifactPanelProps> = ({
   style,
 }) => {
   const lang = language ?? LANG[type];
+  const canPreview = type !== 'code' || Boolean(renderPreview);
   const [innerView, setInnerView] = useState<ArtifactView>(
-    () =>
-      defaultView ?? (type === 'code' && !renderPreview ? 'code' : 'preview'),
+    () => defaultView ?? (canPreview ? 'preview' : 'code'),
   );
-  const activeView = view ?? innerView;
+  const activeView = canPreview ? (view ?? innerView) : 'code';
 
   const [innerFs, setInnerFs] = useState(defaultFullscreen);
   const isFs = fullscreen ?? innerFs;
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
 
   const setFs = useCallback(
     (next: boolean) => {
@@ -113,12 +143,13 @@ export const ArtifactPanel: FC<ArtifactPanelProps> = ({
     [fullscreen, onFullscreenChange],
   );
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFs) return;
@@ -138,12 +169,15 @@ export const ArtifactPanel: FC<ArtifactPanelProps> = ({
   const hasContent = content.length > 0;
 
   const onCopy = () => {
-    if (!hasContent || !navigator?.clipboard?.writeText) return;
-    navigator.clipboard.writeText(content).then(
+    if (!hasContent) return;
+    void copyArtifactText(content).then(
       () => {
+        if (!mountedRef.current) return;
         setCopied(true);
         if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => setCopied(false), 1500);
+        timerRef.current = setTimeout(() => {
+          if (mountedRef.current) setCopied(false);
+        }, 1500);
       },
       () => {},
     );
@@ -167,7 +201,9 @@ export const ArtifactPanel: FC<ArtifactPanelProps> = ({
       a.click();
       a.remove();
     } finally {
-      URL.revokeObjectURL?.(url);
+      setTimeout(() => {
+        URL.revokeObjectURL?.(url);
+      }, OBJECT_URL_REVOKE_DELAY);
     }
   };
 
@@ -236,20 +272,22 @@ export const ArtifactPanel: FC<ArtifactPanelProps> = ({
           {subtitle != null && <div className={c('-subtitle')}>{subtitle}</div>}
         </div>
         <div className={c('-toolbar')}>
-          <div className={c('-views')} role="group" aria-label={'视图切换'}>
-            {(['preview', 'code'] as const).map((val) =>
-              btn(
-                val === 'preview' ? '预览' : '代码',
-                () => setView(val),
-                undefined,
-                activeView === val,
-                classNames(
-                  c('-view-btn'),
-                  activeView === val && c('-view-btn--active'),
+          {canPreview ? (
+            <div className={c('-views')} role="group" aria-label={'视图切换'}>
+              {(['preview', 'code'] as const).map((val) =>
+                btn(
+                  val === 'preview' ? '预览' : '代码',
+                  () => setView(val),
+                  undefined,
+                  activeView === val,
+                  classNames(
+                    c('-view-btn'),
+                    activeView === val && c('-view-btn--active'),
+                  ),
                 ),
-              ),
-            )}
-          </div>
+              )}
+            </div>
+          ) : null}
           <div className={c('-actions')}>
             {extra}
             {copyable && btn(copied ? '已复制' : '复制', onCopy, !hasContent)}

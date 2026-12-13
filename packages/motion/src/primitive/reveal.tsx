@@ -68,12 +68,11 @@ export function Reveal({
     );
   }
 
-  // mask 形态：外层裁切容器淡入，内层内容从下方升起（时长略放大以显层次）
+  // mask 形态：外层裁切容器视口淡入，内层内容从下方升起（时长略放大以显层次）
   if (variant === 'mask') {
     return (
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once, margin }}
         transition={transition}
@@ -102,7 +101,7 @@ export function Reveal({
         ? { opacity: 0, scale: 0.96, y: 8 }
         : { opacity: 0, y: 16 };
 
-  const animateByVariant =
+  const inViewByVariant =
     variant === 'blur'
       ? { opacity: 1, y: 0, filter: 'blur(0px)' }
       : variant === 'scale'
@@ -112,8 +111,7 @@ export function Reveal({
   return (
     <motion.div
       initial={initialByVariant}
-      animate={animateByVariant}
-      whileInView={animateByVariant}
+      whileInView={inViewByVariant}
       viewport={{ once, margin }}
       transition={transition}
       style={style}

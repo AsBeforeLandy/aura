@@ -110,6 +110,27 @@ describe('useChartTransition', () => {
     });
   });
 
+  // P1 回归：数值更新为 null 时立即清空，不残留旧值
+  it('数值更新为 null 时不残留旧值', async () => {
+    const { rerender } = render(
+      <Probe matrix={[[88, 20]]} animation={{ duration: 60 }} />,
+    );
+    await waitFor(() => expect(read().progress).toBeCloseTo(1, 3), {
+      timeout: 1500,
+    });
+
+    await act(async () => {
+      rerender(<Probe matrix={[[null, 40]]} animation={{ duration: 60 }} />);
+    });
+
+    await waitFor(() => expect(read().values[0][0]).toBeNull(), {
+      timeout: 1500,
+    });
+    await waitFor(() => expect(read().values[0][1]).toBeCloseTo(40, 1), {
+      timeout: 1500,
+    });
+  });
+
   // 无障碍：系统偏好减少动效时跳过动画
   it('prefers-reduced-motion 时立即到位', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(

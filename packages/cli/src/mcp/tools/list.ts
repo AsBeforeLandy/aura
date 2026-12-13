@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
+  MISSING_ASSETS_HINT,
   formatComponentList,
   loadManifest,
   readAssetFile,
@@ -17,7 +18,7 @@ export function getComponentList(
   }
   const llms = readAssetFile('llms.txt', 'public/llms.txt', assetsDir);
   if (llms) return llms;
-  return '未找到 Aura 组件索引，请先执行 `pnpm -C packages/cli build`。';
+  return `未找到 Aura 组件索引，${MISSING_ASSETS_HINT}`;
 }
 
 export function registerListTool(server: McpServer): void {

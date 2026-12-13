@@ -117,12 +117,14 @@ export function SplitText({
         }
       : { animate: 'show' as const };
 
+  const isLine = granularity === 'line';
+  const displayMode = isLine ? 'block' : 'inline-block';
   const containerStyle: React.CSSProperties =
     variant === 'flip'
-      ? { display: 'inline-block', perspective, ...style }
-      : { display: 'inline-block', ...style };
+      ? { display: displayMode, perspective, ...style }
+      : { display: displayMode, ...style };
   const pieceStyle: React.CSSProperties = {
-    display: 'inline-block',
+    display: displayMode,
     willChange: 'transform, opacity',
     ...(variant === 'rise' && granularity === 'char'
       ? { whiteSpace: 'pre' }
@@ -143,24 +145,17 @@ export function SplitText({
         if (/^\s+$/.test(part)) return <Fragment key={i}>{part}</Fragment>;
         const pieceNode = (
           <motion.span variants={piece} aria-hidden style={pieceStyle}>
-            {granularity === 'line' ? (
-              <>
-                {i > 0 && <br />}
-                {part}
-              </>
-            ) : (
-              part
-            )}
+            {part}
           </motion.span>
         );
-        // rise 形态：每片包一层独立 overflow hidden 裁切，实现逐字升起
+        // rise 形态：每片包一层独立 overflow hidden 裁切，实现逐字/逐行升起
         return variant === 'rise' ? (
           <span
             key={i}
             style={{
-              display: 'inline-block',
+              display: displayMode,
               overflow: 'hidden',
-              verticalAlign: 'bottom',
+              verticalAlign: isLine ? undefined : 'bottom',
             }}
           >
             {pieceNode}

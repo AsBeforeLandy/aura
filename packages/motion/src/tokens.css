@@ -40,9 +40,10 @@
   --aura-motion-focus-color: #7c3aed;
 }
 
-/* 暗色：同一套语义，换成更亮的霓虹与更低的表面亮度 */
+/* 暗色通用基底：所有暗色色板共享深色表面、骨架屏与扫光令牌（默认 violet 暗色主色），
+   具体暗色色板（ocean / sunset）在下方仅覆写差异主色 */
 [data-theme='dark'],
-[data-mode='dark'][data-palette='violet'] {
+[data-mode='dark'] {
   --aura-motion-accent: #a855f7;
   --aura-motion-accent-strong: #7c3aed;
   --aura-motion-accent-soft: rgba(168, 85, 247, 0.18);
@@ -71,15 +72,12 @@
   --aura-motion-focus-color: #2563eb;
 }
 
-/* ===== Dark × Ocean ===== */
+/* ===== Dark × Ocean（仅覆写差异主色，深色表面继承自 [data-mode='dark']） ===== */
 [data-mode='dark'][data-palette='ocean'] {
   --aura-motion-accent: #60a5fa;
   --aura-motion-accent-strong: #2563eb;
   --aura-motion-accent-soft: rgba(96, 165, 250, 0.18);
   --aura-motion-accent-glow: rgba(96, 165, 250, 0.45);
-  --aura-motion-blue: #60a5fa;
-  --aura-motion-shimmer: rgba(255, 255, 255, 0.85);
-  --aura-motion-sheen: rgba(255, 255, 255, 0.18);
   --aura-motion-focus-color: #60a5fa;
 }
 
@@ -95,15 +93,12 @@
   --aura-motion-focus-color: #ea580c;
 }
 
-/* ===== Dark × Sunset ===== */
+/* ===== Dark × Sunset（仅覆写差异主色，深色表面继承自 [data-mode='dark']） ===== */
 [data-mode='dark'][data-palette='sunset'] {
   --aura-motion-accent: #fb923c;
   --aura-motion-accent-strong: #ea580c;
   --aura-motion-accent-soft: rgba(251, 146, 60, 0.18);
   --aura-motion-accent-glow: rgba(251, 146, 60, 0.45);
-  --aura-motion-blue: #60a5fa;
-  --aura-motion-shimmer: rgba(255, 255, 255, 0.85);
-  --aura-motion-sheen: rgba(255, 255, 255, 0.18);
   --aura-motion-focus-color: #fb923c;
 }
 

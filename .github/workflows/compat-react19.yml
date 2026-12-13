@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   react19:
-    name: Build & Test on React 19 (excluding charts-3d)
+    name: Build & Test on React 19 (All 11 Packages)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,11 +44,10 @@ jobs:
           node-version: 24
           cache: 'pnpm'
 
-      # 仅在 CI 临时 workspace 内通过根 package.json 覆写 React 19 依赖（绝不提交）：
+      # 仅在 CI 临时 workspace 内通过根 package.json 覆写 React 19 与 R3F v9 依赖（绝不提交）：
       # - 强制将 react / react-dom / @types/react / @types/react-dom 提升至 ^19.0.0；
-      # - 本工作流显式排除 @aura-react-comp/charts-3d：其依赖的 @react-three/fiber v8
-      #   显式声明 peerDependencies react: ^18.0.0，React 19 支持待 R3F v9 升级窗口。
-      - name: Override React to v19 in temporary CI workspace
+      # - 同步将 @react-three/fiber 提升至 ^9.0.0，验证全仓 11 个公开包（含 charts-3d）在 React 19 下全绿。
+      - name: Override React to v19 and R3F to v9 in temporary CI workspace
         run: |
           node -e '
             const fs = require("node:fs");
@@ -59,10 +58,14 @@ jobs:
               "react-dom": "^19.0.0",
               "@types/react": "^19.0.0",
               "@types/react-dom": "^19.0.0",
+              "@react-three/fiber": "^9.0.0",
             };
             pkg.devDependencies = {
               ...(pkg.devDependencies || {}),
-              ...react19Map,
+              react: react19Map.react,
+              "react-dom": react19Map["react-dom"],
+              "@types/react": react19Map["@types/react"],
+              "@types/react-dom": react19Map["@types/react-dom"],
             };
             pkg.pnpm = {
               ...(pkg.pnpm || {}),
@@ -74,7 +77,7 @@ jobs:
             fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
           '
 
-      # 由于临时覆写了 React 19 版本，需使用 --no-frozen-lockfile 重新解析依赖，
+      # 由于临时覆写了 React 19 与 R3F v9 版本，需使用 --no-frozen-lockfile 重新解析依赖，
       # 同时保留 --ignore-scripts 跳过 root 的 `prepare: dumi setup`。
       - name: Install dependencies with React 19
         run: |
@@ -82,16 +85,20 @@ jobs:
           node -e '
             const reactVer = require("./node_modules/react/package.json").version;
             const reactDomVer = require("./node_modules/react-dom/package.json").version;
-            console.log(`Resolved react@${reactVer}, react-dom@${reactDomVer}`);
+            const r3fVer = require("./packages/charts-3d/node_modules/@react-three/fiber/package.json").version;
+            console.log(`Resolved react@${reactVer}, react-dom@${reactDomVer}, @react-three/fiber@${r3fVer}`);
             if (!reactVer.startsWith("19.") || !reactDomVer.startsWith("19.")) {
               throw new Error(`Expected React 19, got react@${reactVer} / react-dom@${reactDomVer}`);
             }
+            if (!r3fVer.startsWith("9.")) {
+              throw new Error(`Expected @react-three/fiber 9, got ${r3fVer}`);
+            }
           '
 
-      # 构建除 @aura-react-comp/charts-3d 之外的全部核心包（R3F v8 锁定 React 18，待 v9 升级窗口）
-      - name: Build core packages under React 19
-        run: pnpm --filter '!@aura-react-comp/charts-3d' --filter './packages/*' build
+      # 构建全部 11 个公开包（含 @aura-react-comp/charts-3d）
+      - name: Build all packages under React 19
+        run: pnpm --filter './packages/*' build
 
-      # 运行除 charts-3d 之外全部核心包的 Vitest 单元测试（显式 --exclude 避免 packages/charts 子串匹配到 packages/charts-3d）
-      - name: Run unit tests under React 19
-        run: pnpm exec vitest run --exclude 'packages/charts-3d/**' packages/shared packages/request packages/icons packages/design packages/motion packages/charts/ packages/x packages/editor packages/business packages/cli
+      # 运行全部 11 个公开包的 Vitest 单元测试
+      - name: Run full unit tests under React 19
+        run: pnpm exec vitest run packages/shared packages/request packages/icons packages/design packages/motion packages/charts/ packages/charts-3d packages/x packages/editor packages/business packages/cli

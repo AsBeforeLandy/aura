@@ -8,6 +8,7 @@
 import { useRef, type ReactNode } from 'react';
 import {
   motion,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -28,31 +29,51 @@ export interface ParallaxProps {
   className?: string;
 }
 
-function useLayerOffset(
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  speed: number,
-  smooth: number,
-): MotionValue<number> {
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start end', 'end start'],
-  });
-  const raw = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [speed * 100, speed * -100],
-  );
-  const springed = useSpring(raw, { stiffness: 150, damping: 30 });
-  return smooth > 0 ? springed : raw;
-}
-
 export function Parallax({
   layers,
   smooth = 0,
   style,
   className,
 }: ParallaxProps) {
+  const reduced = useReducedMotion();
+
+  if (reduced) {
+    return (
+      <div className={className} style={{ position: 'relative', ...style }}>
+        {layers.map((layer, i) => (
+          <div key={i}>{layer.node}</div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <ParallaxMotion
+      layers={layers}
+      smooth={smooth}
+      style={style}
+      className={className}
+    />
+  );
+}
+
+/** 仅创建单一 useScroll 实例并共享给所有层，避免 N 层重复订阅滚动事件 */
+function ParallaxMotion({
+  layers,
+  smooth,
+  style,
+  className,
+}: {
+  layers: ParallaxLayerSpec[];
+  smooth: number;
+  style?: React.CSSProperties;
+  className?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start end', 'end start'],
+  });
 
   return (
     <div
@@ -63,7 +84,7 @@ export function Parallax({
       {layers.map((layer, i) => (
         <ParallaxLayer
           key={i}
-          containerRef={containerRef}
+          scrollYProgress={scrollYProgress}
           speed={layer.speed}
           smooth={smooth}
         >
@@ -75,16 +96,22 @@ export function Parallax({
 }
 
 function ParallaxLayer({
-  containerRef,
+  scrollYProgress,
   speed,
   smooth,
   children,
 }: {
-  containerRef: React.RefObject<HTMLDivElement | null>;
+  scrollYProgress: MotionValue<number>;
   speed: number;
   smooth: number;
   children: ReactNode;
 }) {
-  const y = useLayerOffset(containerRef, speed, smooth);
+  const raw = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [speed * 100, speed * -100],
+  );
+  const springed = useSpring(raw, { stiffness: 150, damping: 30 });
+  const y = smooth > 0 ? springed : raw;
   return <motion.div style={{ y }}>{children}</motion.div>;
 }

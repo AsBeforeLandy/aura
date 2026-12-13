@@ -65,7 +65,7 @@ describe('Marquee', () => {
     expect(screen.getAllByText('AURA').length).toBe(2);
   });
 
-  it('副本对读屏隐藏，且间距放在每份内容尾部（保证 -50% 位移对齐一个周期）', () => {
+  it('副本对读屏与键盘焦点同时隔离（aria-hidden + inert），且间距放在每份内容尾部', () => {
     const { container } = render(
       <Marquee gap={24}>
         <span>AURA</span>
@@ -77,6 +77,7 @@ describe('Marquee', () => {
     expect(copies).toHaveLength(1);
     copies.forEach((copy) => {
       expect((copy as HTMLElement).style.paddingRight).toBe('24px');
+      expect(copy.hasAttribute('inert')).toBe(true);
     });
   });
 });

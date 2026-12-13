@@ -56,17 +56,18 @@ import { ThemeProvider, useTheme } from '@aura-react-comp/design';
 }
 ```
 
-## 组件总览（36 个）
+## 组件总览（60 个）
 
-| 分类     | 组件                                                     |
-| -------- | -------------------------------------------------------- |
-| 通用     | Button、Icon、Typography、Space、Divider                 |
-| 布局     | Layout、Flex、Scrollbar                                  |
-| 导航     | Menu、Breadcrumb、Pagination、Steps、Dropdown            |
-| 表单     | Input、Textarea、Select、Checkbox、Radio、Switch         |
-| 表单高级 | Slider、Rate、Upload、Form                               |
-| 数据展示 | Tag、Badge、Avatar、Tooltip、Card、Collapse、Tabs、Empty |
-| 反馈     | Alert、Spin、Message、Notification、Result、Popconfirm   |
+| 分类     | 组件                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 全局配置 | ConfigProvider、ThemeProvider、LocaleProvider                                                                                  |
+| 通用     | Button、Typography、Space、Divider                                                                                             |
+| 布局     | Layout、Flex、Grid（Row / Col）、Scrollbar、Affix                                                                              |
+| 导航     | Menu、Breadcrumb、Pagination、Steps、Dropdown、Anchor                                                                          |
+| 表单     | Input、InputNumber、Textarea、AutoComplete、Select、Cascader、TreeSelect、DatePicker、TimePicker、Checkbox、Radio、Switch      |
+| 表单高级 | Slider、Rate、Segmented、Transfer、Upload、Form                                                                                |
+| 数据展示 | Table、Tree、List、Descriptions、Statistic、Timeline、Image、Tag、Badge、Avatar、Tooltip、Popover、Card、Collapse、Tabs、Empty |
+| 反馈     | Modal、Drawer、Alert、Spin、Skeleton、Progress、Message、Notification、Result、Popconfirm                                      |
 
 完整 API 与在线示例见 [文档站](https://asbeforelandy.github.io/aura/)。
 

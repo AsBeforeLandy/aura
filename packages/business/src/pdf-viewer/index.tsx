@@ -298,6 +298,9 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
     const loadingTaskRef = useRef<PdfDocumentLoadingTask | null>(null);
     const renderTaskRef = useRef<PdfRenderTask | null>(null);
 
+    // 解构缩放区间边界作为稳定原始值依赖，避免父级传入内联数组导致渲染 effect 反复重跑
+    const [minScale, maxScale] = scaleRange;
+
     const isControlled = controlledOpen !== undefined;
     const [innerOpen, setInnerOpen] = useState(defaultOpen);
     const visible = isControlled ? controlledOpen : innerOpen;
@@ -332,13 +335,24 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
       [isControlled, onOpenChange],
     );
 
-    // 关闭即销毁文档与渲染任务，避免大文件滞留内存；状态一并复位
+    // 关闭即销毁文档与渲染任务，避免大文件滞留内存；状态与画布显存一并复位
     useEffect(() => {
       if (visible) return;
       renderTaskRef.current?.cancel();
       renderTaskRef.current = null;
       loadingTaskRef.current?.destroy();
       loadingTaskRef.current = null;
+      if (panRafRef.current != null) {
+        window.cancelAnimationFrame(panRafRef.current);
+        panRafRef.current = null;
+      }
+      pendingPanRef.current = null;
+      panStartRef.current = null;
+      setPanning(false);
+      if (canvasRef.current) {
+        canvasRef.current.width = 0;
+        canvasRef.current.height = 0;
+      }
       setPdfDoc(null);
       setNumPages(0);
       setPageNumber(1);
@@ -353,13 +367,28 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
     useEffect(() => {
       if (!visible || !url) return;
       let cancelled = false;
+      let localTask: PdfDocumentLoadingTask | null = null;
+      let destroyed = false;
+
+      const destroyLocalTask = () => {
+        if (destroyed || !localTask) return;
+        destroyed = true;
+        void localTask.destroy();
+        if (loadingTaskRef.current === localTask) {
+          loadingTaskRef.current = null;
+        }
+      };
+
       setLoading(true);
       setError(null);
 
-      const load = async () => {
+      const load = async (): Promise<PdfDocumentProxy | null> => {
         // pdf.js 的消息通道依赖 Promise.try 转发参数，先确保其行为正确
         await ensurePromiseTry();
+        if (cancelled) return null;
+
         const pdfjs = await resolvePdfjs(pdfjsSrc);
+        if (cancelled) return null;
 
         if (pdfjsSrc) {
           // 运行时加载的实例：
@@ -371,6 +400,7 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
             const workerModule = await nativeImport<{
               WorkerMessageHandler?: unknown;
             }>(deriveWorkerUrl(pdfjsSrc));
+            if (cancelled) return null;
             (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker =
               workerModule;
           }
@@ -381,6 +411,7 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
           if (!hasExplicitWorkerSrc(pdfjs, workerSrc)) {
             // 未显式配置 worker 时走主线程渲染：零配置、无外部请求，且不受打包器影响
             await ensureMainThreadWorker();
+            if (cancelled) return null;
           }
         }
 
@@ -396,16 +427,21 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
           iccUrl: withBase('iccs/'),
           standardFontDataUrl: withBase('standard_fonts/'),
         });
+        localTask = loadingTask;
+        if (cancelled) {
+          destroyLocalTask();
+          return null;
+        }
         loadingTaskRef.current = loadingTask;
         return loadingTask.promise;
       };
 
       load()
         .then((doc) => {
+          if (!doc) return;
           if (cancelled) {
-            // 弹窗已关闭或 url 已变更，立即释放避免泄漏
-            void loadingTaskRef.current?.destroy();
-            loadingTaskRef.current = null;
+            // 弹窗已关闭或 url 已变更，仅释放本次局部任务，避免误杀新任务
+            destroyLocalTask();
             return;
           }
           setPdfDoc(doc);
@@ -414,19 +450,20 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
           fitPendingRef.current = true;
         })
         .catch((err: unknown) => {
-          if (cancelled) return;
+          if (cancelled) {
+            destroyLocalTask();
+            return;
+          }
           setError(err instanceof Error ? err.message : String(err));
           setLoading(false);
         });
 
       return () => {
         cancelled = true;
-        // url 变更 / 关闭 / 卸载时释放当前文档：
-        // - 尚在加载的文档由上方 cancelled 分支销毁（未进 ref，不会重复销毁）
-        // - 已加载完成的文档在此销毁并清空 ref，供后续分支安全跳过
+        // url 变更 / 关闭 / 卸载时仅释放本次局部加载任务，避免快速切换 url 时误杀新任务
         renderTaskRef.current?.cancel();
-        loadingTaskRef.current?.destroy();
-        loadingTaskRef.current = null;
+        renderTaskRef.current = null;
+        destroyLocalTask();
       };
     }, [visible, url, assetBaseUrl, reloadToken, workerSrc, pdfjsSrc]);
 
@@ -437,6 +474,7 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
       setLoading(true);
       // 主动取消上一次渲染，避免快速翻页 / 缩放时旧任务覆盖画布
       renderTaskRef.current?.cancel();
+      renderTaskRef.current = null;
 
       const render = async () => {
         try {
@@ -445,16 +483,16 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
           if (cancelled || !canvas) return;
 
           // 「适合宽度」：用容器可用宽度反推缩放比例，钳制在 scaleRange 内；
-          // 仅在文档刚加载完执行一次，之后交由用户手动缩放（不再干预）
+          // 仅在容器宽度就绪（available > 0）后清空标志，避免首次弹窗动画期间宽为 0 错失适配
           if (autoFitWidth && fitPendingRef.current) {
-            fitPendingRef.current = false;
             const available = stageRef.current?.clientWidth ?? 0;
             if (available > 0) {
+              fitPendingRef.current = false;
               const baseWidth = page.getViewport({ scale: 1, rotation }).width;
               const fitted = clamp(
                 Number((available / baseWidth).toFixed(3)),
-                scaleRange[0],
-                scaleRange[1],
+                minScale,
+                maxScale,
               );
               if (fitted !== scale) {
                 setScale(fitted);
@@ -484,6 +522,8 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
 
       return () => {
         cancelled = true;
+        renderTaskRef.current?.cancel();
+        renderTaskRef.current = null;
       };
     }, [
       pdfDoc,
@@ -492,7 +532,8 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
       rotation,
       visible,
       autoFitWidth,
-      scaleRange,
+      minScale,
+      maxScale,
     ]);
 
     // 卸载兜底：组件销毁时释放文档与未完成的帧回调
@@ -522,9 +563,9 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
 
     const zoom = useCallback(
       (direction: 1 | -1) => {
-        setScale((prev) => stepScale(prev, direction, scaleRange));
+        setScale((prev) => stepScale(prev, direction, [minScale, maxScale]));
       },
-      [scaleRange],
+      [minScale, maxScale],
     );
 
     const rotate = useCallback(() => {
@@ -566,6 +607,11 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
     };
 
     const handlePanEnd = () => {
+      if (panRafRef.current != null) {
+        window.cancelAnimationFrame(panRafRef.current);
+        panRafRef.current = null;
+      }
+      pendingPanRef.current = null;
       panStartRef.current = null;
       setPanning(false);
     };
@@ -593,7 +639,7 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
                 <Button
                   size="small"
                   onClick={() => zoom(-1)}
-                  disabled={!pdfDoc || scale <= scaleRange[0]}
+                  disabled={!pdfDoc || scale <= minScale}
                 >
                   缩小
                 </Button>
@@ -603,7 +649,7 @@ const PdfViewer = forwardRef<HTMLDivElement, PdfViewerProps>(
                 <Button
                   size="small"
                   onClick={() => zoom(1)}
-                  disabled={!pdfDoc || scale >= scaleRange[1]}
+                  disabled={!pdfDoc || scale >= maxScale}
                 >
                   放大
                 </Button>

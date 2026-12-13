@@ -89,6 +89,21 @@ export async function* parseSSEStream(
       }
     }
 
+    // flush 尾部尚未解码完成的多字节 UTF-8 序列并消费残留完整帧
+    buffer += decoder.decode();
+    buffer = buffer.replace(/^\uFEFF/, '');
+
+    let tailIndex = findFrameEnd(buffer);
+    while (tailIndex !== -1) {
+      const frame = buffer.slice(0, tailIndex);
+      buffer = buffer.slice(tailIndex + frameEndLength(buffer, tailIndex));
+
+      const chunk = parseFrame(frame);
+      if (chunk) yield chunk;
+
+      tailIndex = findFrameEnd(buffer);
+    }
+
     // 流结束但缓冲区还有内容：宽容地把最后一条未以空行收尾的帧产出
     if (buffer.trim()) {
       const chunk = parseFrame(buffer);

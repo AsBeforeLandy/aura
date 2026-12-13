@@ -47,7 +47,12 @@ export interface ConfigProviderProps {
   /** 受控明暗主题模式 */
   theme?: ThemeMode;
   /**
-   * 非受控明暗主题初始值
+   * 非受控明暗主题初始值（优先于 defaultTheme）
+   * @default 'light'
+   */
+  defaultMode?: ThemeMode;
+  /**
+   * 非受控明暗主题初始值（等价于 defaultMode，保留兼容）
    * @default 'light'
    */
   defaultTheme?: ThemeMode;
@@ -102,6 +107,7 @@ const ConfigSizeContext = createContext<InternalConfigState>({
 export const ConfigProvider: React.FC<ConfigProviderProps> = ({
   locale,
   theme,
+  defaultMode,
   defaultTheme,
   palette,
   defaultPalette,
@@ -140,6 +146,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
 
   const hasThemeProps =
     theme !== undefined ||
+    defaultMode !== undefined ||
     defaultTheme !== undefined ||
     palette !== undefined ||
     defaultPalette !== undefined;
@@ -170,8 +177,10 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
     content = (
       <ThemeProvider
         theme={theme}
-        defaultTheme={
-          defaultTheme ?? (parent.hasProvider ? parentTheme.mode : 'light')
+        defaultMode={
+          defaultMode ??
+          defaultTheme ??
+          (parent.hasProvider ? parentTheme.mode : 'light')
         }
         palette={palette}
         defaultPalette={

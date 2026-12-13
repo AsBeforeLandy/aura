@@ -34,11 +34,11 @@ export type {
   TransitionBaseProps,
 } from './primitive/transition';
 export { Reveal } from './primitive/reveal';
-export type { RevealProps } from './primitive/reveal';
+export type { RevealProps, RevealVariant } from './primitive/reveal';
 export { NumberTicker } from './primitive/number-ticker';
 export type { NumberTickerProps } from './primitive/number-ticker';
 export { SplitText } from './primitive/split-text';
-export type { SplitTextProps } from './primitive/split-text';
+export type { SplitTextProps, SplitVariant } from './primitive/split-text';
 export { Typewriter } from './primitive/typewriter';
 export type { TypewriterProps } from './primitive/typewriter';
 export { InViewport } from './primitive/in-viewport';
@@ -70,9 +70,12 @@ export type { PageTransitionProps } from './composed/page-transition';
 export { ViewTransition, useViewTransition } from './composed/view-transition';
 export type { ViewTransitionProps } from './composed/view-transition';
 export { ScrollDriven, ScrollProgressBar } from './composed/scroll-driven';
-export type { ScrollDrivenProps } from './composed/scroll-driven';
+export type {
+  ScrollDrivenProps,
+  ScrollProgressBarProps,
+} from './composed/scroll-driven';
 export { Parallax } from './composed/parallax';
-export type { ParallaxProps } from './composed/parallax';
+export type { ParallaxProps, ParallaxLayerSpec } from './composed/parallax';
 export { PathDraw } from './composed/path-draw';
 export type { PathDrawProps } from './composed/path-draw';
 export {

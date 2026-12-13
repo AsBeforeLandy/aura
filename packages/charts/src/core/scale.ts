@@ -101,16 +101,25 @@ function roundToStep(value: number, step: number): number {
  *
  * @param count 期望的刻度数量（实际数量会因取整而围绕它浮动）
  */
+const MAX_TICKS = 1000;
+
 export function linearTicks(min: number, max: number, count = 5): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
   if (min === max) return [min];
 
-  const step = niceStep((max - min) / Math.max(1, count));
-  const start = Math.ceil(min / step) * step;
+  const lo = Math.min(min, max);
+  const hi = Math.max(min, max);
+  const step = niceStep((hi - lo) / Math.max(1, count));
+  if (!Number.isFinite(step) || step <= 0) return [lo, hi];
+  const start = Math.ceil(lo / step) * step;
   const out: number[] = [];
-  // 容忍浮点误差，避免边界刻度被漏掉
+  // 容忍浮点误差，避免边界刻度被漏掉；加迭代上限防止极端范围死循环
   const epsilon = step * 1e-9;
-  for (let value = start; value <= max + epsilon; value += step) {
+  for (
+    let value = start;
+    value <= hi + epsilon && out.length < MAX_TICKS;
+    value += step
+  ) {
     out.push(roundToStep(value, step));
   }
   return out;
@@ -151,10 +160,17 @@ export function createLinearScale(options: LinearScaleOptions): LinearScale {
     const invertFn = (px: number) => d0 + ((px - p0) / (p1 - p0 || 1)) * span;
 
     const ticksFn = (count = 5): number[] => {
-      if (tickStep) {
+      if (tickStep !== undefined && Number.isFinite(tickStep) && tickStep > 0) {
+        if (!Number.isFinite(d0) || !Number.isFinite(d1)) return [];
+        const lo = Math.min(d0, d1);
+        const hi = Math.max(d0, d1);
         const out: number[] = [];
-        const start = Math.ceil(d0 / tickStep) * tickStep;
-        for (let v = start; v <= d1 + tickStep * 1e-9; v += tickStep) {
+        const start = Math.ceil(lo / tickStep) * tickStep;
+        for (
+          let v = start;
+          v <= hi + tickStep * 1e-9 && out.length < MAX_TICKS;
+          v += tickStep
+        ) {
           out.push(roundToStep(v, tickStep));
         }
         return out;
@@ -271,14 +287,15 @@ function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** 根据一组数值求 [min, max]，忽略 null / NaN */
+/** 根据一组数值求 [min, max]，忽略 null / undefined / NaN / Infinity */
 export function extentOf(
   values: readonly (number | null | undefined)[],
 ): Extent {
   let min = Infinity;
   let max = -Infinity;
   for (const value of values) {
-    if (value === null || value === undefined || Number.isNaN(value)) continue;
+    if (value === null || value === undefined || !Number.isFinite(value))
+      continue;
     if (value < min) min = value;
     if (value > max) max = value;
   }

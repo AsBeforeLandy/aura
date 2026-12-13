@@ -30,8 +30,15 @@ export function useChartTransition(
 ): ChartTransition {
   const hash = hashMatrix(matrix);
 
+  const immediate =
+    !animation.enabled ||
+    animation.duration <= 0 ||
+    prefersReducedMotion() ||
+    typeof document === 'undefined' ||
+    typeof requestAnimationFrame === 'undefined';
+
   const displayRef = useRef<(number | null)[][]>(matrix);
-  const progressRef = useRef(0);
+  const progressRef = useRef(immediate ? 1 : 0);
   const mountedRef = useRef(false);
 
   const [, forceRender] = useReducer((tick: number) => tick + 1, 0);
@@ -111,11 +118,11 @@ export function useChartTransition(
         progressRef.current = eased;
         displayRef.current = to;
       } else {
-        // 更新：逐格插值。null 不参与插值（缺失就是缺失）
+        // 更新：逐格插值。null 不参与插值（更新为 null 时立即清空，避免残留旧值）
         displayRef.current = to.map((row, rowIndex) =>
           row.map((target, columnIndex) => {
-            const previous = from[rowIndex]?.[columnIndex] ?? target ?? 0;
-            if (target === null) return previous === null ? null : previous;
+            if (target === null) return null;
+            const previous = from[rowIndex]?.[columnIndex] ?? null;
             if (previous === null) return target;
             return previous + (target - previous) * eased;
           }),

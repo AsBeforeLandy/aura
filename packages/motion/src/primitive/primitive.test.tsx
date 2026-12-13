@@ -38,6 +38,22 @@ describe('Reveal', () => {
     expect(screen.getByText('第一项')).toBeTruthy();
     expect(screen.getByText('第四项')).toBeTruthy();
   });
+
+  it('未进入视口前保持初始隐藏态（不被 animate 提前冲掉）', () => {
+    const { container } = render(
+      <>
+        <Reveal variant="fade">
+          <div>淡入揭示</div>
+        </Reveal>
+        <Reveal variant="mask">
+          <div>遮罩揭示</div>
+        </Reveal>
+      </>,
+    );
+    const nodes = container.children;
+    expect((nodes[0] as HTMLElement).style.opacity).toBe('0');
+    expect((nodes[1] as HTMLElement).style.opacity).toBe('0');
+  });
 });
 
 describe('InViewport', () => {
@@ -109,6 +125,33 @@ describe('FocusRing', () => {
     expect(host.querySelector('[aria-hidden]')).toBeTruthy();
 
     fireEvent.focusOut(btn);
+    expect(host.querySelector('[aria-hidden]')).toBeNull();
+  });
+
+  it('忽略容器自身获焦，且容器内兄弟元素间切焦点不清空焦点环', () => {
+    const { container } = render(
+      <FocusRing>
+        <button type="button">按钮A</button>
+        <button type="button">按钮B</button>
+      </FocusRing>,
+    );
+    const host = container.firstElementChild as HTMLElement;
+
+    // 容器自身（tabIndex=-1）点击获焦时不应出现环
+    fireEvent.focusIn(host);
+    expect(host.querySelector('[aria-hidden]')).toBeNull();
+
+    const btnA = screen.getByRole('button', { name: '按钮A' });
+    const btnB = screen.getByRole('button', { name: '按钮B' });
+    fireEvent.focusIn(btnA);
+    expect(host.querySelector('[aria-hidden]')).toBeTruthy();
+
+    // 焦点移向同容器内兄弟元素 btnB，不应闪烁移除环
+    fireEvent.focusOut(btnA, { relatedTarget: btnB });
+    expect(host.querySelector('[aria-hidden]')).toBeTruthy();
+
+    // 焦点移出容器外，环才消失
+    fireEvent.focusOut(btnB, { relatedTarget: document.body });
     expect(host.querySelector('[aria-hidden]')).toBeNull();
   });
 });

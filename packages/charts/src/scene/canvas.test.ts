@@ -91,9 +91,17 @@ function createContext() {
   return ctx;
 }
 
-function setup() {
+function setup(clientWidth = 200, clientHeight = 100) {
   const ctx = createContext();
   const canvas = document.createElement('canvas');
+  Object.defineProperty(canvas, 'clientWidth', {
+    configurable: true,
+    value: clientWidth,
+  });
+  Object.defineProperty(canvas, 'clientHeight', {
+    configurable: true,
+    value: clientHeight,
+  });
   vi.spyOn(canvas, 'getContext').mockReturnValue(
     ctx as unknown as CanvasRenderingContext2D,
   );
@@ -196,5 +204,47 @@ describe('paintScene', () => {
       { kind: 'rect', key: 'r', x: 0, y: 0, width: 0, height: 0, fill: '#000' },
     ]);
     expect(ctx.calls).toContain('fill');
+  });
+
+  // P0 回归：隐藏容器（clientWidth/clientHeight 为 0）直接返回，防止物理宽高乘 dpr 指数膨胀
+  it('隐藏容器（clientWidth=0）多次重绘不膨胀物理尺寸', () => {
+    const { ctx, canvas } = setup(0, 0);
+    canvas.width = 400;
+    canvas.height = 200;
+
+    paintScene(
+      canvas,
+      [
+        {
+          kind: 'rect',
+          key: 'r',
+          x: 0,
+          y: 0,
+          width: 10,
+          height: 10,
+          fill: '#000',
+        },
+      ],
+      { dpr: 2 },
+    );
+    paintScene(
+      canvas,
+      [
+        {
+          kind: 'rect',
+          key: 'r',
+          x: 0,
+          y: 0,
+          width: 10,
+          height: 10,
+          fill: '#000',
+        },
+      ],
+      { dpr: 2 },
+    );
+
+    expect(canvas.width).toBe(400);
+    expect(canvas.height).toBe(200);
+    expect(ctx.calls).toHaveLength(0);
   });
 });

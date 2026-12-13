@@ -181,11 +181,13 @@ export function HeatmapChart({
 
   const colorAt = useCallback(
     (value: number): string => {
-      const from = colorRange?.[0] ?? withAlpha(theme.emphasis, 0.08);
+      const from =
+        colorRange?.[0] ??
+        mixColor(theme.emphasis, theme.tooltip.background, 0.88);
       const to = colorRange?.[1] ?? theme.emphasis;
       return mixColor(from, to, normalize(value, range[0], range[1]));
     },
-    [colorRange, theme.emphasis, range],
+    [colorRange, theme.emphasis, theme.tooltip.background, range],
   );
 
   const cellSize = Math.max(0, xScale.step - cellGap);

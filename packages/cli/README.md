@@ -4,7 +4,7 @@ Aura UI 面向 **AI Agent 开发时代** 的命令行与 MCP Server 工具包：
 
 原生适配 **Claude Code、OpenAI Codex、Google Antigravity、Tencent WorkBuddy、ZCode、Alibaba Qoder、ByteDance Trae（别名 `trea`）、Cursor、Windsurf** 与通用 **`.agents/skills`** 标准。
 
-> 本包内置全 10 个组件库的离线 AI 资产（141 条组件与 Provider 元数据、Design/X/Motion Tokens、LLMs 三件套与 4 份 Skills，打包于 `dist/assets/`），运行期不依赖 Aura 源码，任何外部项目均可通过 `npx -y @aura-react-comp/cli` 零配置使用。
+> 本包内置全 11 个公开包生态的离线 AI 资产（164 条组件与模块元数据、Design/X/Motion Tokens、LLMs 三件套与 4 份 Skills，打包于 `dist/assets/`），运行期不依赖 Aura 源码，任何外部项目均可通过 `npx -y @aura-react-comp/cli` 零配置使用。
 
 ## 快速开始
 
@@ -37,8 +37,8 @@ aura --help
 | `aura mcp`                | 启动 Stdio MCP Server（9 工具 + 5 Resources + 2 Prompts）  | —                                                                                                                                     |
 | `aura mcp-config [tools]` | 输出或安全合并各主流 AI 工具 MCP 配置（JSON / Codex TOML） | `-g, --global`、`--local`、`-w, --write`、`--dry-run`                                                                                 |
 | `aura skill`              | 安装标准 `<skill-name>/SKILL.md` 到指定 AI Agent 工具      | `-t, --tool <tools>`（兼容 `--ide`）、`-g, --global`、`-d, --dir <dir>`、`--format <skill-dir\|flat\|mdc>`、`--dry-run`、`-l, --list` |
-| `aura search <query>`     | 按中英文意图跨全 10 包加权检索组件                         | `-p, --package <pkg>`、`-n, --limit <n>`、`--json`                                                                                    |
-| `aura list [package]`     | 列出全 10 包或指定包的组件索引                             | `--json`                                                                                                                              |
+| `aura search <query>`     | 按中英文意图跨全 11 包加权检索组件                         | `-p, --package <pkg>`、`-n, --limit <n>`、`--json`                                                                                    |
+| `aura list [package]`     | 列出全 11 包或指定包的组件索引                             | `--json`                                                                                                                              |
 | `aura doc <component>`    | 查询任意组件文档、示例或公开 TypeScript 类型               | `--demo`、`--types`、`--json`                                                                                                         |
 | `aura token [filter]`     | 查询全量 CSS Variables（`design` + `x` + `motion`）        | `-s, --scope <all\|design\|x\|motion>`、`--json`                                                                                      |
 | `aura doctor`             | 诊断 Node、离线资产与 10 大 AI Agent 工具的接入状态        | `--json`                                                                                                                              |

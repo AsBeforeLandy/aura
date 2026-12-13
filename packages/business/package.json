@@ -22,6 +22,9 @@
   "author": "Aura Team",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "main": "esm/index.js",
   "module": "esm/index.js",
   "types": "esm/index.d.ts",
@@ -46,6 +49,7 @@
     "dev": "father dev"
   },
   "peerDependencies": {
+    "@ant-design/icons": ">=5.0.0",
     "antd": ">=6.0.0",
     "pdfjs-dist": "^6.0.0",
     "react": ">=18.0.0",
@@ -61,6 +65,7 @@
     "@aura-react-comp/design": "workspace:*"
   },
   "devDependencies": {
+    "@ant-design/icons": "^6",
     "less": "^4.9.1",
     "pdfjs-dist": "6.3.289"
   },

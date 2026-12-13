@@ -4,9 +4,19 @@ import type { Locale } from 'antd/es/locale';
 import zhCN from 'antd/locale/zh_CN';
 import {
   antdTokenOverrides,
+  auraTokens,
   readRuntimeAuraColors,
   type RuntimeAuraColors,
 } from '@aura-react-comp/shared';
+
+/** 静态默认令牌：保证 SSR 与客户端首帧渲染完全一致，避免水合不匹配 */
+const DEFAULT_RUNTIME_COLORS: RuntimeAuraColors = {
+  colorPrimary: auraTokens.colors.primary[700],
+  success: auraTokens.colors.success,
+  warning: auraTokens.colors.warning,
+  error: auraTokens.colors.error,
+  info: auraTokens.colors.info,
+};
 
 export interface BusinessProviderProps {
   children: React.ReactNode;
@@ -38,12 +48,24 @@ export interface BusinessProviderProps {
  * 与 charts 包 useChartTheme 的订阅策略一致。
  */
 function useRuntimeThemeColors(): RuntimeAuraColors {
+  // 首帧始终使用静态默认令牌，保证 SSR 与客户端水合一致；挂载后再同步运行时 CSS 变量
   const [colors, setColors] = useState<RuntimeAuraColors>(
-    readRuntimeAuraColors,
+    DEFAULT_RUNTIME_COLORS,
   );
 
   useEffect(() => {
-    const update = () => setColors(readRuntimeAuraColors());
+    const update = () => {
+      const next = readRuntimeAuraColors();
+      setColors((prev) =>
+        prev.colorPrimary === next.colorPrimary &&
+        prev.success === next.success &&
+        prev.warning === next.warning &&
+        prev.error === next.error &&
+        prev.info === next.info
+          ? prev
+          : next,
+      );
+    };
     update();
 
     if (

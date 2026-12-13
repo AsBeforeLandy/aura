@@ -9,7 +9,7 @@ import {
   type AgentToolSpec,
   type SkillFormat,
 } from '../utils/agents.js';
-import { resolveSkillsDir } from '../utils/assets.js';
+import { MISSING_ASSETS_HINT, resolveSkillsDir } from '../utils/assets.js';
 
 export interface SkillFileInfo {
   file: string;
@@ -111,7 +111,7 @@ export function resolveSkillTargetDir(
 export function formatSkillsListText(assetsDir?: string): string {
   const skills = listAvailableSkills(assetsDir);
   if (skills.length === 0) {
-    return '未找到 Skill 资产。请先运行 `pnpm -C packages/cli build`。';
+    return `未找到 Skill 资产。${MISSING_ASSETS_HINT}`;
   }
 
   const skillLines = skills.map(
@@ -202,9 +202,7 @@ export async function installSkill(
 ): Promise<InstallSkillResult> {
   const skills = listAvailableSkills(options.assetsDir);
   if (skills.length === 0) {
-    throw new Error(
-      '未找到 Skill 资产目录。请先运行 `pnpm -C packages/cli build` 或重新安装 @aura-react-comp/cli。',
-    );
+    throw new Error(`未找到 Skill 资产目录。${MISSING_ASSETS_HINT}`);
   }
 
   const cwd = options.cwd ?? process.cwd();

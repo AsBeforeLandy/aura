@@ -105,6 +105,17 @@ describe('ThemeProvider', () => {
     resetRootAttrs();
   });
 
+  it('defaultMode seeds uncontrolled mode and takes precedence over defaultTheme', () => {
+    render(
+      <ThemeProvider defaultMode="dark" defaultTheme="light">
+        <div>Default Mode</div>
+      </ThemeProvider>,
+    );
+    expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    resetRootAttrs();
+  });
+
   it('scoped mode isolates theme attributes on a wrapper element without mutating documentElement', () => {
     resetRootAttrs();
     const { container } = render(
@@ -241,6 +252,29 @@ describe('useTheme', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     // toggleTheme 与 toggleMode 是同一动作
     expect(result!.mode).toBe('dark');
+    resetRootAttrs();
+  });
+
+  it('should toggle mode starting from defaultMode in uncontrolled mode', () => {
+    let result: ReturnType<typeof useTheme>;
+    const Consumer = () => {
+      result = useTheme();
+      return null;
+    };
+
+    render(
+      <ThemeProvider defaultMode="dark">
+        <Consumer />
+      </ThemeProvider>,
+    );
+    expect(result!.mode).toBe('dark');
+    expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
+
+    act(() => {
+      result!.toggleMode();
+    });
+    expect(result!.mode).toBe('light');
+    expect(document.documentElement.getAttribute('data-mode')).toBe('light');
     resetRootAttrs();
   });
 });

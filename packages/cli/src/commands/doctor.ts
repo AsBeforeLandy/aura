@@ -7,7 +7,11 @@ import {
   resolveToolSkillsDir,
   type AgentToolId,
 } from '../utils/agents.js';
-import { loadManifest, readAssetFile } from '../utils/assets.js';
+import {
+  MISSING_ASSETS_HINT,
+  loadManifest,
+  readAssetFile,
+} from '../utils/assets.js';
 import { parseDesignTokens } from '../mcp/tools/token.js';
 import { listAvailableSkills } from './skill.js';
 
@@ -222,7 +226,7 @@ export function formatDoctorReport(report: DoctorReport): string {
     '',
     '## 1. 运行时与离线资产',
     `- Node.js：\`${report.nodeVersion}\` ${report.nodeSupported ? '✅' : '⚠️ 建议升级至 ^20.19 || ^22.13 || >=24'}`,
-    `- 离线资产：${report.assets.ready ? '✅ 完备' : '❌ 缺失（请执行 pnpm -C packages/cli build）'}（${report.assets.packagesCount} 包 / ${report.assets.componentsCount} 组件、${report.assets.skillsCount} 份 Skills、${report.assets.tokensCount} 个 Tokens、LLMs 三件套 ${report.assets.llmsReady ? '✅' : '❌'}）`,
+    `- 离线资产：${report.assets.ready ? '✅ 完备' : `❌ 缺失（${MISSING_ASSETS_HINT}）`}（${report.assets.packagesCount} 包 / ${report.assets.componentsCount} 组件、${report.assets.skillsCount} 份 Skills、${report.assets.tokensCount} 个 Tokens、LLMs 三件套 ${report.assets.llmsReady ? '✅' : '❌'}）`,
     `- 当前项目 Aura 依赖：${pkgEntries.length > 0 ? pkgEntries.map(([k, v]) => `\`${k}@${v}\``).join('、') : '未在当前目录 package.json 检测到 @aura-react-comp/* 依赖'}`,
     `- 项目指令块：AGENTS.md ${report.instructions.agentsMdReady ? '✅' : '—'} | CLAUDE.md ${report.instructions.claudeMdReady ? '✅' : '—'}`,
     '',
@@ -236,11 +240,14 @@ export function formatDoctorReport(report: DoctorReport): string {
   ].join('\n');
 }
 
-/** 终端入口：执行 `aura doctor`。 */
+/** 终端入口：执行 `aura doctor`。运行时版本不兼容或离线资产缺失时设置非零退出码。 */
 export async function doctorCommand(
-  options: { json?: boolean } = {},
+  options: DoctorOptions = {},
 ): Promise<void> {
-  const report = runDoctor();
+  const report = runDoctor(options);
+  if (!report.nodeSupported || !report.assets.ready) {
+    process.exitCode = 1;
+  }
   if (options.json) {
     console.log(JSON.stringify(report, null, 2));
     return;

@@ -114,9 +114,20 @@ describe('CascaderPanel', () => {
   // ---- 边界 ----
   it('边界：取消一个子级后父级退出选中并转半选', () => {
     const onChange = vi.fn();
-    const { container } = render(
-      <CascaderPanel options={TREE} value={['east']} onChange={onChange} />,
-    );
+    const Controlled = () => {
+      const [val, setVal] = React.useState<string[]>(['east']);
+      return (
+        <CascaderPanel
+          options={TREE}
+          value={val}
+          onChange={(next, opts) => {
+            onChange(next, opts);
+            setVal(next);
+          }}
+        />
+      );
+    };
+    const { container } = render(<Controlled />);
     // 展开并取消「杭州」
     fireEvent.click(optionRow(container, '华东'));
     fireEvent.click(optionRow(container, '浙江'));
@@ -126,6 +137,76 @@ describe('CascaderPanel', () => {
     expect(values).toEqual(['nb', 'js']);
     expect(checkboxIn(optionRow(container, '华东')).indeterminate).toBe(true);
     expect(checkboxIn(optionRow(container, '浙江')).indeterminate).toBe(true);
+  });
+
+  it('边界：受控模式下传入部分子节点时父级自动半选，点击不擅改内部态', () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <CascaderPanel options={TREE} value={['hz']} onChange={onChange} />,
+    );
+    expect(checkboxIn(optionRow(container, '华东')).checked).toBe(false);
+    expect(checkboxIn(optionRow(container, '华东')).indeterminate).toBe(true);
+
+    // 传入同一父级下全部叶子节点时，父级自动呈全选态
+    rerender(
+      <CascaderPanel
+        options={TREE}
+        value={['hz', 'nb', 'js']}
+        onChange={onChange}
+      />,
+    );
+    expect(checkboxIn(optionRow(container, '华东')).checked).toBe(true);
+    expect(checkboxIn(optionRow(container, '华东')).indeterminate).toBe(false);
+
+    // 受控态未更新 value 时，勾选仅触发回调、不擅改内部 UI
+    fireEvent.click(checkboxIn(optionRow(container, '华南')));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(lastValues(onChange)).toEqual(['east', 'south']);
+    expect(checkboxIn(optionRow(container, '华南')).checked).toBe(false);
+  });
+
+  it('边界：异步更新 options 后已展开列自动读取最新节点数据', () => {
+    const initial: CascaderOption[] = [
+      { label: '华东', value: 'east', children: [] },
+    ];
+    const { container, rerender, getAllByText, getByText } = render(
+      <CascaderPanel options={initial} />,
+    );
+    fireEvent.click(optionRow(container, '华东'));
+
+    const loaded: CascaderOption[] = [
+      {
+        label: '华东区',
+        value: 'east',
+        children: [{ label: '上海', value: 'sh' }],
+      },
+    ];
+    rerender(<CascaderPanel options={loaded} />);
+    // 首列选项与第二列标题均同步更新为最新 label，并展开新加载的子节点
+    expect(getAllByText('华东区')).toHaveLength(2);
+    expect(getByText('上海')).toBeDefined();
+  });
+
+  it('边界：勾选 Checkbox 仅触发一次 onCurrentClick，且支持键盘交互', () => {
+    const onCurrentClick = vi.fn();
+    const onChange = vi.fn();
+    const { container } = render(
+      <CascaderPanel
+        options={TREE}
+        onCurrentClick={onCurrentClick}
+        onChange={onChange}
+      />,
+    );
+    const eastRow = optionRow(container, '华东');
+    fireEvent.click(checkboxIn(eastRow));
+    expect(onCurrentClick).toHaveBeenCalledTimes(1);
+
+    // 键盘 Enter 展开，Space 切换勾选
+    const southRow = optionRow(container, '华南');
+    fireEvent.keyDown(southRow, { key: 'Enter' });
+    expect(optionRow(container, '广东')).toBeDefined();
+    fireEvent.keyDown(southRow, { key: ' ' });
+    expect(lastValues(onChange)).toEqual(['east', 'south']);
   });
 
   it('边界：列首全选输出最大粒度选项，取消则整体清空', () => {

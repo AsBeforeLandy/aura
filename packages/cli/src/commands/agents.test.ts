@@ -17,6 +17,7 @@ import {
   detectInstalledAgentTools,
   mergeMcpConfigFile,
   parseAgentToolsList,
+  parseJsonLenient,
   resolveAgentTool,
   upsertAgentsInstructions,
   upsertTomlMcpSection,
@@ -24,7 +25,7 @@ import {
 import { findWorkspaceRoot, getCliPackageRoot } from '../utils/paths.js';
 import { AURA_RESOURCE_URIS } from '../mcp/resources.js';
 import { formatSearchResults, searchComponents } from '../mcp/tools/search.js';
-import { formatDoctorReport, runDoctor } from './doctor.js';
+import { doctorCommand, formatDoctorReport, runDoctor } from './doctor.js';
 import { runInitAgent } from './init.js';
 import { buildMcpConfigResult } from './mcp-config.js';
 import { buildSearchOutput } from './search.js';
@@ -376,5 +377,93 @@ describe('@aura-react-comp/cli AI Agent 多工具适配与编排命令', () => {
     const reportText = formatDoctorReport(afterDoc);
     expect(reportText).toContain('Aura AI Agent 环境体检报告');
     expect(AURA_RESOURCE_URIS.length).toBe(5);
+  });
+
+  it('parseJsonLenient：字符串感知移除 //、/* */ 注释与尾逗号，不误伤 URL 与字符串内容', () => {
+    const raw = `{
+      // 顶层行注释（包含 "引号" 不影响状态）
+      "endpoint": "https://example.com/a/*keep*/?x=1", /* 行尾块注释 */
+      "note": "保留, ] 和, } 以及转义引号 \\" // 不截断",
+      /* 多行
+         块注释 */
+      "list": [
+        "item-1",
+        "item-2", /* 数组尾逗号前块注释 */
+      ],
+    }`;
+    const parsed = parseJsonLenient(raw) as {
+      endpoint: string;
+      note: string;
+      list: string[];
+    };
+    expect(parsed.endpoint).toBe('https://example.com/a/*keep*/?x=1');
+    expect(parsed.note).toBe('保留, ] 和, } 以及转义引号 " // 不截断');
+    expect(parsed.list).toEqual(['item-1', 'item-2']);
+  });
+
+  it('upsertTomlMcpSection：安全处理多行 args 数组与嵌套括号，不截断后续 TOML 节', () => {
+    const existing = [
+      '[features]',
+      'skills = true',
+      '',
+      '[mcp_servers.aura-ui]',
+      'command = "npx"',
+      'args = [',
+      '  "-y",',
+      '  ["nested-like-header"],',
+      '  "@aura-react-comp/cli",',
+      '  "mcp",',
+      ']',
+      '',
+      '[mcp_servers.other]',
+      'command = "echo"',
+      'args = ["keep"]',
+      '',
+    ].join('\n');
+
+    const updated = upsertTomlMcpSection(
+      existing,
+      '[mcp_servers.aura-ui]\ncommand = "node"\nargs = ["/abs/index.js", "mcp"]',
+    );
+
+    expect(updated.match(/\[mcp_servers\.aura-ui\]/g)?.length).toBe(1);
+    expect(updated).toContain('command = "node"');
+    expect(updated).not.toContain('nested-like-header');
+    expect(updated).toContain('[features]\nskills = true');
+    expect(updated).toContain(
+      '[mcp_servers.other]\ncommand = "echo"\nargs = ["keep"]',
+    );
+  });
+
+  it('doctorCommand：离线资产缺失时输出外部用户升级提示并设置 process.exitCode = 1', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const prevExitCode = process.exitCode;
+    process.exitCode = undefined;
+
+    try {
+      // 传入空临时目录模拟离线资产缺失
+      await doctorCommand({
+        cwd: tempDir,
+        homeDir: fakeHome,
+        assetsDir: tempDir,
+      });
+      expect(process.exitCode).toBe(1);
+      const output = String(logSpy.mock.calls[0]?.[0] ?? '');
+      expect(output).toContain('@aura-react-comp/cli');
+      expect(output).toContain('pnpm -C packages/cli build');
+
+      // 资产完整时不应置为失败
+      process.exitCode = undefined;
+      logSpy.mockClear();
+      await doctorCommand({
+        cwd: tempDir,
+        homeDir: fakeHome,
+        assetsDir,
+        json: true,
+      });
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      process.exitCode = prevExitCode;
+    }
   });
 });

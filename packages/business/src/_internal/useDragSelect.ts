@@ -77,6 +77,10 @@ export function useDragSelect({
   const [dragging, setDragging] = useState(false);
   const [start, setStart] = useState<DragPoint | null>(null);
   const [end, setEnd] = useState<DragPoint | null>(null);
+  /** 同步记录拖拽状态与起止点，避免快速拖拽时因 React 批处理读到陈旧闭包或每帧重建回调 */
+  const draggingRef = useRef(false);
+  const startRef = useRef<DragPoint | null>(null);
+  const endRef = useRef<DragPoint | null>(null);
   /** 本次拖拽累计的最大位移，用于区分「单击」与「拖拽」 */
   const movedRef = useRef(0);
   /** 最新坐标（尚未提交到 state） */
@@ -94,6 +98,7 @@ export function useDragSelect({
     const point = pendingRef.current;
     if (point) {
       pendingRef.current = null;
+      endRef.current = point;
       setEnd(point);
     }
   }, []);
@@ -111,6 +116,23 @@ export function useDragSelect({
     },
     [],
   );
+
+  // disabled 切为 true 时强制中断拖拽态，及时释放 body.style.userSelect
+  useEffect(() => {
+    if (!disabled || !draggingRef.current) return;
+    draggingRef.current = false;
+    startRef.current = null;
+    endRef.current = null;
+    pendingRef.current = null;
+    movedRef.current = 0;
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setDragging(false);
+    setStart(null);
+    setEnd(null);
+  }, [disabled]);
 
   // 拖拽期间禁止文本选中，避免出现浏览器默认的蓝色选区
   useEffect(() => {
@@ -134,9 +156,13 @@ export function useDragSelect({
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      if (disabled) return;
+      // 仅响应鼠标主键，过滤右键 / 中键避免误触发框选
+      if (disabled || e.button !== 0) return;
       e.preventDefault();
       const point = toRelative(e);
+      draggingRef.current = true;
+      startRef.current = point;
+      endRef.current = point;
       movedRef.current = 0;
       pendingRef.current = null;
       setDragging(true);
@@ -148,44 +174,51 @@ export function useDragSelect({
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      if (!dragging) return;
+      if (!draggingRef.current) return;
       const point = toRelative(e);
-      if (start) {
+      const origin = startRef.current;
+      if (origin) {
         movedRef.current = Math.max(
           movedRef.current,
-          Math.abs(point.x - start.x) + Math.abs(point.y - start.y),
+          Math.abs(point.x - origin.x) + Math.abs(point.y - origin.y),
         );
       }
       pendingRef.current = point;
       scheduleFlush();
     },
-    [dragging, start, toRelative, scheduleFlush],
+    [toRelative, scheduleFlush],
   );
 
   const finish = useCallback(() => {
+    if (!draggingRef.current) return;
     // 抬起时可能仍有未提交的坐标，直接取用以免选区偏小
-    const finalEnd = pendingRef.current ?? end;
+    const origin = startRef.current;
+    const finalEnd = pendingRef.current ?? endRef.current;
+    const isDrag = movedRef.current >= DRAG_THRESHOLD;
+    draggingRef.current = false;
+    startRef.current = null;
+    endRef.current = null;
     pendingRef.current = null;
+    movedRef.current = 0;
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
     setDragging(false);
-    if (start && finalEnd) {
-      onSelectRef.current(
-        {
-          left: Math.min(start.x, finalEnd.x),
-          top: Math.min(start.y, finalEnd.y),
-          right: Math.max(start.x, finalEnd.x),
-          bottom: Math.max(start.y, finalEnd.y),
-        },
-        { isDrag: movedRef.current >= DRAG_THRESHOLD },
-      );
-    }
     setStart(null);
     setEnd(null);
-    movedRef.current = 0;
-  }, [start, end]);
+    if (origin && finalEnd) {
+      onSelectRef.current(
+        {
+          left: Math.min(origin.x, finalEnd.x),
+          top: Math.min(origin.y, finalEnd.y),
+          right: Math.max(origin.x, finalEnd.x),
+          bottom: Math.max(origin.y, finalEnd.y),
+        },
+        { isDrag },
+      );
+    }
+  }, []);
 
   const overlayStyle = useMemo<React.CSSProperties>(() => {
     if (!start || !end) {
@@ -207,11 +240,9 @@ export function useDragSelect({
       onMouseDown: handleMouseDown,
       onMouseMove: handleMouseMove,
       onMouseUp: finish,
-      onMouseLeave: () => {
-        if (dragging) finish();
-      },
+      onMouseLeave: finish,
     }),
-    [handleMouseDown, handleMouseMove, finish, dragging],
+    [handleMouseDown, handleMouseMove, finish],
   );
 
   return {

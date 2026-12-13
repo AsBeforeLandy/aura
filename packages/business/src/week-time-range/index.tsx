@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { useDragSelect } from '../_internal/useDragSelect';
 import type { DragRect, DragSelectMeta } from '../_internal/useDragSelect';
@@ -8,6 +8,7 @@ import {
   formatMinutes,
   isCovered,
   mergeRanges,
+  normalizeWeekValue,
   subtractRange,
   WEEK_LABELS_MONDAY_FIRST,
   WEEK_LABELS_SUNDAY_FIRST,
@@ -99,6 +100,17 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
     const bodyRef = useRef<HTMLDivElement>(null);
     /** 拖拽结束后抑制紧随其后的 click，避免同一时段被切换两次 */
     const suppressClickRef = useRef(false);
+    const suppressTimerRef = useRef<number | null>(null);
+
+    useEffect(
+      () => () => {
+        if (suppressTimerRef.current != null) {
+          window.clearTimeout(suppressTimerRef.current);
+          suppressTimerRef.current = null;
+        }
+      },
+      [],
+    );
 
     /** 自定义单元格尺寸：以 CSS 变量注入，矩阵与表头自动跟随 */
     const sizeVarStyle =
@@ -124,10 +136,14 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
         : undefined;
 
     const isControlled = value !== undefined;
-    const [innerValue, setInnerValue] = useState<WeekTimeRangeValue>(
-      () => defaultValue ?? createEmptyValue(),
+    const [innerValue, setInnerValue] = useState<WeekTimeRangeValue>(() =>
+      normalizeWeekValue(defaultValue),
     );
-    const currentValue: WeekTimeRangeValue = isControlled ? value : innerValue;
+    const rawValue = isControlled ? value : innerValue;
+    const currentValue = useMemo(
+      () => normalizeWeekValue(rawValue),
+      [rawValue],
+    );
 
     const slots = useMemo(() => buildSlots(stepMinutes), [stepMinutes]);
     const slotsPerHour = 60 / stepMinutes;
@@ -175,8 +191,12 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
 
       // 真实拖拽后浏览器仍会补发一次 click，这里将其抑制
       suppressClickRef.current = true;
-      window.setTimeout(() => {
+      if (suppressTimerRef.current != null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+      suppressTimerRef.current = window.setTimeout(() => {
         suppressClickRef.current = false;
+        suppressTimerRef.current = null;
       }, 0);
 
       const bodyEl = bodyRef.current;
@@ -297,7 +317,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
 
               {/* 数据行：星期标签 + 时间格 */}
               {labels.map((label, dayIndex) => (
-                <React.Fragment key={label}>
+                <React.Fragment key={dayIndex}>
                   <div className={`${prefix}-week`}>{label}</div>
                   {slots.map((slot, slotIndex) => {
                     const selected = isCovered(currentValue[dayIndex] ?? [], [
@@ -310,6 +330,11 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                       <div
                         key={slot.label}
                         data-slot={`${dayIndex}-${slotIndex}`}
+                        role="checkbox"
+                        aria-checked={selected}
+                        aria-label={`${label} ${slot.label}`}
+                        aria-disabled={disabled || undefined}
+                        tabIndex={disabled ? -1 : 0}
                         title={`${label} ${slot.label}`}
                         className={classNames(
                           `${prefix}-cell`,
@@ -321,6 +346,13 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                         onClick={() => {
                           if (suppressClickRef.current) return;
                           toggleSlot(dayIndex, slotIndex);
+                        }}
+                        onKeyDown={(e) => {
+                          if (disabled) return;
+                          if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            toggleSlot(dayIndex, slotIndex);
+                          }
                         }}
                       />
                     );
@@ -351,10 +383,7 @@ export const WeekTimeRange = forwardRef<HTMLDivElement, WeekTimeRangeProps>(
                 {currentValue.map(
                   (ranges, dayIndex) =>
                     ranges.length > 0 && (
-                      <div
-                        key={labels[dayIndex]}
-                        className={`${prefix}-summary-row`}
-                      >
+                      <div key={dayIndex} className={`${prefix}-summary-row`}>
                         <span className={`${prefix}-summary-label`}>
                           {labels[dayIndex]}：
                         </span>

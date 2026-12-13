@@ -117,4 +117,64 @@ describe('Chart（option 配置式）', () => {
     );
     expect(screen.queryByRole('group', { name: '图例' })).toBeNull();
   });
+
+  // P1 回归：area + bar 混合走 ComboChart，纯数值 scatter 走 ScatterChart，pie 兼容对象项
+  it('area 与 bar 混合走组合图而非纯 AreaChart', () => {
+    const { container } = render(
+      <Chart
+        animation={false}
+        option={{
+          xAxis: { data: ['1月', '2月'] },
+          series: [
+            { type: 'area', name: '面积', data: [10, 20] },
+            { type: 'bar', name: '柱状', data: [15, 25] },
+          ],
+        }}
+      />,
+    );
+    expect(
+      container.querySelector('[data-aura-chart="cartesian"]'),
+    ).not.toBeNull();
+    // 2 根柱 + 1 条面积填充 + 1 条折线 = 至少 4 个 path
+    expect(container.querySelectorAll('path').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('纯数值 scatter option 分发至 ScatterChart', () => {
+    const { container } = render(
+      <Chart
+        animation={false}
+        option={{
+          xAxis: { data: [10, 20, 30] },
+          series: [{ type: 'scatter', name: '分布', data: [5, 15, 25] }],
+        }}
+      />,
+    );
+    expect(
+      container.querySelector('[data-aura-chart="scatter"]'),
+    ).not.toBeNull();
+    expect(container.querySelectorAll('path')).toHaveLength(3);
+  });
+
+  it('pie option 兼容 { name, value } 对象项格式', () => {
+    const { container } = render(
+      <Chart
+        animation={false}
+        option={{
+          series: [
+            {
+              type: 'pie',
+              name: '渠道',
+              data: [
+                { name: '搜索', value: 60 },
+                { name: '直接', value: 40 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(container.querySelector('[data-aura-chart="pie"]')).not.toBeNull();
+    expect(container.textContent).toContain('搜索');
+    expect(container.textContent).toContain('直接');
+  });
 });

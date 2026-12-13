@@ -25,17 +25,25 @@ afterEach(() => {
 });
 
 describe('LottiePlayer', () => {
-  it('渲染 role=img 容器并应用尺寸', () => {
-    render(
+  it('渲染 role=img 容器、默认 aria-label 并应用尺寸', () => {
+    const { rerender } = render(
       <LottiePlayer
         src="https://cdn.example.com/a.json"
         width={200}
         height={150}
       />,
     );
-    const el = screen.getByRole('img');
+    const el = screen.getByRole('img', { name: '动画' });
     expect(el.style.width).toBe('200px');
     expect(el.style.height).toBe('150px');
+
+    rerender(
+      <LottiePlayer
+        src="https://cdn.example.com/a.json"
+        ariaLabel="加载中动画"
+      />,
+    );
+    expect(screen.getByRole('img', { name: '加载中动画' })).toBeTruthy();
   });
 
   it('加载动画并透传 src / renderer / loop / autoplay', async () => {

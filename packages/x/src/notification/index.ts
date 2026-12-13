@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /** 当前来源（origin）的浏览器通知授权状态 */
 export type XNotificationPermission = NotificationPermission;
@@ -63,18 +63,31 @@ function currentPermission(): XNotificationPermission {
 
 /** 本模块发出的通知，按 tag 索引；未传 tag 的用内部序号占位 */
 const opened = new Map<string, Notification>();
+/** 追踪 duration 自动关闭定时器，在手动关闭、事件关闭或同 tag 替换时及时清理 */
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
 let seq = 0;
+
+function clearTimer(key: string): void {
+  const timer = timers.get(key);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    timers.delete(key);
+  }
+}
 
 function closeByTags(tags?: string[]): void {
   if (!getNative()) return;
 
   if (!tags || tags.length === 0) {
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
     opened.forEach((instance) => instance.close());
     opened.clear();
     return;
   }
 
   for (const tag of tags) {
+    clearTimer(tag);
     const instance = opened.get(tag);
     if (instance) {
       instance.close();
@@ -129,24 +142,34 @@ function open(args: XNotificationOpenArgs): void {
   }
 
   const key = rest.tag ?? `__aura_x_${seq++}`;
+  // 同 tag 替换时清除旧通知尚未触发的 duration 定时器
+  clearTimer(key);
   opened.set(key, instance);
 
   instance.onclick = (event) => onClick?.(event, () => closeByTags([key]));
   instance.onshow = (event) => onShow?.(event);
   instance.onclose = (event) => {
-    opened.delete(key);
+    if (opened.get(key) === instance) {
+      clearTimer(key);
+      opened.delete(key);
+    }
     onClose?.(event);
   };
   instance.onerror = (event) => {
-    opened.delete(key);
+    if (opened.get(key) === instance) {
+      clearTimer(key);
+      opened.delete(key);
+    }
     onError?.(event);
   };
 
   if (typeof duration === 'number' && duration > 0) {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      timers.delete(key);
       instance.close();
-      opened.delete(key);
+      if (opened.get(key) === instance) opened.delete(key);
     }, duration);
+    timers.set(key, timer);
   }
 }
 
@@ -176,14 +199,19 @@ export const XNotification: XNotificationApi = {
 export function useNotification(): UseNotificationResult {
   const [permission, setPermission] =
     useState<XNotificationPermission>('denied');
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     setPermission(currentPermission());
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const request = useCallback(async () => {
     const next = await requestPermission();
-    setPermission(next);
+    if (mountedRef.current) setPermission(next);
     return next;
   }, []);
 

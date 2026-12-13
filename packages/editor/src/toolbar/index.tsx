@@ -12,6 +12,7 @@ import { getCellVerticalAlign, setCellVerticalAlign } from '../table-align';
 import {
   AlignBottomVIcon,
   AlignCenterIcon,
+  AlignJustifyIcon,
   AlignLeftIcon,
   AlignMiddleVIcon,
   AlignRightIcon,
@@ -47,6 +48,7 @@ export interface ToolbarProps {
 
 const TEXT = {
   'zh-CN': {
+    toolbar: '编辑器工具栏',
     undo: '撤销',
     redo: '重做',
     bold: '加粗',
@@ -70,10 +72,14 @@ const TEXT = {
     alignRight: '右对齐',
     alignJustify: '两端对齐',
     link: '链接',
+    linkDialog: '插入链接',
     linkPlaceholder: '输入链接地址，留空则移除链接',
     image: '图片',
+    imageDialog: '插入图片',
     imagePlaceholder: '输入图片地址',
     upload: '上传图片',
+    uploading: '上传中…',
+    uploadError: '图片上传失败',
     insert: '确定',
     cancel: '取消',
     table: '表格',
@@ -92,6 +98,7 @@ const TEXT = {
     headings: '标题',
   },
   'en-US': {
+    toolbar: 'Editor toolbar',
     undo: 'Undo',
     redo: 'Redo',
     bold: 'Bold',
@@ -115,10 +122,14 @@ const TEXT = {
     alignRight: 'Align right',
     alignJustify: 'Justify',
     link: 'Link',
+    linkDialog: 'Insert link',
     linkPlaceholder: 'Enter URL, leave empty to remove',
     image: 'Image',
+    imageDialog: 'Insert image',
     imagePlaceholder: 'Enter image URL',
     upload: 'Upload',
+    uploading: 'Uploading...',
+    uploadError: 'Image upload failed',
     insert: 'Apply',
     cancel: 'Cancel',
     table: 'Table',
@@ -142,6 +153,9 @@ interface ToolButtonProps {
   label: string;
   active?: boolean;
   disabled?: boolean;
+  expanded?: boolean;
+  hasPopup?: 'dialog';
+  buttonRef?: React.RefObject<HTMLButtonElement>;
   onClick: () => void;
   children: React.ReactNode;
 }
@@ -150,11 +164,15 @@ function ToolButton({
   label,
   active,
   disabled,
+  expanded,
+  hasPopup,
+  buttonRef,
   onClick,
   children,
 }: ToolButtonProps) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={classNames(
         prefixCls('editor__tool'),
@@ -162,7 +180,9 @@ function ToolButton({
       )}
       title={label}
       aria-label={label}
-      aria-pressed={active}
+      aria-pressed={expanded === undefined ? active : undefined}
+      aria-expanded={expanded}
+      aria-haspopup={hasPopup}
       disabled={disabled}
       // 关键：阻止默认行为，否则点按钮会先让编辑区失焦、选区丢失
       onMouseDown={(event) => event.preventDefault()}
@@ -173,18 +193,25 @@ function ToolButton({
   );
 }
 
-/** 轻量气泡：点击外部或 Esc 关闭 */
+/** 轻量气泡：点击外部或 Esc 关闭（Esc 关闭时归还焦点至触发按钮） */
 function Popover({
+  dialogLabel,
   trigger,
   children,
   align = 'left',
 }: {
-  trigger: (props: { open: boolean; toggle: () => void }) => React.ReactNode;
+  dialogLabel: string;
+  trigger: (props: {
+    open: boolean;
+    toggle: () => void;
+    triggerRef: React.RefObject<HTMLButtonElement>;
+  }) => React.ReactNode;
   children: (props: { close: () => void }) => React.ReactNode;
   align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -193,7 +220,10 @@ function Popover({
         setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -205,9 +235,15 @@ function Popover({
 
   return (
     <div className={prefixCls('editor__popover-wrap')} ref={ref}>
-      {trigger({ open, toggle: () => setOpen((prev) => !prev) })}
+      {trigger({
+        open,
+        toggle: () => setOpen((prev) => !prev),
+        triggerRef,
+      })}
       {open ? (
         <div
+          role="dialog"
+          aria-label={dialogLabel}
           className={classNames(
             prefixCls('editor__popover'),
             align === 'right' && prefixCls('editor__popover--right'),
@@ -239,9 +275,21 @@ const FONT_SIZES = [
  */
 export function Toolbar({ editor, features, locale }: ToolbarProps) {
   const t = TEXT[locale] ?? TEXT['zh-CN'];
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const setLink = useCallback(
     (url: string) => {
+      if (editor.isDestroyed) return;
       const chain = editor.chain().focus().extendMarkRange('link');
       if (!url) chain.unsetLink().run();
       else chain.setLink({ href: url }).run();
@@ -251,20 +299,31 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
 
   const insertImage = useCallback(
     (src: string) => {
-      if (!src) return;
+      if (!src || editor.isDestroyed) return;
       editor.chain().focus().setImage({ src }).run();
     },
     [editor],
   );
 
   const handleUpload = useCallback(
-    async (file: File) => {
+    async (file: File): Promise<boolean> => {
       const upload = features.image.upload;
-      if (!upload) return;
-      const url = await upload(file);
-      insertImage(url);
+      if (!upload) return false;
+      setUploading(true);
+      setUploadError(null);
+      try {
+        const url = await upload(file);
+        if (!mountedRef.current || editor.isDestroyed) return false;
+        if (url) insertImage(url);
+        return true;
+      } catch {
+        if (mountedRef.current) setUploadError(t.uploadError);
+        return false;
+      } finally {
+        if (mountedRef.current) setUploading(false);
+      }
     },
-    [features.image.upload, insertImage],
+    [editor, features.image.upload, insertImage, t.uploadError],
   );
 
   const headingValue = (() => {
@@ -280,7 +339,7 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
     <div
       className={prefixCls('editor__toolbar')}
       role="toolbar"
-      aria-label="编辑器工具栏"
+      aria-label={t.toolbar}
     >
       {features.undoRedo && (
         <div className={prefixCls('editor__group')}>
@@ -474,6 +533,13 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
           >
             <AlignRightIcon />
           </ToolButton>
+          <ToolButton
+            label={t.alignJustify}
+            active={editor.isActive({ textAlign: 'justify' })}
+            onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+          >
+            <AlignJustifyIcon />
+          </ToolButton>
         </div>
       )}
 
@@ -539,10 +605,14 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
       <div className={prefixCls('editor__group')}>
         {features.link && (
           <Popover
-            trigger={({ open, toggle }) => (
+            dialogLabel={t.linkDialog}
+            trigger={({ open, toggle, triggerRef }) => (
               <ToolButton
                 label={t.link}
                 active={editor.isActive('link') || open}
+                expanded={open}
+                hasPopup="dialog"
+                buttonRef={triggerRef}
                 onClick={toggle}
               >
                 <LinkIcon />
@@ -581,8 +651,19 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
 
         {features.image.enabled && (
           <Popover
-            trigger={({ open, toggle }) => (
-              <ToolButton label={t.image} active={open} onClick={toggle}>
+            dialogLabel={t.imageDialog}
+            trigger={({ open, toggle, triggerRef }) => (
+              <ToolButton
+                label={t.image}
+                active={open}
+                expanded={open}
+                hasPopup="dialog"
+                buttonRef={triggerRef}
+                onClick={() => {
+                  setUploadError(null);
+                  toggle();
+                }}
+              >
                 <ImageIcon />
               </ToolButton>
             )}
@@ -609,25 +690,43 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
                   placeholder={t.imagePlaceholder}
                   autoFocus
                 />
+                {uploadError ? (
+                  <div className={prefixCls('editor__error')} role="alert">
+                    {uploadError}
+                  </div>
+                ) : null}
                 <div className={prefixCls('editor__form-row')}>
                   {features.image.upload && (
-                    <label className={prefixCls('editor__secondary')}>
-                      {t.upload}
+                    <>
+                      <button
+                        type="button"
+                        className={prefixCls('editor__secondary')}
+                        disabled={uploading}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {uploading ? t.uploading : t.upload}
+                      </button>
                       <input
+                        ref={fileInputRef}
                         type="file"
                         accept={features.image.accept}
+                        aria-label={t.upload}
                         hidden
                         onChange={async (event) => {
-                          const file = event.target.files?.[0];
-                          if (file) await handleUpload(file);
-                          close();
+                          const inputEl = event.currentTarget;
+                          const file = inputEl.files?.[0];
+                          inputEl.value = '';
+                          if (!file) return;
+                          const ok = await handleUpload(file);
+                          if (ok && mountedRef.current) close();
                         }}
                       />
-                    </label>
+                    </>
                   )}
                   <button
                     type="submit"
                     className={prefixCls('editor__primary')}
+                    disabled={uploading}
                   >
                     {t.insert}
                   </button>
@@ -641,15 +740,15 @@ export function Toolbar({ editor, features, locale }: ToolbarProps) {
           <ToolButton
             label={t.table}
             active={inTable}
-            onClick={() =>
-              inTable
-                ? editor.chain().focus().deleteTable().run()
-                : editor
-                    .chain()
-                    .focus()
-                    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                    .run()
-            }
+            onClick={() => {
+              // 已在表格内时不再无确认直接删除表格，删除请通过下方表格操作栏执行
+              if (inTable) return;
+              editor
+                .chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run();
+            }}
           >
             <TableIcon />
           </ToolButton>

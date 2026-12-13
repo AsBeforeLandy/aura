@@ -517,4 +517,114 @@ describe('useAgent', () => {
     expect(result.current.status).toBe('awaiting-approval');
     expect(result.current.pendingApprovals).toHaveLength(2);
   });
+
+  it('边界：工具审批执行期间（running）忽略并发 approveToolCall 与 rejectToolCall', async () => {
+    let releaseFirst: (() => void) | null = null;
+    const secondExecute = vi.fn(() => 'second-ok');
+
+    const { result } = renderHook(() =>
+      useAgent({
+        tools: [
+          {
+            name: 't1',
+            requiresApproval: true,
+            execute: async () => {
+              await new Promise<void>((resolve) => {
+                releaseFirst = resolve;
+              });
+              return 'first-ok';
+            },
+          },
+          {
+            name: 't2',
+            requiresApproval: true,
+            execute: secondExecute,
+          },
+        ],
+        onModelStep: async ({ step, emitToolCall, emitText }) => {
+          if (step === 1) {
+            emitToolCall({ id: 'c1', name: 't1', arguments: {} });
+            emitToolCall({ id: 'c2', name: 't2', arguments: {} });
+            return;
+          }
+          emitText('完成');
+        },
+      }),
+    );
+
+    act(() => result.current.send('双审批任务'));
+    await waitFor(() =>
+      expect(result.current.status).toBe('awaiting-approval'),
+    );
+
+    // 开始执行 c1（挂起中），状态立即切到 running
+    let approveFirstPromise!: Promise<void>;
+    act(() => {
+      approveFirstPromise = result.current.approveToolCall('c1');
+    });
+    expect(result.current.status).toBe('running');
+
+    // 并发审批 / 拒绝 c2 必须被守卫忽略
+    await act(async () => {
+      await result.current.approveToolCall('c2');
+      result.current.rejectToolCall('c2', '不应生效');
+    });
+    expect(secondExecute).not.toHaveBeenCalled();
+    expect(
+      result.current.messages[1].toolCalls?.find((t) => t.id === 'c2')?.status,
+    ).toBe('awaiting-approval');
+
+    // 放行 c1 后回到 awaiting-approval 等待 c2
+    await act(async () => {
+      releaseFirst?.();
+      await approveFirstPromise;
+    });
+    expect(result.current.status).toBe('awaiting-approval');
+    expect(result.current.pendingApprovals.map((t) => t.id)).toEqual(['c2']);
+  });
+
+  it('边界：存在遗留 awaiting-approval 时调用 send() 先取消旧审批再启动新轮次', async () => {
+    const { result } = renderHook(() =>
+      useAgent({
+        tools: [
+          {
+            name: 'danger_op',
+            requiresApproval: true,
+            execute: () => 'executed',
+          },
+        ],
+        onModelStep: async ({ messages, step, emitToolCall, emitText }) => {
+          const lastUser = [...messages]
+            .reverse()
+            .find((m) => m.role === 'user');
+          if (lastUser?.content === '第一轮' && step === 1) {
+            emitToolCall({
+              id: 'stale-call',
+              name: 'danger_op',
+              arguments: {},
+            });
+            return;
+          }
+          emitText('新轮次回复');
+        },
+      }),
+    );
+
+    act(() => result.current.send('第一轮'));
+    await waitFor(() =>
+      expect(result.current.status).toBe('awaiting-approval'),
+    );
+    expect(result.current.pendingApprovals).toHaveLength(1);
+
+    // 未审批直接发起新轮次
+    act(() => result.current.send('第二轮'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+
+    expect(result.current.pendingApprovals).toHaveLength(0);
+    expect(result.current.messages[1].toolCalls?.[0]).toMatchObject({
+      id: 'stale-call',
+      status: 'error',
+    });
+    expect(result.current.messages.at(-1)?.content).toBe('新轮次回复');
+  });
 });

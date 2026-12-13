@@ -120,6 +120,9 @@ importers:
         specifier: '>=18.0.0'
         version: 18.3.1(react@18.3.1)
     devDependencies:
+      '@ant-design/icons':
+        specifier: ^6
+        version: 6.3.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       less:
         specifier: ^4.9.1
         version: 4.9.1
@@ -148,13 +151,13 @@ importers:
       '@aura-react-comp/charts':
         specifier: workspace:*
         version: link:../charts
-      '@react-three/fiber':
-        specifier: ^8.17.10
-        version: 8.18.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.171.0)
       three-stdlib:
         specifier: ^2.36.1
         version: 2.36.1(three@0.171.0)
     devDependencies:
+      '@react-three/fiber':
+        specifier: ^8.17.10
+        version: 8.18.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.171.0)
       '@types/react':
         specifier: ^18.3.12
         version: 18.3.32
@@ -301,11 +304,7 @@ importers:
         specifier: ^5.13.0
         version: 5.13.0
 
-  packages/request:
-    dependencies:
-      '@aura-react-comp/shared':
-        specifier: workspace:*
-        version: link:../shared
+  packages/request: {}
 
   packages/shared: {}
 

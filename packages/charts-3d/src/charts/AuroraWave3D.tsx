@@ -101,6 +101,24 @@ function getMode(): AuroraThemeMode {
     : 'light';
 }
 
+/** SSR 与客户端水合首帧共用的静态安全色板，避免渲染期直读 document / matchMedia */
+function createInitialPalette(
+  colors?: [string, string, string],
+): AuroraPalette {
+  const pick = (value: string | undefined, fallback: string) =>
+    typeof value === 'string' && value.trim() ? value.trim() : fallback;
+  return {
+    colors: [
+      pick(colors?.[0], '#7c3aed'),
+      pick(colors?.[1], '#0ea5e9'),
+      pick(colors?.[2], '#d8b4fe'),
+    ],
+    background: '#f8fafc',
+    glowIntensity: 0.72,
+    mode: 'light',
+  };
+}
+
 function AuroraFallback({ palette }: { palette: AuroraPalette }) {
   const [c0, c1, c2] = palette.colors;
   return (
@@ -138,6 +156,7 @@ function AuroraMesh({
   amplitude,
   frequency,
   interactive,
+  reducedMotion,
   pointerRef,
 }: {
   palette: AuroraPalette;
@@ -146,6 +165,7 @@ function AuroraMesh({
   amplitude: number;
   frequency: number;
   interactive: boolean;
+  reducedMotion: boolean;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -193,19 +213,18 @@ function AuroraMesh({
   }, [amplitude, frequency, material, palette]);
 
   useFrame((_, delta) => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const dt = Math.min(Math.max(delta, 0), 0.05);
-    if (!reduced && speed !== 0) {
+    if (!reducedMotion && speed !== 0) {
       timeRef.current += dt * speed * quality.frameFactor;
       material.uniforms.uTime.value = timeRef.current;
     }
     const mesh = meshRef.current;
     if (mesh) {
       const k = Math.min(1, dt * 4.5);
-      const tx = interactive && !reduced ? -pointerRef.current.y * 0.09 : 0;
-      const ty = interactive && !reduced ? pointerRef.current.x * 0.14 : 0;
+      const tx =
+        interactive && !reducedMotion ? -pointerRef.current.y * 0.09 : 0;
+      const ty =
+        interactive && !reducedMotion ? pointerRef.current.x * 0.14 : 0;
       mesh.rotation.x += (tx - mesh.rotation.x) * k;
       mesh.rotation.y += (ty - mesh.rotation.y) * k;
     }
@@ -248,11 +267,30 @@ export const AuroraWave3D = React.forwardRef<HTMLDivElement, AuroraWave3DProps>(
     );
 
     const active = useRenderActive(el, pauseWhenHidden);
-    const palette = useMemo(
-      () => resolveAuroraPalette(getMode(), colors),
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- themeVersion 变化即重读令牌
-      [colors, themeVersion],
+    const [palette, setPalette] = useState<AuroraPalette>(() =>
+      createInitialPalette(colors),
     );
+    const [reducedMotion, setReducedMotion] = useState(false);
+
+    useEffect(() => {
+      const syncPalette = () =>
+        setPalette(resolveAuroraPalette(getMode(), colors));
+      syncPalette();
+      if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener?.('change', syncPalette);
+      return () => mq.removeEventListener?.('change', syncPalette);
+    }, [colors, themeVersion]);
+
+    useEffect(() => {
+      if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => setReducedMotion(mq.matches);
+      update();
+      mq.addEventListener?.('change', update);
+      return () => mq.removeEventListener?.('change', update);
+    }, []);
+
     const quality = useMemo(
       () => resolveAuroraQuality(performance),
       [performance],
@@ -315,6 +353,7 @@ export const AuroraWave3D = React.forwardRef<HTMLDivElement, AuroraWave3DProps>(
                   amplitude={amplitude}
                   frequency={frequency}
                   interactive={interactive}
+                  reducedMotion={reducedMotion}
                   pointerRef={pointerRef}
                 />
               </Canvas>

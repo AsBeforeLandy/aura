@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
+import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { Suggestion } from './index';
 
@@ -25,5 +26,11 @@ describe('Suggestion', () => {
 
     expect(closed.querySelector('ul')).toBeNull();
     expect(empty.querySelector('ul')).toBeNull();
+  });
+
+  it('a11y：无 axe 违规', async () => {
+    const { container } = render(<Suggestion items={items} />);
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
   });
 });

@@ -135,8 +135,6 @@ export function RingProgress({
       className={classNames(prefixCls('chart'), className)}
       style={{ width: size, height: size, position: 'relative', ...style }}
       data-aura-chart="ring-progress"
-      role="img"
-      aria-label={autoAriaLabel}
     >
       <div className={prefixCls('chart__plot')}>
         <SvgScene

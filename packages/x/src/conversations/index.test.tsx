@@ -82,6 +82,47 @@ describe('Conversations', () => {
     expect(container.querySelector('.aura-x-conversations-menu')).toBeNull();
   });
 
+  it('无障碍：标记 aria-current / aria-haspopup / aria-expanded，支持 Escape 与 document pointerdown 关闭菜单', () => {
+    const { container } = render(
+      <div>
+        <button type="button">页面外部</button>
+        <Conversations
+          items={items}
+          activeKey="c1"
+          menu={() => ({
+            items: [{ key: 'delete', label: '删除' }],
+            onClick: () => {},
+          })}
+        />
+      </div>,
+    );
+
+    const activeBtn = screen.getByRole('button', { name: /周报助手/ });
+    expect(activeBtn.getAttribute('aria-current')).toBe('true');
+
+    const trigger = container.querySelector(
+      '.aura-x-conversations-menu-btn',
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Escape 关闭菜单
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('.aura-x-conversations-menu')).toBeNull();
+
+    // 重新打开后，点击组件外 document pointerdown 关闭
+    fireEvent.click(trigger);
+    expect(
+      container.querySelector('.aura-x-conversations-menu'),
+    ).not.toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: '页面外部' }));
+    expect(container.querySelector('.aura-x-conversations-menu')).toBeNull();
+  });
+
   it('a11y：无 axe 违规', async () => {
     const { container } = render(
       <Conversations

@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { readAssetFile } from '../../utils/assets.js';
+import { MISSING_ASSETS_HINT, readAssetFile } from '../../utils/assets.js';
 
 export type LlmsLevel = 'compact' | 'full' | 'semantic';
 
@@ -18,7 +18,7 @@ export function getLlmsDoc(
   const filename = FILE_MAP[level];
   const content = readAssetFile(filename, `public/${filename}`, assetsDir);
   if (!content) {
-    return `错误：未找到 ${filename} 文件。请先运行 \`pnpm -C packages/cli build\`。`;
+    return `错误：未找到 ${filename} 文件。${MISSING_ASSETS_HINT}`;
   }
   return content;
 }

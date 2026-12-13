@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimatePresence } from 'motion/react';
 import { Keyframes, KEYFRAMES_ALLOWED_PROPS } from './keyframes';
@@ -92,6 +92,18 @@ describe('SplitText', () => {
     const pieces = container.querySelectorAll('span[aria-hidden]');
     expect(pieces.length).toBe(3);
   });
+
+  it('line 粒度以 block 渲染各行', () => {
+    const { container } = render(
+      <SplitText text={'第一行\n第二行'} granularity="line" />,
+    );
+    const pieces = Array.from(
+      container.querySelectorAll<HTMLElement>('span[aria-hidden]'),
+    );
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0].style.display).toBe('block');
+    expect(pieces[1].style.display).toBe('block');
+  });
 });
 
 describe('NumberTicker / Typewriter', () => {
@@ -102,20 +114,64 @@ describe('NumberTicker / Typewriter', () => {
     expect(container.textContent).toBe('128,940');
   });
 
-  it('NumberTicker 尊重自定义 format', () => {
+  it('NumberTicker 尊重自定义 format 且每位数字严格在 0-9 内', () => {
     const { container } = render(
       <NumberTicker
         value={0.85}
         format={(n) => `${Math.round(n * 100)}%`}
         fromZero={false}
+        spring="bouncy"
       />,
     );
     expect(container.textContent).toBe('85%');
+    expect(container.textContent).not.toContain('-');
   });
 
   it('Typewriter 初始输出为空（逐字进行中）', () => {
     render(<Typewriter text="你好" caret={false} />);
     expect(screen.getByText('', { selector: 'span > span' })).toBeTruthy();
+  });
+
+  it('Typewriter 按 Unicode 码点保护 emoji 代理对，且文本变化后重放并再次触发 onComplete', () => {
+    vi.useFakeTimers();
+    try {
+      const onComplete = vi.fn();
+      const { container, rerender } = render(
+        <Typewriter
+          text="🚀✨"
+          speed={20}
+          caret={false}
+          onComplete={onComplete}
+        />,
+      );
+
+      // 步进 1 步应完整输出第一个 emoji，不出现半个代理对乱码
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+      expect(container.firstElementChild?.textContent).toBe('🚀');
+
+      act(() => {
+        vi.advanceTimersByTime(40);
+      });
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      // 更换文本后重置完成标记并再次触发 onComplete
+      rerender(
+        <Typewriter
+          text="🎉"
+          speed={20}
+          caret={false}
+          onComplete={onComplete}
+        />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(40);
+      });
+      expect(onComplete).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

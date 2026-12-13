@@ -350,9 +350,19 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
     expect(generatorSrc).not.toContain('justify="space-between"');
     expect(generatorSrc).not.toContain('<Card title=');
     expect(generatorSrc).not.toContain('<Tag color=');
+
+    // 校验 expert.ts 同步至 11 公开包 / 164 条组件元数据 / design 60 组件（含 Table）
+    const expertSrc = fs.readFileSync(
+      path.join(getCliPackageRoot(), 'src', 'mcp', 'prompts', 'expert.ts'),
+      'utf-8',
+    );
+    expect(expertSrc).toContain('11 个公开包');
+    expect(expertSrc).toContain('164 条组件');
+    expect(expertSrc).toContain('60 个零 antd 依赖');
+    expect(expertSrc).not.toContain('不存在的 `Table`');
   });
 
-  it('边界：空资产目录优雅返回可读错误而非崩溃', () => {
+  it('边界：空资产目录优雅返回面向外部用户的重装/升级提示而非崩溃', () => {
     expect(loadManifest(tempDir)).toBeNull();
     expect(readAssetFile('missing.txt', undefined, tempDir)).toBeNull();
     expect(
@@ -363,7 +373,14 @@ describe('@aura-react-comp/cli 离线资产与 MCP 工具', () => {
         components: [],
       }),
     ).toContain('未找到包');
-    expect(buildComponentDocText('Button', tempDir).found).toBe(false);
+    const missingDoc = buildComponentDocText('Button', tempDir);
+    expect(missingDoc.found).toBe(false);
+    expect(missingDoc.text).toContain('@aura-react-comp/cli');
+    expect(missingDoc.text).toContain('pnpm -C packages/cli build');
+
+    const missingList = buildComponentListOutput({ assetsDir: tempDir });
+    expect(missingList.ok).toBe(false);
+    expect(missingList.text).toContain('@aura-react-comp/cli');
   });
 
   // ---- CLI 命令与 MCP Server 装配 ----

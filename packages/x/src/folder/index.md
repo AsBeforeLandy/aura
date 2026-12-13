@@ -42,7 +42,7 @@ toc: content
 | selectedFile          | 选中项的 path 数组（受控）                                                     | `string[]`                                                                           | -        |
 | defaultSelectedFile   | 默认选中项的 path 数组                                                         | `string[]`                                                                           | `[]`     |
 | onSelectedFileChange  | 选择变化回调                                                                   | `(file: { path: string[]; name?: string; content?: string }) => void`                | -        |
-| directoryTreeWith     | 目录树宽度                                                                     | `number \| string`                                                                   | `278`    |
+| directoryTreeWidth    | 目录树宽度                                                                     | `number \| string`                                                                   | `278`    |
 | expandedPaths         | 展开节点的 key 数组（受控）                                                    | `string[]`                                                                           | -        |
 | defaultExpandedPaths  | 默认展开节点的 key 数组                                                        | `string[]`                                                                           | -        |
 | defaultExpandAll      | 是否默认展开全部文件夹                                                         | `boolean`                                                                            | `true`   |
@@ -100,7 +100,7 @@ toc: content
   没有该字段就是文件。
 - 点击文件夹会**同时**展开 / 收起并触发选择与 `onFolderClick`——
   单一交互面避免了「小箭头 + 行」两个热区带来的误操作，也让键盘可达性更简单。
-- 键盘：树节点支持 `Enter` / `Space` 激活、`←` / `→` 收起 / 展开文件夹；右键菜单浮层支持 `↑` / `↓` / `Home` / `End` 切换菜单项（自动跳过禁用项与分隔线）、`Enter` / `Space` 执行、`Esc` 或点击外部关闭，并内置视口边界防溢出定位。
+- 键盘：树节点采用 WAI-ARIA roving `tabIndex`，支持 `↑` / `↓` / `Home` / `End` 导航、`Enter` / `Space` 激活、`←` / `→` 收起 / 展开文件夹；右键菜单浮层支持 `↑` / `↓` / `Home` / `End` 切换菜单项（自动跳过禁用项与分隔线）、`Enter` / `Space` 执行、`Esc` 或点击外部关闭，并内置视口边界防溢出定位。
 - 树的增删改由 `ref` 上的**不可变**方法完成，它们返回新的 `treeData` 而不直接改 props；
   受控场景请把返回值写回你自己的 state。
 - 预览内容的优先级：节点内联 `content` →`fileContentService` 拉取 → 空内容。

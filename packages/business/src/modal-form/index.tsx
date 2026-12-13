@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Form, Modal } from 'antd';
 import type { FormInstance } from 'antd';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
@@ -78,22 +78,29 @@ export const ModalForm: React.FC<ModalFormProps> = ({
   const [innerForm] = Form.useForm();
   const form = formProp ?? innerForm;
   const [submitting, setSubmitting] = useState(false);
+  /** 同步提交锁：防止快速连点在 React 批处理完成前重入校验与提交 */
+  const submittingRef = useRef(false);
 
   const handleOk = async () => {
+    if (submitting || submittingRef.current) return;
+    submittingRef.current = true;
     let values: Record<string, unknown>;
     try {
       values = await form.validateFields();
     } catch {
-      // 校验未通过，保持弹窗打开
+      // 校验未通过，释放锁并保持弹窗打开
+      submittingRef.current = false;
       return;
     }
     try {
       setSubmitting(true);
       await onFinish?.(values);
       onOpenChange?.(false);
+      if (resetOnClose) form.resetFields();
     } catch {
       // 提交失败保持打开，错误提示交由调用方处理
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

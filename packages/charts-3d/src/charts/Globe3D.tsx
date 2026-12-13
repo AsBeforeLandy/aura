@@ -247,6 +247,8 @@ function useOptionalTexture(
     return () => {
       active = false;
       loaded?.dispose();
+      loaded = null;
+      setTexture(null);
     };
   }, [maxAnisotropy, srgb, url]);
 

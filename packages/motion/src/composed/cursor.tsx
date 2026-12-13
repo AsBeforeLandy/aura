@@ -43,7 +43,12 @@ export function Cursor({
   const ringY = useSpring(dotY, { stiffness: 250, damping: 28 });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return;
+    }
     setEnabled(window.matchMedia('(pointer: fine)').matches);
   }, []);
 
@@ -54,7 +59,14 @@ export function Cursor({
       dotY.set(e.clientY);
     };
     const over = (e: MouseEvent) => {
-      setHovering(!!(e.target as HTMLElement).closest?.(hoverTargets));
+      const target = e.target as Element | null;
+      setHovering(
+        Boolean(
+          target &&
+          typeof target.closest === 'function' &&
+          target.closest(hoverTargets),
+        ),
+      );
     };
     window.addEventListener('mousemove', move, { passive: true });
     window.addEventListener('mouseover', over, { passive: true });
@@ -68,8 +80,12 @@ export function Cursor({
 
   const isBlob = variant === 'blob';
   return (
-    <div aria-hidden style={{ pointerEvents: 'none' }}>
-      {/* 环（慢弹簧，悬停放大） */}
+    <div
+      aria-hidden
+      style={{ pointerEvents: 'none' }}
+      data-cursor-variant={variant}
+    >
+      {/* 外环（dot-ring 为细描边圆环；blob 为更大柔和光斑 + difference 混合态） */}
       <motion.div
         style={{
           position: 'fixed',
@@ -79,20 +95,27 @@ export function Cursor({
           y: ringY,
           translateX: '-50%',
           translateY: '-50%',
-          width: size * 4,
-          height: size * 4,
+          width: isBlob ? size * 5.5 : size * 4,
+          height: isBlob ? size * 5.5 : size * 4,
           borderRadius: '50%',
-          border: '1.5px solid var(--aura-motion-focus-color, #7c3aed)',
+          border: isBlob
+            ? 'none'
+            : '1.5px solid var(--aura-motion-focus-color, #7c3aed)',
+          background: isBlob
+            ? 'var(--aura-motion-accent-soft, rgba(124, 58, 237, 0.22))'
+            : 'transparent',
+          mixBlendMode: isBlob ? 'difference' : undefined,
+          filter: isBlob ? 'blur(2px)' : undefined,
           pointerEvents: 'none',
           zIndex: 9999,
         }}
         animate={{
           scale: hovering ? hoverScale : 1,
-          opacity: hovering ? 0.9 : 0.5,
+          opacity: hovering ? 0.9 : isBlob ? 0.7 : 0.5,
         }}
         transition={{ duration: 0.18 }}
       />
-      {/* 点（快弹簧） */}
+      {/* 内点（快弹簧；blob 形态略放大形成柔和核心） */}
       <motion.div
         style={{
           position: 'fixed',
@@ -102,10 +125,11 @@ export function Cursor({
           y: dotSpringY,
           translateX: '-50%',
           translateY: '-50%',
-          width: isBlob ? size : size,
-          height: isBlob ? size : size,
+          width: isBlob ? size * 1.5 : size,
+          height: isBlob ? size * 1.5 : size,
           borderRadius: '50%',
           background: 'var(--aura-motion-focus-color, #7c3aed)',
+          opacity: isBlob ? 0.85 : 1,
           pointerEvents: 'none',
           zIndex: 9999,
         }}

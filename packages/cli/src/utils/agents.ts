@@ -390,12 +390,92 @@ export function formatMcpConfigSnippet(
   );
 }
 
-/** 安全移除简单 JSONC 尾逗号与整行注释，便于兼容 WorkBuddy 等 JSONC 配置。 */
-function parseJsonLenient(raw: string): Record<string, unknown> {
-  const stripped = raw
-    .replace(/^\s*\/\/.*$/gm, '')
-    .replace(/,\s*([}\]])/g, '$1')
-    .trim();
+/** 字符串感知移除 JSONC 注释（//、/* *\/）与尾逗号，避免误伤字符串内容（如 URL 或含逗号的文本）。 */
+function stripJsonCommentsAndTrailingCommas(raw: string): string {
+  // 第一遍：字符串感知移除单行与块级注释
+  let noComments = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    const next = raw[i + 1];
+    if (inString) {
+      noComments += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      noComments += ch;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 1;
+      while (i + 1 < raw.length && raw[i + 1] !== '\n') {
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 1;
+      while (i + 1 < raw.length) {
+        i += 1;
+        if (raw[i] === '*' && raw[i + 1] === '/') {
+          i += 1;
+          break;
+        }
+      }
+      continue;
+    }
+    noComments += ch;
+  }
+
+  // 第二遍：字符串感知移除对象或数组末尾的尾逗号
+  let cleaned = '';
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < noComments.length; i++) {
+    const ch = noComments[i];
+    if (inString) {
+      cleaned += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      cleaned += ch;
+      continue;
+    }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < noComments.length && /\s/.test(noComments[j])) {
+        j += 1;
+      }
+      if (noComments[j] === '}' || noComments[j] === ']') {
+        continue;
+      }
+    }
+    cleaned += ch;
+  }
+
+  return cleaned.trim();
+}
+
+/** 安全移除 JSONC 注释与尾逗号后解析 JSON 对象，便于兼容 WorkBuddy / VS Code 等配置。 */
+export function parseJsonLenient(raw: string): Record<string, unknown> {
+  const stripped = stripJsonCommentsAndTrailingCommas(raw);
   if (!stripped) return {};
   const parsed: unknown = JSON.parse(stripped);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -404,12 +484,45 @@ function parseJsonLenient(raw: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-/** 安全幂等合并 Codex `config.toml` 中的 `[mcp_servers.aura-ui]` 节，不破坏其他节。 */
+/** 严格匹配 TOML 顶层段头（[table] 或 [[array_of_tables]]），避免误判多行数组字面量。 */
+const TOML_SECTION_HEADER_RE =
+  /^[ \t]*(\[\[[ \t]*(?:[A-Za-z0-9_-]+|"[^"\r\n]*"|'[^'\r\n]*')(?:[ \t]*\.[ \t]*(?:[A-Za-z0-9_-]+|"[^"\r\n]*"|'[^'\r\n]*'))*[ \t]*\]\]|\[[ \t]*(?:[A-Za-z0-9_-]+|"[^"\r\n]*"|'[^'\r\n]*')(?:[ \t]*\.[ \t]*(?:[A-Za-z0-9_-]+|"[^"\r\n]*"|'[^'\r\n]*'))*[ \t]*\])[ \t]*(?:#.*)?$/;
+
+/** 统计单行 TOML 在字符串与注释外的方括号净深度，用于跳过多行数组内部行。 */
+function countTomlBracketDelta(line: string): number {
+  let delta = 0;
+  let quote: '"' | "'" | null = null;
+  let escaped = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (quote === '"' && escaped) {
+        escaped = false;
+      } else if (quote === '"' && ch === '\\') {
+        escaped = true;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '#') break;
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '[') {
+      delta += 1;
+    } else if (ch === ']') {
+      delta -= 1;
+    }
+  }
+  return delta;
+}
+
+/** 安全幂等合并 Codex `config.toml` 中的 `[mcp_servers.aura-ui]` 节，不破坏其他节与多行数组。 */
 export function upsertTomlMcpSection(
   existingContent: string,
   sectionText: string,
 ): string {
-  const sectionHeader = /^\[mcp_servers\.aura-ui\]\s*$/m;
+  const sectionHeader = /^[ \t]*\[mcp_servers\.aura-ui\][ \t]*(?:#.*)?$/m;
   const match = existingContent.match(sectionHeader);
   if (!match || match.index === undefined) {
     const trimmed = existingContent.trimEnd();
@@ -417,12 +530,29 @@ export function upsertTomlMcpSection(
   }
   const start = match.index;
   const afterHeader = start + match[0].length;
-  const rest = existingContent.slice(afterHeader);
-  const nextSectionMatch = rest.match(/\n\[[^\]]+\]/);
-  const end =
-    nextSectionMatch && nextSectionMatch.index !== undefined
-      ? afterHeader + nextSectionMatch.index
-      : existingContent.length;
+  let end = existingContent.length;
+
+  // 逐行扫描后续内容：仅在多行数组括号深度归零时匹配行首段头
+  let offset = afterHeader;
+  let bracketDepth = 0;
+  while (offset < existingContent.length) {
+    const nl = existingContent.indexOf('\n', offset);
+    const lineEnd = nl === -1 ? existingContent.length : nl;
+    const rawLine = existingContent.slice(offset, lineEnd).replace(/\r$/, '');
+    if (
+      offset > afterHeader &&
+      bracketDepth === 0 &&
+      TOML_SECTION_HEADER_RE.test(rawLine)
+    ) {
+      end = offset;
+      break;
+    }
+    if (offset > afterHeader) {
+      bracketDepth = Math.max(0, bracketDepth + countTomlBracketDelta(rawLine));
+    }
+    if (nl === -1) break;
+    offset = nl + 1;
+  }
 
   const before = existingContent.slice(0, start).trimEnd();
   const after = existingContent.slice(end).trimStart();

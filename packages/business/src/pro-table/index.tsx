@@ -31,6 +31,12 @@ export interface ProTableResult<T> {
   success?: boolean;
 }
 
+/** 透传给内置 SearchForm 的查询区配置（排除由 ProTable 接管的回调与加载态） */
+export type ProTableSearchProps = Omit<
+  SearchFormProps,
+  'onSearch' | 'onReset' | 'loading'
+>;
+
 export interface ProTableProps<T extends Record<string, unknown>> extends Omit<
   TableProps<T>,
   'dataSource' | 'columns' | 'pagination' | 'loading' | 'title'
@@ -40,9 +46,9 @@ export interface ProTableProps<T extends Record<string, unknown>> extends Omit<
   /** 数据请求函数，接收分页与查询条件 */
   request: (params: ProTableParams) => Promise<ProTableResult<T>>;
   /**
-   * 查询表单配置，传 false 关闭查询区
+   * 查询表单配置，未传或传 false 时不渲染查询区
    */
-  search?: SearchFormProps | false;
+  search?: ProTableSearchProps | false;
   /** 卡片标题 */
   title?: React.ReactNode;
   /** 工具栏右侧内容 */
@@ -145,11 +151,11 @@ function ProTableInner<T extends Record<string, unknown>>(
 
   return (
     <div ref={ref} className={classNames(prefix, className)} style={style}>
-      {search !== false && (
+      {search && (
         <SearchForm
-          {...(search || { fields: [] })}
+          {...search}
           loading={loading}
-          className={`${prefix}-search`}
+          className={classNames(`${prefix}-search`, search.className)}
           onSearch={handleSearch}
           onReset={handleReset}
         />

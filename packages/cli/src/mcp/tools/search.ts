@@ -1,6 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { loadManifest, type ComponentAsset } from '../../utils/assets.js';
+import {
+  MISSING_ASSETS_HINT,
+  loadManifest,
+  type ComponentAsset,
+} from '../../utils/assets.js';
 
 export interface SearchComponentsOptions {
   /** 可选包名过滤（如 design / business / x / charts-3d） */
@@ -152,7 +156,7 @@ export function formatSearchResults(
 ): string {
   const manifest = loadManifest(options.assetsDir);
   if (!manifest) {
-    return '未找到离线组件清单，请先执行 `pnpm -C packages/cli build`。';
+    return `未找到离线组件清单，${MISSING_ASSETS_HINT}`;
   }
 
   const hits = searchComponents(query, options);

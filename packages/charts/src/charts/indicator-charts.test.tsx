@@ -414,7 +414,7 @@ describe('交互与可选分支', () => {
     paths.forEach((d) => expect(d).not.toContain('NaN'));
   });
 
-  it('环形进度关闭圆角端点后仍渲染', () => {
+  it('环形进度关闭圆角端点后仍渲染且仅保留单个 role="img"', () => {
     const { container } = render(
       <RingProgress value={30} round={false} animation={false} />,
     );
@@ -422,5 +422,46 @@ describe('交互与可选分支', () => {
       node.getAttribute('stroke-linecap'),
     );
     expect(arcs).toContain('butt');
+    // 消除外层 div 与内部 svg 双重 role="img"
+    expect(container.querySelectorAll('[role="img"]')).toHaveLength(1);
+  });
+
+  it('多系列雷达图悬浮按实际距离命中最近系列而非恒定返回首系列', () => {
+    const { container } = render(
+      <RadarChart
+        animation={false}
+        indicators={indicators}
+        series={[
+          { key: 'low', name: '低轮廓', values: [20, 20, 20, 20] },
+          { key: 'high', name: '高轮廓', values: [95, 95, 95, 95] },
+        ]}
+      />,
+    );
+    const plot = container.querySelector('.aura-chart__plot') as HTMLElement;
+    // 靠近正上方顶点外圈（高轮廓 95% 处）
+    fireEvent(
+      plot,
+      new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 320,
+        clientY: 60,
+      }),
+    );
+    expect(
+      container.querySelector('.aura-chart__tooltip')?.textContent,
+    ).toContain('高轮廓');
+
+    // 靠近内圈（低轮廓 20% 处）
+    fireEvent(
+      plot,
+      new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 320,
+        clientY: 145,
+      }),
+    );
+    expect(
+      container.querySelector('.aura-chart__tooltip')?.textContent,
+    ).toContain('低轮廓');
   });
 });

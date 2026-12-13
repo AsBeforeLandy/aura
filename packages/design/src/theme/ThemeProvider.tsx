@@ -47,6 +47,8 @@ const ThemeScopeContext = createContext(false);
 export interface ThemeProviderProps {
   /** 受控明暗。与 theme 是同一轴的两个名字，同时传入时 mode 优先 */
   mode?: ThemeMode;
+  /** 非受控明暗初始值；同时传入 defaultMode 与 defaultTheme 时 defaultMode 优先 */
+  defaultMode?: ThemeMode;
   /** 受控色板；缺省走非受控 internal 状态 */
   palette?: ThemePalette;
   /** 非受控色板初始值 */
@@ -65,18 +67,21 @@ export interface ThemeProviderProps {
 
 export function ThemeProvider({
   mode: controlledMode,
+  defaultMode,
   palette: controlledPalette,
   defaultPalette = 'violet',
   theme: legacyTheme,
-  defaultTheme = 'light',
+  defaultTheme,
   scoped,
   children,
 }: ThemeProviderProps) {
   const hasParentProvider = useContext(ThemeScopeContext);
   const isScoped = scoped ?? hasParentProvider;
 
-  // mode / theme 是同一轴：mode 优先，theme 为兼容别名
-  const [internalMode, setInternalMode] = useState<ThemeMode>(defaultTheme);
+  // mode / theme 是同一轴：mode 优先，theme 为兼容别名；非受控初始值同理 defaultMode 优先于 defaultTheme
+  const [internalMode, setInternalMode] = useState<ThemeMode>(
+    defaultMode ?? defaultTheme ?? 'light',
+  );
   const [internalPalette, setInternalPalette] =
     useState<ThemePalette>(defaultPalette);
 

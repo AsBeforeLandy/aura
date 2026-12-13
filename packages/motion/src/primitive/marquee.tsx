@@ -70,8 +70,14 @@ export function Marquee({
         transition={{ duration, repeat: Infinity, ease: 'linear' }}
       >
         <div style={trackStyle}>{children}</div>
-        {/* 副本对读屏隐藏，避免内容被重复播报 */}
-        <div style={trackStyle} aria-hidden="true">
+        {/* 副本对读屏与键盘焦点同时隔离（aria-hidden + inert），避免焦点落入隐藏副本 */}
+        <div
+          style={trackStyle}
+          aria-hidden="true"
+          ref={(el) => {
+            if (el) el.setAttribute('inert', '');
+          }}
+        >
           {children}
         </div>
       </motion.div>

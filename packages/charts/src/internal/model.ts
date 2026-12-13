@@ -32,7 +32,7 @@ export interface ResolvedSeries {
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
   const num = typeof value === 'number' ? value : Number(value);
-  return Number.isNaN(num) ? null : num;
+  return Number.isFinite(num) ? num : null;
 }
 
 export interface ResolveSeriesOptions {

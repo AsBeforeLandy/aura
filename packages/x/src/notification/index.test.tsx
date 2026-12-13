@@ -231,4 +231,24 @@ describe('XNotification', () => {
     });
     expect(result.current[0].permission).toBe('granted');
   });
+
+  it('边界：同 tag 替换或手动 close 时清理旧 duration 定时器', () => {
+    vi.useFakeTimers();
+    XNotification.open({ title: '旧通知', tag: 'sync', duration: 1000 });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    // 同 tag 替换：旧的 1000ms 定时器应被清除，500ms 后不应提前关掉新通知
+    XNotification.open({ title: '新通知', tag: 'sync', duration: 1000 });
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(MockNotification.instances[1].close).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(MockNotification.instances[1].close).toHaveBeenCalledTimes(1);
+  });
 });

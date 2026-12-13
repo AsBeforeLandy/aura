@@ -12,7 +12,12 @@
  * ```
  */
 
-import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type HTMLMotionProps,
+} from 'motion/react';
 import { motionDurations, motionEases, type DurationToken } from '../tokens';
 
 export interface PageTransitionProps extends Omit<
@@ -34,6 +39,15 @@ export function PageTransition({
   children,
   ...rest
 }: PageTransitionProps) {
+  const reduced = useReducedMotion();
+
+  if (reduced) {
+    return (
+      <motion.div key={transitionKey} style={style} {...rest}>
+        {children}
+      </motion.div>
+    );
+  }
   return (
     <AnimatePresence mode={mode} initial={false}>
       <motion.div

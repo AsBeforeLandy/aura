@@ -7,14 +7,13 @@
   border-radius: var(--aura-radius-md, 10px);
   background: var(--aura-bg, #ffffff);
   color: var(--aura-text, #111827);
-  overflow: hidden;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 
   &:focus-within {
     border-color: var(--aura-primary-700, #7c3aed);
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+    box-shadow: 0 0 0 3px var(--aura-primary-100, rgba(124, 58, 237, 0.12));
   }
 
   &[data-readonly] {
@@ -31,6 +30,8 @@
   gap: 2px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--aura-border, #e5e7eb);
+  border-radius: calc(var(--aura-radius-md, 10px) - 1px)
+    calc(var(--aura-radius-md, 10px) - 1px) 0 0;
   background: var(--aura-bg-secondary, #f9fafb);
   flex: 0 0 auto;
   position: sticky;
@@ -181,7 +182,7 @@
   border: 1px solid var(--aura-border, #e5e7eb);
   border-radius: var(--aura-radius-md, 10px);
   background: var(--aura-bg, #fff);
-  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.12);
+  box-shadow: var(--aura-shadow-md, 0 8px 24px rgba(17, 24, 39, 0.12));
 
   &--right {
     left: auto;
@@ -238,11 +239,16 @@
 
 .aura-editor__primary {
   background: var(--aura-primary-700, #7c3aed);
-  color: #fff;
+  color: var(--aura-text-inverse, #fff);
 
   &:hover {
     background: var(--aura-primary-800, #6d28d9);
   }
+}
+
+.aura-editor__error {
+  font-size: 12px;
+  color: var(--aura-error, #ef4444);
 }
 
 .aura-editor__secondary {
@@ -362,10 +368,10 @@
   }
 
   mark {
-    background: #fef08a;
+    background: var(--aura-editor-mark-bg, var(--aura-warning-100, #fef08a));
+    color: var(--aura-editor-mark-color, var(--aura-gray-900, #111827));
     border-radius: 2px;
     padding: 0 2px;
-    color: inherit;
   }
 
   blockquote {
@@ -472,7 +478,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: rgba(124, 58, 237, 0.1);
+      background: var(--aura-primary-100, rgba(124, 58, 237, 0.1));
       pointer-events: none;
     }
 
@@ -512,37 +518,45 @@
   }
 }
 
-/* 代码高亮（lowlight / highlight.js token 类名） */
-.hljs-comment,
-.hljs-quote {
-  color: #9ca3af;
-  font-style: italic;
+/* 暗色模式下显式提升 mark 对比度 */
+[data-theme='dark'] .aura-editor {
+  --aura-editor-mark-bg: var(--aura-warning-900, #713f12);
+  --aura-editor-mark-color: var(--aura-warning-100, #fef08a);
 }
 
-.hljs-keyword,
-.hljs-selector-tag,
-.hljs-literal {
-  color: #c084fc;
-}
+/* 代码高亮（收口至 .aura-editor 作用域内，避免污染宿主全局样式） */
+.aura-editor {
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--aura-gray-400, #9ca3af);
+    font-style: italic;
+  }
 
-.hljs-string,
-.hljs-attr {
-  color: #86efac;
-}
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-literal {
+    color: var(--aura-primary-400, #c084fc);
+  }
 
-.hljs-number,
-.hljs-built_in {
-  color: #fbbf24;
-}
+  .hljs-string,
+  .hljs-attr {
+    color: var(--aura-success-300, #86efac);
+  }
 
-.hljs-title,
-.hljs-function .hljs-title {
-  color: #60a5fa;
-}
+  .hljs-number,
+  .hljs-built_in {
+    color: var(--aura-warning-300, #fbbf24);
+  }
 
-.hljs-variable,
-.hljs-template-variable {
-  color: #f87171;
+  .hljs-title,
+  .hljs-function .hljs-title {
+    color: var(--aura-info-300, #60a5fa);
+  }
+
+  .hljs-variable,
+  .hljs-template-variable {
+    color: var(--aura-error-300, #f87171);
+  }
 }
 
 /* ---------- 底部状态栏 ---------- */
@@ -552,6 +566,8 @@
   justify-content: flex-end;
   padding: 6px 12px;
   border-top: 1px solid var(--aura-border, #e5e7eb);
+  border-radius: 0 0 calc(var(--aura-radius-md, 10px) - 1px)
+    calc(var(--aura-radius-md, 10px) - 1px);
   background: var(--aura-bg-secondary, #f9fafb);
   font-size: 12px;
   color: var(--aura-text-tertiary, #9ca3af);

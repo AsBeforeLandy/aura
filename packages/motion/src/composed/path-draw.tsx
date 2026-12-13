@@ -5,7 +5,7 @@
  * 支持 loop 与多条路径的顺序衔接。
  */
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   motionDurations,
   motionEases,
@@ -45,6 +45,7 @@ export function PathDraw({
   className,
   style,
 }: PathDrawProps) {
+  const reduced = useReducedMotion();
   const seconds =
     typeof duration === 'number' ? duration : motionDurations[duration];
   const repeat = loop === true ? Infinity : (loop as number) || 0;
@@ -57,25 +58,36 @@ export function PathDraw({
       style={style}
       aria-hidden
     >
-      {paths.map((d, i) => (
-        <motion.path
-          key={i}
-          d={d}
-          stroke={stroke}
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{
-            duration: seconds,
-            ease: motionEases[ease],
-            delay: delay + i * seconds,
-            repeat,
-            repeatDelay: paths.length * seconds,
-          }}
-        />
-      ))}
+      {paths.map((d, i) =>
+        reduced ? (
+          <path
+            key={i}
+            d={d}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <motion.path
+            key={i}
+            d={d}
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{
+              duration: seconds,
+              ease: motionEases[ease],
+              delay: delay + i * seconds,
+              repeat,
+              repeatDelay: paths.length * seconds,
+            }}
+          />
+        ),
+      )}
     </svg>
   );
 }

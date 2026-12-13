@@ -135,10 +135,20 @@ export function buildXThemeConfig({
   };
 }
 
+const DEFAULT_TOKEN_OVERRIDES = antdTokenOverrides();
+
+const STATIC_AURA_COLORS: RuntimeAuraColors = {
+  colorPrimary: DEFAULT_TOKEN_OVERRIDES.colorPrimary,
+  success: DEFAULT_TOKEN_OVERRIDES.colorSuccess,
+  warning: DEFAULT_TOKEN_OVERRIDES.colorWarning,
+  error: DEFAULT_TOKEN_OVERRIDES.colorError,
+  info: DEFAULT_TOKEN_OVERRIDES.colorInfo,
+};
+
 const DEFAULT_X_CONTEXT: XContextValue = {
   dark: false,
   compact: false,
-  colorPrimary: antdTokenOverrides().colorPrimary,
+  colorPrimary: DEFAULT_TOKEN_OVERRIDES.colorPrimary,
   locale: DEFAULT_X_LOCALE,
   themeConfig: buildXThemeConfig({}),
 };
@@ -153,15 +163,24 @@ export function useXContext(): XContextValue {
 /**
  * 订阅 `<html>` 的双轴主题属性（`data-mode` / `data-palette` / `data-theme`），
  * 任一变化即重读当前生效的 Aura 颜色令牌。
- * 与 charts 包 `useChartTheme` 的订阅策略一致，SSR 环境自动回退静态默认值。
+ * 初始渲染严格使用静态默认令牌色（SSR 水合安全），挂载后在 useEffect 中同步 DOM 运行时令牌。
  */
 function useRuntimeThemeColors(): RuntimeAuraColors {
-  const [colors, setColors] = useState<RuntimeAuraColors>(
-    readRuntimeAuraColors,
-  );
+  const [colors, setColors] = useState<RuntimeAuraColors>(STATIC_AURA_COLORS);
 
   useEffect(() => {
-    const update = () => setColors(readRuntimeAuraColors());
+    const update = () => {
+      const next = readRuntimeAuraColors();
+      setColors((prev) =>
+        prev.colorPrimary === next.colorPrimary &&
+        prev.success === next.success &&
+        prev.warning === next.warning &&
+        prev.error === next.error &&
+        prev.info === next.info
+          ? prev
+          : next,
+      );
+    };
     update();
 
     if (

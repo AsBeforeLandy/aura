@@ -604,6 +604,77 @@ describe('Folder', () => {
     expect(alert.textContent).toContain('读取失败：404');
   });
 
+  it('正常：支持 directoryTreeWidth 并向后兼容 directoryTreeWith', () => {
+    const { container, rerender } = render(
+      <Folder treeData={TREE} directoryTreeWidth={320} />,
+    );
+    expect(
+      (container.querySelector('.aura-x-folder-directory') as HTMLElement).style
+        .width,
+    ).toBe('320px');
+
+    rerender(<Folder treeData={TREE} directoryTreeWith="40%" />);
+    expect(
+      (container.querySelector('.aura-x-folder-directory') as HTMLElement).style
+        .width,
+    ).toBe('40%');
+  });
+
+  it('正常：WAI-ARIA roving tabIndex 与 ArrowUp/ArrowDown/Home/End 键盘导航', () => {
+    render(<Folder treeData={TREE} />);
+
+    const items = screen.getAllByRole('treeitem');
+    // 仅首个可聚焦节点 tabIndex=0，其余为 -1
+    expect(items.map((el) => el.getAttribute('tabindex'))).toEqual([
+      '0',
+      '-1',
+      '-1',
+      '-1',
+    ]);
+
+    items[0].focus();
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    expect(items[1].getAttribute('tabindex')).toBe('0');
+    expect(items[0].getAttribute('tabindex')).toBe('-1');
+
+    fireEvent.keyDown(items[1], { key: 'End' });
+    expect(document.activeElement).toBe(items[3]);
+
+    fireEvent.keyDown(items[3], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(items[2]);
+
+    fireEvent.keyDown(items[2], { key: 'Home' });
+    expect(document.activeElement).toBe(items[0]);
+  });
+
+  it('边界：父组件重建 treeData 引用时 fileContentService 不重复拉取', async () => {
+    const service = {
+      loadFileContent: vi.fn(async () => 'loaded content'),
+    };
+    const { rerender } = render(
+      <Folder
+        treeData={[{ title: 'a.ts', path: 'a.ts' }]}
+        defaultSelectedFile={['a.ts']}
+        fileContentService={service}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(service.loadFileContent).toHaveBeenCalledTimes(1),
+    );
+
+    // 重建 treeData 引用但选中节点 key 与 content 不变
+    rerender(
+      <Folder
+        treeData={[{ title: 'a.ts', path: 'a.ts' }]}
+        defaultSelectedFile={['a.ts']}
+        fileContentService={service}
+      />,
+    );
+    expect(service.loadFileContent).toHaveBeenCalledTimes(1);
+  });
+
   it('a11y：常规用法与展开右键菜单均无 axe 违规', async () => {
     const { container } = render(
       <Folder

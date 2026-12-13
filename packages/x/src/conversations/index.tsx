@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import './index.less';
 
@@ -49,8 +49,28 @@ export const Conversations: React.FC<ConversationsProps> = ({
 }) => {
   // 同一时刻至多展开一个操作菜单
   const [openMenuKey, setOpenMenuKey] = useState<React.Key | null>(null);
-  const openKeyRef = useRef<React.Key | null>(null);
-  openKeyRef.current = openMenuKey;
+  const openMenuWrapRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (openMenuKey === null) return undefined;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        openMenuWrapRef.current &&
+        !openMenuWrapRef.current.contains(event.target as Node | null)
+      ) {
+        setOpenMenuKey(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenMenuKey(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuKey]);
 
   return (
     <div
@@ -75,6 +95,7 @@ export const Conversations: React.FC<ConversationsProps> = ({
                 <button
                   type="button"
                   className={prefixCls('x-conversations-item-main')}
+                  aria-current={isActive ? 'true' : undefined}
                   onClick={() => {
                     setOpenMenuKey(null);
                     onActiveChange?.(item.key);
@@ -96,6 +117,7 @@ export const Conversations: React.FC<ConversationsProps> = ({
                 </button>
                 {menuConfig ? (
                   <span
+                    ref={menuOpen ? openMenuWrapRef : undefined}
                     className={prefixCls('x-conversations-item-menu')}
                     onClick={(event) => event.stopPropagation()}
                   >
@@ -106,6 +128,8 @@ export const Conversations: React.FC<ConversationsProps> = ({
                         menuOpen && prefixCls('x-conversations-menu-btn--open'),
                       )}
                       aria-label="会话操作"
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
                       onClick={(event) => {
                         event.stopPropagation();
                         setOpenMenuKey(menuOpen ? null : item.key);

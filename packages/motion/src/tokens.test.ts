@@ -55,7 +55,13 @@ describe('动效令牌双端一致性（tokens.ts ↔ tokens.css）', () => {
     }
   });
 
-  it('历史选择器 [data-theme=dark] 保留兼容（violet 暗色）', () => {
-    expect(css).toContain("[data-theme='dark']");
+  it('历史选择器 [data-theme=dark] 保留兼容，并与 [data-mode=dark] 共享暗色通用表面令牌', () => {
+    const idx = css.indexOf("[data-theme='dark']");
+    expect(idx).toBeGreaterThan(-1);
+    const block = css.slice(idx, css.indexOf('}', idx));
+    expect(block).toContain("[data-mode='dark']");
+    expect(block).toContain('--aura-motion-card-bg: #12141a');
+    expect(block).toContain('--aura-motion-skeleton:');
+    expect(block).toContain('--aura-motion-skeleton-highlight:');
   });
 });

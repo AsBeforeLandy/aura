@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { loadManifest } from '../utils/assets.js';
+import { MISSING_ASSETS_HINT, loadManifest } from '../utils/assets.js';
 import { getLlmsDoc } from './tools/llms.js';
 import { getDesignTokens } from './tools/token.js';
 
@@ -115,7 +115,7 @@ export function registerAuraResources(
               summary: c.summary,
             })),
           }
-        : { error: '未找到离线组件清单，请先执行 pnpm -C packages/cli build' };
+        : { error: `未找到离线组件清单，${MISSING_ASSETS_HINT}` };
       return {
         contents: [
           {

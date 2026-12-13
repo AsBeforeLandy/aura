@@ -98,6 +98,23 @@ describe('createLinearScale', () => {
     });
     expect(scale.ticks()).toEqual([0, 25, 50, 75, 100]);
   });
+
+  // P0 回归：非正 tickStep 回退自动刻度，极小步长受 1000 上限保护不死循环
+  it('tickStep 非正时安全回退，极小步长有迭代上限保护', () => {
+    const negScale = createLinearScale({
+      domain: [0, 100],
+      range: [0, 100],
+      tickStep: -10,
+    });
+    expect(negScale.ticks().length).toBeGreaterThan(0);
+
+    const tinyStepScale = createLinearScale({
+      domain: [0, 1e9],
+      range: [0, 100],
+      tickStep: 1,
+    });
+    expect(tinyStepScale.ticks().length).toBeLessThanOrEqual(1000);
+  });
 });
 
 describe('createBandScale', () => {
@@ -153,8 +170,18 @@ describe('createPointScale', () => {
 });
 
 describe('extentOf / extentWithZero', () => {
-  it('忽略 null 与 NaN', () => {
-    expect(extentOf([null, 3, Number.NaN, 9, undefined])).toEqual([3, 9]);
+  it('忽略 null、NaN 与 Infinity', () => {
+    expect(
+      extentOf([
+        null,
+        3,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+        9,
+        undefined,
+      ]),
+    ).toEqual([3, 9]);
   });
 
   // 异常：全部缺失时返回安全值域

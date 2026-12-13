@@ -7,7 +7,7 @@
  * 传入白名单外的属性会在开发环境告警（不阻断渲染）。
  */
 
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { motion, useReducedMotion, type HTMLMotionProps } from 'motion/react';
 import {
   motionDurations,
   motionEases,
@@ -50,6 +50,7 @@ export function Keyframes({
   repeatDelay = 0,
   ...rest
 }: KeyframesProps) {
+  const reduced = useReducedMotion();
   if (process.env.NODE_ENV !== 'production') {
     for (const key of Object.keys(animate)) {
       if (!KEYFRAMES_ALLOWED_PROPS.has(key)) {
@@ -60,6 +61,9 @@ export function Keyframes({
         );
       }
     }
+  }
+  if (reduced) {
+    return <motion.div {...rest} />;
   }
   return (
     <motion.div

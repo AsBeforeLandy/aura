@@ -8,7 +8,11 @@ import React, {
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { mixColor, useElementSize } from '@aura-react-comp/charts';
-import { readTokenColor, useThemeVersion } from '../core/useThemeVersion';
+import {
+  readTokenColor,
+  useRenderActive,
+  useThemeVersion,
+} from '../core/useThemeVersion';
 import {
   advanceDandelion,
   buildBractsGeometryData,
@@ -64,6 +68,8 @@ export interface DandelionFieldProps {
   gustSignal?: number;
   /** 声明式重聚信号：每次递增使全部绒毛重新凝聚于花托。 */
   regatherSignal?: number;
+  /** 离屏或标签页隐藏时自动暂停 GPU 渲染。@default true */
+  pauseWhenHidden?: boolean;
   /** 容器高度（px）。@default 420 */
   height?: number;
   /** 自定义类名。 */
@@ -820,6 +826,7 @@ export const DandelionField = React.forwardRef<
       interactive = true,
       gustSignal = 0,
       regatherSignal = 0,
+      pauseWhenHidden = true,
       height = 420,
       className,
       style,
@@ -828,6 +835,7 @@ export const DandelionField = React.forwardRef<
     ref,
   ) => {
     const { ref: sizeRef, size } = useElementSize<HTMLDivElement>();
+    const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
     const themeVersion = useThemeVersion();
     const [clickGust, setClickGust] = useState(0);
     const pointerRef = useRef({ x: 0, y: 0, boost: 0 });
@@ -836,11 +844,14 @@ export const DandelionField = React.forwardRef<
     const setRootRef = useCallback(
       (node: HTMLDivElement | null) => {
         sizeRef.current = node;
+        setContainerEl(node);
         if (typeof ref === 'function') ref(node);
         else if (ref) ref.current = node;
       },
       [ref, sizeRef],
     );
+
+    const isRenderActive = useRenderActive(containerEl, pauseWhenHidden);
 
     const resolvedAccent = useMemo(
       () => accentColor ?? readTokenColor('--aura-primary-400', '#c084fc'),
@@ -908,6 +919,7 @@ export const DandelionField = React.forwardRef<
             <FieldErrorBoundary fallback={fallback}>
               <Canvas
                 dpr={[1, 1.5]}
+                frameloop={isRenderActive ? 'always' : 'never'}
                 camera={{
                   position: [42, -14, 305],
                   fov: 44,

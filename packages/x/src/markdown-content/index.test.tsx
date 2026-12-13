@@ -35,15 +35,21 @@ describe('MarkdownContent', () => {
     expect(anchor.getAttribute('href') ?? '').not.toContain('javascript:');
   });
 
-  it('正常：外链带 target=_blank 与 noreferrer', () => {
+  it('正常：外链带 target=_blank 与 noreferrer，页内锚点不新开窗口', () => {
     const { container } = render(
-      <MarkdownContent>{'[官网](https://aura.dev)'}</MarkdownContent>,
+      <MarkdownContent>
+        {'[官网](https://aura.dev) 与 [章节](#section-1)'}
+      </MarkdownContent>,
     );
 
-    const anchor = container.querySelector('a') as HTMLAnchorElement;
-    expect(anchor.getAttribute('href')).toBe('https://aura.dev');
-    expect(anchor.getAttribute('target')).toBe('_blank');
-    expect(anchor.getAttribute('rel')).toContain('noreferrer');
+    const anchors = container.querySelectorAll('a');
+    expect(anchors[0].getAttribute('href')).toBe('https://aura.dev');
+    expect(anchors[0].getAttribute('target')).toBe('_blank');
+    expect(anchors[0].getAttribute('rel')).toContain('noreferrer');
+
+    expect(anchors[1].getAttribute('href')).toBe('#section-1');
+    expect(anchors[1].getAttribute('target')).toBeNull();
+    expect(anchors[1].getAttribute('rel')).toBeNull();
   });
 
   it('正常：围栏代码块默认交给 CodeHighlighter 渲染（不再输出裸 pre）', () => {

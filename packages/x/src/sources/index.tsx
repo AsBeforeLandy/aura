@@ -40,6 +40,25 @@ function defaultTitle(count: number): string {
   return `已引用 ${count} 个来源`;
 }
 
+/** 仅允许 http(s): / mailto: 与安全相对路径，拦截 javascript: / data: 等危险协议 */
+function sanitizeSourceUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const normalized = trimmed.replace(/[\u0000-\u001f\u007f\s]+/g, '');
+  const schemeMatch = normalized.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (schemeMatch) {
+    const protocol = `${schemeMatch[1].toLowerCase()}:`;
+    return protocol === 'http:' ||
+      protocol === 'https:' ||
+      protocol === 'mailto:'
+      ? trimmed
+      : undefined;
+  }
+  if (normalized.startsWith('//')) return undefined;
+  return trimmed;
+}
+
 /**
  * Sources — 来源引用。
  *
@@ -104,14 +123,31 @@ export const Sources: React.FC<SourcesProps> = ({
       >
         {items.map((item, index) => {
           const key = keyOf(item, index);
+          const safeUrl = sanitizeSourceUrl(item.url);
           const active =
             activeKey !== undefined ? activeKey === key : hoveredKey === key;
+          const dialogLabel =
+            typeof item.title === 'string' && item.title.trim()
+              ? item.title
+              : `来源 ${index + 1}`;
           return (
             <span
               key={key}
               className={prefixCls('x-sources-inline-wrap')}
               onMouseEnter={() => setHoveredKey(key)}
               onMouseLeave={() => setHoveredKey(null)}
+              onBlur={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null,
+                  )
+                ) {
+                  setHoveredKey(null);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setHoveredKey(null);
+              }}
             >
               <button
                 type="button"
@@ -121,17 +157,14 @@ export const Sources: React.FC<SourcesProps> = ({
                 )}
                 aria-expanded={active}
                 onFocus={() => setHoveredKey(key)}
-                onBlur={() => setHoveredKey(null)}
                 onClick={() => onClick?.(item)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setHoveredKey(null);
-                }}
               >
                 {index + 1}
               </button>
               {active ? (
                 <span
-                  role="tooltip"
+                  role="dialog"
+                  aria-label={dialogLabel}
                   className={prefixCls('x-sources-popover')}
                   style={{ width: popoverOverlayWidth }}
                 >
@@ -143,15 +176,19 @@ export const Sources: React.FC<SourcesProps> = ({
                       {item.description}
                     </span>
                   ) : null}
-                  {item.url ? (
+                  {safeUrl ? (
                     <a
                       className={prefixCls('x-sources-popover-url')}
-                      href={item.url}
+                      href={safeUrl}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      {item.url}
+                      {safeUrl}
                     </a>
+                  ) : item.url ? (
+                    <span className={prefixCls('x-sources-popover-url')}>
+                      {item.url}
+                    </span>
                   ) : null}
                 </span>
               ) : null}
@@ -188,13 +225,14 @@ export const Sources: React.FC<SourcesProps> = ({
         <ol className={prefixCls('x-sources-list')}>
           {items.map((item, index) => {
             const key = keyOf(item, index);
+            const safeUrl = sanitizeSourceUrl(item.url);
             const body = renderBody(item, index);
             return (
               <li key={key} className={prefixCls('x-sources-item')}>
-                {item.url ? (
+                {safeUrl ? (
                   <a
                     className={prefixCls('x-sources-item-main')}
-                    href={item.url}
+                    href={safeUrl}
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => onClick?.(item)}

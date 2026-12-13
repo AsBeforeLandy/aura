@@ -1,158 +1,56 @@
 import React from 'react';
-import type { IconProps } from '../types';
+import { createIcon } from '../types';
 
-export const ResultSuccess: React.FC<IconProps> = ({
-  size = 72,
-  color = 'currentColor',
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke={color}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+export const ResultSuccess = /*#__PURE__*/ createIcon('ResultSuccess', {
+  defaultSize: 72,
+  content: (
+    <>
       <circle cx="12" cy="12" r="10" />
       <polyline points="9,12 11,14 15,10" />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const ResultError: React.FC<IconProps> = ({
-  size = 72,
-  color = 'currentColor',
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke={color}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+export const ResultError = /*#__PURE__*/ createIcon('ResultError', {
+  defaultSize: 72,
+  content: (
+    <>
       <circle cx="12" cy="12" r="10" />
       <line x1="15" y1="9" x2="9" y2="15" />
       <line x1="9" y1="9" x2="15" y2="15" />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const ResultWarning: React.FC<IconProps> = ({
-  size = 72,
-  color = 'currentColor',
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke={color}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+export const ResultWarning = /*#__PURE__*/ createIcon('ResultWarning', {
+  defaultSize: 72,
+  content: (
+    <>
       <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
       <line x1="12" y1="9" x2="12" y2="13" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const ResultInfo: React.FC<IconProps> = ({
-  size = 72,
-  color = 'currentColor',
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke={color}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+export const ResultInfo = /*#__PURE__*/ createIcon('ResultInfo', {
+  defaultSize: 72,
+  content: (
+    <>
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="16" x2="12" y2="12" />
       <line x1="12" y1="8" x2="12.01" y2="8" />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const NotFound: React.FC<IconProps> = ({
-  size = 200,
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg viewBox="0 0 200 120" width={size} height={size * 0.6}>
+export const NotFound = /*#__PURE__*/ createIcon('NotFound', {
+  defaultSize: 200,
+  heightRatio: 0.6,
+  viewBox: '0 0 200 120',
+  mode: 'raw',
+  content: (
+    <>
       <text
         x="100"
         y="60"
@@ -190,27 +88,17 @@ export const NotFound: React.FC<IconProps> = ({
         stroke="var(--aura-border, #d9d9d9)"
         strokeWidth="1"
       />
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const Forbidden: React.FC<IconProps> = ({
-  size = 200,
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg viewBox="0 0 200 120" width={size} height={size * 0.6}>
+export const Forbidden = /*#__PURE__*/ createIcon('Forbidden', {
+  defaultSize: 200,
+  heightRatio: 0.6,
+  viewBox: '0 0 200 120',
+  mode: 'raw',
+  content: (
+    <>
       <rect
         x="70"
         y="20"
@@ -254,27 +142,17 @@ export const Forbidden: React.FC<IconProps> = ({
       >
         403
       </text>
-    </svg>
-  </span>
-);
+    </>
+  ),
+});
 
-export const ServerError: React.FC<IconProps> = ({
-  size = 200,
-  className,
-  style,
-}) => (
-  <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    }}
-    aria-hidden="true"
-    role="img"
-  >
-    <svg viewBox="0 0 200 120" width={size} height={size * 0.6}>
+export const ServerError = /*#__PURE__*/ createIcon('ServerError', {
+  defaultSize: 200,
+  heightRatio: 0.6,
+  viewBox: '0 0 200 120',
+  mode: 'raw',
+  content: (
+    <>
       <rect
         x="60"
         y="25"
@@ -323,6 +201,6 @@ export const ServerError: React.FC<IconProps> = ({
       >
         500
       </text>
-    </svg>
-  </span>
-);
+    </>
+  ),
+});

@@ -117,18 +117,20 @@ export const CodeHighlighter = forwardRef<
     const code = children ?? '';
     const rootRef = useRef<HTMLDivElement>(null);
     const timerRef = useRef<number | null>(null);
+    const mountedRef = useRef(true);
     const [copied, setCopied] = useState(false);
 
     // 不定依赖数组：每次提交都重新取根节点，避免 ref 晚挂载时拿到 null
     useImperativeHandle(ref, () => ({ nativeElement: rootRef.current }));
 
     // 卸载时清掉未完成的成功态定时器，避免对已卸载组件 setState
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      },
-      [],
-    );
+      };
+    }, []);
 
     const handleCopy = useCallback(async () => {
       try {
@@ -137,13 +139,13 @@ export const CodeHighlighter = forwardRef<
         // 复制失败（权限 / 非安全上下文）：保持原状，不打断阅读
         return;
       }
+      if (!mountedRef.current) return;
       setCopied(true);
       onCopy?.(code);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(
-        () => setCopied(false),
-        COPIED_RESET_DELAY,
-      );
+      timerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setCopied(false);
+      }, COPIED_RESET_DELAY);
     }, [code, onCopy]);
 
     const resolvedHeader = (() => {

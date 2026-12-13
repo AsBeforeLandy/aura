@@ -22,18 +22,20 @@ const PANEL: React.CSSProperties = {
   pointerEvents: 'none',
 };
 
+export interface ColorBandLegendProps {
+  min: number;
+  max: number;
+  colorRange: string[];
+  label?: string;
+}
+
 /** 色带图例：渐变条 + 两端数值标注（Bar3D / Surface3D / 按值散点） */
 export function ColorBandLegend({
   min,
   max,
   colorRange,
   label,
-}: {
-  min: number;
-  max: number;
-  colorRange: string[];
-  label?: string;
-}) {
+}: ColorBandLegendProps) {
   const gradient =
     colorRange.length >= 2
       ? `linear-gradient(to right, ${colorRange.join(', ')})`
@@ -68,12 +70,17 @@ export function ColorBandLegend({
   );
 }
 
+export interface CategoryLegendItem {
+  label: string;
+  color: string;
+}
+
+export interface CategoryLegendProps {
+  items: CategoryLegendItem[];
+}
+
 /** 类别图例：色点 + 名称（Scatter3D 的 category 着色模式） */
-export function CategoryLegend({
-  items,
-}: {
-  items: { label: string; color: string }[];
-}) {
+export function CategoryLegend({ items }: CategoryLegendProps) {
   return (
     <div style={PANEL}>
       {items.map((item) => (

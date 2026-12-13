@@ -183,6 +183,26 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
       }
     });
 
+    // P1 回归：嵌套括号 fallback（如 var(--x, rgba(12, 34, 56, 0.5))）不被截断
+    it('支持嵌套括号的 CSS 变量 fallback（var(--x, rgba(...))）', () => {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = `
+        <svg width="160" height="80">
+          <rect x="0" y="0" width="80" height="40" fill="var(--aura-missing-token, rgba(12, 34, 56, 0.5))" />
+        </svg>
+      `;
+      document.body.appendChild(wrapper);
+      try {
+        const svgStr = exportChartSvg(wrapper, {
+          backgroundColor: 'transparent',
+        });
+        expect(svgStr).toContain('fill="rgba(12, 34, 56, 0.5)"');
+        expect(svgStr).not.toContain('var(--aura-missing-token');
+      } finally {
+        document.body.removeChild(wrapper);
+      }
+    });
+
     // 边界：transparent 背景不插入背景矩形，且支持 viewBox 兜底测量
     it('backgroundColor 为 transparent 时不插入背景矩形并支持 viewBox 兜底', () => {
       vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -395,6 +415,7 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
         return origAppend(node);
       });
 
+      vi.useFakeTimers();
       try {
         const dataUrl = await downloadChart(container, {
           format: 'svg',
@@ -407,10 +428,13 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
         expect(capturedDownload).toBe('季度营收趋势.svg');
         expect(urlMock.createSpy).toHaveBeenCalledTimes(1);
         expect(clickSpy).toHaveBeenCalledTimes(1);
+        // 延迟至 1000ms 后释放，防止 Safari/慢磁盘下载被过早中断
+        expect(urlMock.revokeSpy).not.toHaveBeenCalled();
 
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        vi.advanceTimersByTime(1000);
         expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:download-chart');
       } finally {
+        vi.useRealTimers();
         urlMock.restore();
       }
     });
@@ -440,12 +464,14 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
         return origAppend(node);
       });
 
+      vi.useFakeTimers();
       try {
         await downloadChart(wrapper, { format: 'png', filename: 'custom.png' });
         expect(capturedDownload).toBe('custom.png');
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        vi.advanceTimersByTime(1000);
         expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:png-file');
       } finally {
+        vi.useRealTimers();
         urlMock.restore();
       }
     });
@@ -509,9 +535,12 @@ describe('双内核高清导出（core/export & useChartExport）', () => {
 
         const downloaded = await result.current.download({ format: 'svg' });
         expect(downloaded).toBe(dataUrl);
-        await waitFor(() => {
-          expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:hook-dl');
-        });
+        await waitFor(
+          () => {
+            expect(urlMock.revokeSpy).toHaveBeenCalledWith('blob:hook-dl');
+          },
+          { timeout: 2500 },
+        );
       } finally {
         urlMock.restore();
       }

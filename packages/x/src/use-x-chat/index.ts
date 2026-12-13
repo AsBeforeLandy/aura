@@ -116,13 +116,26 @@ export function useXChat({
   const [isDefaultMessagesRequesting, setRequesting] = useState(false);
   const counterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const loadingRef = useRef(false);
   /** 最近一次解析出的默认消息，供 clear() 复位使用 */
   const baselineRef = useRef<XMessage[]>(
     Array.isArray(source) ? cloneMessages(source) : [],
   );
-  const mountedRef = useRef(true);
+  const prevKeyRef = useRef(conversationKey);
   const keyRef = useRef(conversationKey);
   keyRef.current = conversationKey;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  // 卸载时中止在途请求，避免泄漏或已卸载状态写入
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      loadingRef.current = false;
+    },
+    [],
+  );
 
   const nextId = () => `x-msg-${++counterRef.current}`;
 
@@ -168,15 +181,18 @@ export function useXChat({
   // 挂载 + conversationKey 变化：重新初始化消息
   useEffect(() => {
     let cancelled = false;
-    const first = mountedRef.current;
-    mountedRef.current = false;
+    const keyChanged = !Object.is(prevKeyRef.current, conversationKey);
+    prevKeyRef.current = conversationKey;
 
-    // 挂载时若来源是数组，useState 初值已经处理过，无需再走一遍
-    if (first && !(typeof sourceRef.current === 'function')) return undefined;
+    // 挂载（含 StrictMode 重跑）且来源为数组时，useState 初值已处理，无需重复加载
+    if (!keyChanged && typeof sourceRef.current !== 'function') {
+      return undefined;
+    }
 
     // 切换会话：先中止旧请求，避免它的增量写进新会话
     abortRef.current?.abort();
     abortRef.current = null;
+    loadingRef.current = false;
     setLoading(false);
     setRequesting(true);
 
@@ -186,6 +202,11 @@ export function useXChat({
         if (cancelled) return;
         baselineRef.current = next;
         setMessagesState(next);
+      } catch (error) {
+        if (cancelled || isAbortError(error)) return;
+        onErrorRef.current?.(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       } finally {
         if (!cancelled) setRequesting(false);
       }
@@ -198,7 +219,7 @@ export function useXChat({
 
   const send = useCallback(
     (content: string) => {
-      if (loading) return; // 串行语义：进行中的请求未结束时忽略新发送
+      if (loadingRef.current || loading) return; // 同步守卫串行语义：进行中忽略重入发送
       if (!content.trim()) return; // 空白内容忽略
 
       const userMessage: XMessage = { id: nextId(), role: 'user', content };
@@ -219,6 +240,7 @@ export function useXChat({
 
       const controller = new AbortController();
       abortRef.current = controller;
+      loadingRef.current = true;
       setLoading(true);
 
       void (async () => {
@@ -237,18 +259,21 @@ export function useXChat({
             return;
           }
           patchById(assistantId, { status: 'error' });
-          onError?.(error instanceof Error ? error : new Error(String(error)));
+          onErrorRef.current?.(
+            error instanceof Error ? error : new Error(String(error)),
+          );
         } finally {
           // 只有当这次请求仍是「当前请求」时才收尾：切换会话后旧的收尾
           // 不能把新会话刚点亮的 loading 态按下去
           if (abortRef.current === controller) {
             abortRef.current = null;
+            loadingRef.current = false;
             setLoading(false);
           }
         }
       })();
     },
-    [loading, messages, onRequest, onError, patchById, settleById],
+    [loading, messages, onRequest, patchById, settleById],
   );
 
   const stop = useCallback(() => {
@@ -258,6 +283,7 @@ export function useXChat({
   const clear = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    loadingRef.current = false;
     setLoading(false);
     setMessagesState(cloneMessages(baselineRef.current));
   }, []);

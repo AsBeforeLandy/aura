@@ -85,13 +85,18 @@ export function Confetti({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const ox = origin.x * canvas.width;
-    const oy = origin.y * canvas.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform?.(dpr, 0, 0, dpr, 0, 0);
+    const ox = origin.x * viewW;
+    const oy = origin.y * viewH;
 
-    // 发射瞬间取色：未显式传 colors 时跟当前主题（令牌实时值）
-    const palette = colors ?? readThemeConfettiColors();
+    // 发射瞬间取色：未显式传 colors 或传入空数组时回退主题默认色板
+    const palette =
+      colors && colors.length > 0 ? colors : readThemeConfettiColors();
 
     const parts: Particle[] = Array.from({ length: count }, (_, i) => {
       // 上抛扇形：-90° ± 60°
@@ -117,24 +122,33 @@ export function Confetti({
     });
 
     let raf = 0;
-    const tick = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      // 相对 60fps 归一化帧间隔，保证 120Hz/144Hz 屏幕物理速度一致并防止切标签跳变
+      const rawDt = (now - lastTime) / (1000 / 60);
+      const dt = rawDt > 0 ? Math.min(rawDt, 2.5) : 1;
+      lastTime = now;
+
+      ctx.clearRect(0, 0, viewW, viewH);
       let alive = false;
+      const drag = Math.pow(0.985, dt);
       for (const p of parts) {
-        p.life -= p.decay;
+        p.life -= p.decay * dt;
         if (p.life <= 0) continue;
         alive = true;
 
         // 空气阻力 + 重力
-        p.vx *= 0.985;
-        p.vy = p.vy * 0.985 + 0.32;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vr;
+        p.vx *= drag;
+        p.vy = p.vy * drag + 0.32 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
 
         // 翻面速度与下落速度耦合；低速末段水平摇摆（纸片飘落）
-        p.tilt += p.tiltSpeed * (Math.abs(p.vy) / 14 + 0.35);
-        if (p.vy > -1 && p.life < 0.7) p.x += Math.sin(p.tilt * 0.5) * 0.35;
+        p.tilt += p.tiltSpeed * (Math.abs(p.vy) / 14 + 0.35) * dt;
+        if (p.vy > -1 && p.life < 0.7) {
+          p.x += Math.sin(p.tilt * 0.5) * 0.35 * dt;
+        }
 
         ctx.save();
         ctx.globalAlpha = Math.max(p.life, 0);
@@ -155,11 +169,14 @@ export function Confetti({
       if (alive) {
         raf = requestAnimationFrame(tick);
       } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.clearRect(0, 0, viewW, viewH);
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ctx.clearRect(0, 0, viewW, viewH);
+    };
     // origin/colors 变化不重发；fire 是唯一触发器
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fire, reduced, count]);

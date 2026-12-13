@@ -263,9 +263,13 @@ export function CartesianChart(props: CartesianChartProps) {
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
     };
   }, [zoomEnabled, applyZoom]);
 
@@ -384,15 +388,22 @@ export function CartesianChart(props: CartesianChartProps) {
     [hasRightAxis, yDomainRight, tickCount],
   );
 
+  const decimalsRight = useMemo(() => {
+    if (yTicksRight.length < 2) return 0;
+    const step = Math.abs(yTicksRight[1] - yTicksRight[0]);
+    if (step === 0) return 0;
+    return Math.min(4, Math.max(0, -Math.floor(Math.log10(step))));
+  }, [yTicksRight]);
+
   const rightFormatter = rightConfig?.formatter;
   const yLabelsRight = useMemo(
     () =>
       yTicksRight.map((tick) =>
         rightFormatter
           ? rightFormatter(tick)
-          : formatNumber(tick, { decimals }),
+          : formatNumber(tick, { decimals: decimalsRight }),
       ),
-    [yTicksRight, rightFormatter, decimals],
+    [yTicksRight, rightFormatter, decimalsRight],
   );
 
   const layout = useMemo(
@@ -790,10 +801,25 @@ export function CartesianChart(props: CartesianChartProps) {
           Math.max(baselineY, plot.y),
           plot.y + plot.height,
         );
+        const basePoints: CurvePoint[] | undefined = item.stackId
+          ? row.map((value, index) => {
+              if (value === null) return null;
+              const cx = xScale.center(xValues[index]);
+              if (cx === undefined) return null;
+              const local = staggerProgress(
+                progress,
+                index,
+                xValues.length,
+                animConfig.stagger,
+              );
+              const baseVal = item.base[index] ?? 0;
+              return { x: cx, y: animY(yS.scale(baseVal), local) };
+            })
+          : undefined;
         nodes.push({
           kind: 'path',
           key: `area-${item.key}`,
-          d: areaPathOf(points, safeBaseline, curve),
+          d: areaPathOf(points, safeBaseline, curve, basePoints),
           fill: withAlpha(
             item.color,
             item.config.areaOpacity ?? theme.series.areaOpacity,
@@ -1151,29 +1177,49 @@ export function CartesianChart(props: CartesianChartProps) {
   );
 }
 
-/** 面积填充路径（支持 null 断点），与 linePath 保持同步的分段逻辑 */
+/** 面积填充路径（支持 null 断点与堆叠下边界），与 linePath 保持同步的分段逻辑 */
 function areaPathOf(
   points: readonly CurvePoint[],
   baseline: number,
   curve: Parameters<typeof linePath>[1],
+  basePoints?: readonly CurvePoint[],
 ): string {
-  const segments: { x: number; y: number }[][] = [];
-  let current: { x: number; y: number }[] = [];
-  for (const point of points) {
-    if (point) current.push(point);
-    else if (current.length) {
-      segments.push(current);
-      current = [];
+  const segments: {
+    top: { x: number; y: number }[];
+    base: { x: number; y: number }[];
+  }[] = [];
+  let currentTop: { x: number; y: number }[] = [];
+  let currentBase: { x: number; y: number }[] = [];
+
+  for (let i = 0; i < points.length; i += 1) {
+    const point = points[i];
+    const basePoint = basePoints?.[i] ?? null;
+    if (point && (!basePoints || basePoint)) {
+      currentTop.push(point);
+      if (basePoint) currentBase.push(basePoint);
+    } else if (currentTop.length) {
+      segments.push({ top: currentTop, base: currentBase });
+      currentTop = [];
+      currentBase = [];
     }
   }
-  if (current.length) segments.push(current);
+  if (currentTop.length) {
+    segments.push({ top: currentTop, base: currentBase });
+  }
 
   return segments
-    .map((segment) => {
-      if (!segment.length) return '';
-      const top = linePath(segment, curve);
-      const last = segment[segment.length - 1];
-      const first = segment[0];
+    .map(({ top: topSeg, base: baseSeg }) => {
+      if (!topSeg.length) return '';
+      const top = linePath(topSeg, curve);
+      if (basePoints && baseSeg.length === topSeg.length) {
+        const bottom = linePath(baseSeg.slice().reverse(), curve);
+        const reversed = bottom.startsWith('M')
+          ? `L${bottom.slice(1)}`
+          : bottom;
+        return `${top}${reversed}Z`;
+      }
+      const last = topSeg[topSeg.length - 1];
+      const first = topSeg[0];
       return `${top}L${last.x},${baseline}L${first.x},${baseline}Z`;
     })
     .filter(Boolean)

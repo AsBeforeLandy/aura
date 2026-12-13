@@ -6,13 +6,22 @@ import { LineChart } from '../../charts/line-chart';
 import { BarChart } from '../../charts/bar-chart';
 import { AreaChart } from '../../charts/area-chart';
 import { PieChart } from '../../charts/pie-chart';
+import { ScatterChart } from '../../charts/scatter-chart';
 import { ComboChart } from '../../charts/combo-chart';
+
+/** ECharts 风格饼图对象项 */
+export interface ChartOptionPieDataItem {
+  name?: string;
+  value: number | null;
+  color?: string;
+  itemStyle?: { color?: string };
+}
 
 /** ECharts 风格的系列配置（支持子集） */
 export interface ChartOptionSeries {
   type?: 'line' | 'bar' | 'scatter' | 'area' | 'pie';
   name?: string;
-  data?: (number | null)[];
+  data?: (number | null | ChartOptionPieDataItem)[];
   /** 堆叠分组名 */
   stack?: string;
   /** 折线平滑 */
@@ -87,12 +96,29 @@ export function Chart({
 
   const paletteOrOption = palette ?? option.color;
 
-  const { rows, seriesConfig, primaryType } = useMemo(() => {
+  const { rows, seriesConfig, primaryType, isNumericX } = useMemo(() => {
     const list = option.series ?? [];
+    const rawXData = option.xAxis?.data ?? [];
+    const numericX =
+      rawXData.length > 0 &&
+      rawXData.every((item) => {
+        if (typeof item === 'number') return Number.isFinite(item);
+        if (typeof item === 'string' && item.trim() !== '') {
+          return Number.isFinite(Number(item));
+        }
+        return false;
+      });
+
     const nextRows: ChartDataRow[] = xValues.map((value, index) => {
-      const row: ChartDataRow = { [X_KEY]: value };
+      const row: ChartDataRow = {
+        [X_KEY]: numericX ? Number(rawXData[index]) : value,
+      };
       list.forEach((item, seriesIndex) => {
-        row[`s${seriesIndex}`] = item.data?.[index] ?? null;
+        const raw = item.data?.[index];
+        row[`s${seriesIndex}`] =
+          raw !== null && raw !== undefined && typeof raw === 'object'
+            ? (raw.value ?? null)
+            : (raw ?? null);
       });
       return row;
     });
@@ -122,10 +148,17 @@ export function Chart({
           ? 'pie'
           : first === 'area'
             ? 'area'
-            : 'line';
+            : first === 'scatter'
+              ? 'scatter'
+              : 'line';
 
-    return { rows: nextRows, seriesConfig: configs, primaryType: primary };
-  }, [option.series, xValues]);
+    return {
+      rows: nextRows,
+      seriesConfig: configs,
+      primaryType: primary,
+      isNumericX: numericX,
+    };
+  }, [option.series, option.xAxis?.data, xValues]);
 
   const isPie = primaryType === 'pie';
   const legendConfig =
@@ -149,10 +182,19 @@ export function Chart({
   ) : null;
 
   if (isPie) {
-    const pieData = (option.series?.[0]?.data ?? []).map((value, index) => ({
-      name: xValues[index] ?? `项 ${index + 1}`,
-      value: Number(value ?? 0),
-    }));
+    const pieData = (option.series?.[0]?.data ?? []).map((item, index) => {
+      if (item !== null && typeof item === 'object') {
+        return {
+          name: item.name ?? xValues[index] ?? `项 ${index + 1}`,
+          value: Number(item.value ?? 0),
+          color: item.color ?? item.itemStyle?.color,
+        };
+      }
+      return {
+        name: xValues[index] ?? `项 ${index + 1}`,
+        value: Number(item ?? 0),
+      };
+    });
     return (
       <div className={classNames(className)} style={style}>
         {titleNode}
@@ -200,8 +242,21 @@ export function Chart({
   const chart =
     primaryType === 'bar' && !hasMixed ? (
       <BarChart {...common} />
-    ) : primaryType === 'area' ? (
+    ) : primaryType === 'area' && !hasMixed ? (
       <AreaChart {...common} />
+    ) : primaryType === 'scatter' && !hasMixed && isNumericX ? (
+      <ScatterChart
+        data={rows}
+        xKey={X_KEY}
+        series={seriesConfig}
+        width={width}
+        height={height}
+        theme={theme}
+        palette={paletteOrOption}
+        legend={legendConfig}
+        tooltip={common.tooltip}
+        animation={animation}
+      />
     ) : primaryType === 'line' && !hasMixed ? (
       <LineChart {...common} />
     ) : (

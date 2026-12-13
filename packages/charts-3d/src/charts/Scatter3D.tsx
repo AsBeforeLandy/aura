@@ -69,9 +69,13 @@ export function buildScatterModel(
     return [Math.min(...numeric), Math.max(...numeric)];
   };
 
-  const xs = data.map((p) => p.x);
-  const ys = data.map((p) => p.y);
-  const zs = data.map((p) => p.z);
+  const validData = data.filter(
+    (p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z),
+  );
+
+  const xs = validData.map((p) => p.x);
+  const ys = validData.map((p) => p.y);
+  const zs = validData.map((p) => p.z);
 
   const [minX, maxX] = extent(xs, ranges.x);
   const [minY, maxY] = extent(ys, ranges.y);
@@ -88,7 +92,7 @@ export function buildScatterModel(
   // y 是高度：0 平面对应 minY，向上为正
   const toY = (v: number) => center(v, minY, maxY);
 
-  const points = data.map((point) => ({
+  const points = validData.map((point) => ({
     point,
     position: new THREE.Vector3(toX(point.x), toY(point.y), toZ(point.z)),
     valueRatio: normalizeRatio(point.y, minY, maxY),
@@ -176,6 +180,14 @@ export function Scatter3D({
     categoryColors,
   ]);
 
+  // 卸载时清理可能残留的提示框
+  React.useEffect(
+    () => () => {
+      scene?.showTooltip(null, new THREE.Vector3());
+    },
+    [scene],
+  );
+
   const colorOf = (point: Scatter3DPoint, valueRatio: number): string => {
     if (colorByValue) return mixColor(range[0], range[1], valueRatio);
     const categoryIndex = categories.indexOf(point.category ?? '__default__');
@@ -226,6 +238,7 @@ export function Scatter3D({
           <mesh
             key={`point-${index}`}
             position={item.position}
+            scale={isHover ? 1.35 : 1}
             onPointerOver={(event) => {
               event.stopPropagation();
               setHover({ point: item.point, position: item.position.clone() });
@@ -270,9 +283,7 @@ export function Scatter3D({
                 scene.showTooltip(null, new THREE.Vector3());
             }}
           >
-            <sphereGeometry
-              args={[isHover ? pointSize * 1.35 : pointSize, 20, 20]}
-            />
+            <sphereGeometry args={[pointSize, 20, 20]} />
             <meshStandardMaterial
               color={color}
               roughness={0.35}

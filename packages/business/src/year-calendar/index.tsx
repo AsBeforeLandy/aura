@@ -1,10 +1,14 @@
 import React, {
   forwardRef,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { classNames, prefixCls } from '@aura-react-comp/shared';
 import { useDragSelect } from '../_internal/useDragSelect';
 import type { DragRect, DragSelectMeta } from '../_internal/useDragSelect';
@@ -106,6 +110,17 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
     const gridRef = useRef<HTMLDivElement>(null);
     /** 拖拽结束后抑制紧随其后的 click，避免同一日期被切换两次 */
     const suppressClickRef = useRef(false);
+    const suppressTimerRef = useRef<number | null>(null);
+
+    useEffect(
+      () => () => {
+        if (suppressTimerRef.current != null) {
+          window.clearTimeout(suppressTimerRef.current);
+          suppressTimerRef.current = null;
+        }
+      },
+      [],
+    );
 
     const year = yearProp ?? new Date().getFullYear();
 
@@ -130,9 +145,8 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
       Record<number, { left: number; width: number }>
     >({});
 
-    // useLayoutEffect：在浏览器绘制前完成测量并同步标签位置，
-    // 避免首帧标签隐藏 / 跳动的闪烁
-    useLayoutEffect(() => {
+    // useIsomorphicLayoutEffect：客户端绘制前完成测量并同步标签位置，SSR 安全回退 useEffect
+    useIsomorphicLayoutEffect(() => {
       const grid = gridRef.current;
       if (!grid) return;
       const cs = getComputedStyle(grid);
@@ -156,14 +170,18 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
       setLabelPos(pos);
     }, [weeks, year, cellSize]);
 
-    /** 自定义单元格尺寸：以 CSS 变量注入，矩阵与标签定位全部自动跟随 */
-    const sizeVarStyle =
-      cellSize != null
-        ? ({
+    /** 尺寸与色值统一以 CSS 变量注入，保留 :hover 与暗色模式层叠优先级 */
+    const cssVarStyle = {
+      ...(cellSize != null
+        ? {
             '--aura-yc-cell':
               typeof cellSize === 'number' ? `${cellSize}px` : cellSize,
-          } as React.CSSProperties)
-        : undefined;
+          }
+        : null),
+      '--aura-yc-day-bg': color,
+      '--aura-yc-day-selected-bg': selectedColor,
+      '--aura-yc-outside-bg': outsideColor,
+    } as React.CSSProperties;
 
     const labels = useMemo(() => {
       if (weekLabels) return weekLabels;
@@ -195,8 +213,12 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
 
       // 真实拖拽后浏览器仍会补发一次 click，这里将其抑制
       suppressClickRef.current = true;
-      window.setTimeout(() => {
+      if (suppressTimerRef.current != null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+      suppressTimerRef.current = window.setTimeout(() => {
         suppressClickRef.current = false;
+        suppressTimerRef.current = null;
       }, 0);
 
       const gridEl = gridRef.current;
@@ -236,7 +258,7 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
       <div
         ref={ref}
         className={classNames(prefix, className)}
-        style={{ ...sizeVarStyle, ...style }}
+        style={{ ...cssVarStyle, ...style }}
       >
         {!hideYearTitle && <h3 className={`${prefix}-title`}>{year}年</h3>}
 
@@ -282,9 +304,9 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
                   const firstOfMonth = column.find(
                     (c) => !c.outside && c.date.endsWith('-01'),
                   );
-                  // 存月份索引（0-11），与 spans 的 month 对齐
+                  // 存月份索引（0-11），直接切片 YYYY-MM-DD 避免 UTC 解析在西半球时区错位
                   const monthIndex = firstOfMonth
-                    ? new Date(firstOfMonth.date).getMonth()
+                    ? Number(firstOfMonth.date.slice(5, 7)) - 1
                     : -1;
                   return (
                     <div
@@ -303,7 +325,6 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
                           <div
                             key={cell.date}
                             className={`${prefix}-day ${prefix}-day-outside`}
-                            style={{ backgroundColor: outsideColor }}
                             aria-hidden
                           />
                         ) : (
@@ -311,6 +332,7 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
                             key={cell.date}
                             data-date={cell.date}
                             role="checkbox"
+                            tabIndex={0}
                             aria-checked={selectedSet.has(cell.date)}
                             aria-label={cell.date}
                             title={cell.date}
@@ -319,14 +341,15 @@ export const YearCalendar = forwardRef<HTMLDivElement, YearCalendarProps>(
                               selectedSet.has(cell.date) &&
                                 `${prefix}-day-selected`,
                             )}
-                            style={{
-                              backgroundColor: selectedSet.has(cell.date)
-                                ? selectedColor
-                                : color,
-                            }}
                             onClick={() => {
                               if (suppressClickRef.current) return;
                               toggleDate(cell.date);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === ' ' || e.key === 'Enter') {
+                                e.preventDefault();
+                                toggleDate(cell.date);
+                              }
                             }}
                           />
                         ),

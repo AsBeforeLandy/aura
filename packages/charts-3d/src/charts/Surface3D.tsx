@@ -173,6 +173,14 @@ export function Surface3D({
     [geometry, lineGeometry],
   );
 
+  // 卸载时清理可能残留的提示框
+  React.useEffect(
+    () => () => {
+      scene?.showTooltip(null, new THREE.Vector3());
+    },
+    [scene],
+  );
+
   return (
     <group>
       <mesh

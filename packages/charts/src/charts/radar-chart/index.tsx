@@ -49,6 +49,23 @@ export interface RadarChartProps {
 
 const GRID_LABEL_GAP = 10;
 
+/** 点到线段的最小欧氏距离 */
+function distanceToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
 /**
  * 雷达图。
  *
@@ -205,8 +222,15 @@ export function RadarChart({
       );
       const row = transition.values[seriesIndex] ?? item.values;
       const points = indicators.map((indicator, index) => {
-        const raw = row[index] ?? 0;
-        const max = indicator.max || 1;
+        const rawVal = row[index];
+        const raw =
+          rawVal !== null && rawVal !== undefined && Number.isFinite(rawVal)
+            ? rawVal
+            : 0;
+        const max =
+          Number.isFinite(indicator.max) && indicator.max > 0
+            ? indicator.max
+            : 1;
         // 超出 max 的数值会画到网格外，视觉上必须夹紧而不是溢出画布
         const ratio = Math.min(1.2, Math.max(0, raw / max)) * local;
         const angle = angleAt(index);
@@ -262,19 +286,75 @@ export function RadarChart({
     animConfig.stagger,
   ]);
 
-  /** 指针 → 最近的多边形（按包围盒近似，够用且不引入额外几何计算） */
+  /** 指针 → 距离最近的多边形系列（按各顶点与边线实际距离计算，并校验有限值） */
   const findNearest = useCallback(
     (clientX: number, clientY: number): string | null => {
       const element = ref.current;
-      if (!element || visible.length === 0) return null;
+      if (!element || visible.length === 0 || indicators.length < 3)
+        return null;
       const rect = element.getBoundingClientRect();
       const localX = clientX - rect.left;
       const localY = clientY - rect.top;
-      const distance = Math.hypot(localX - geometry.cx, localY - geometry.cy);
-      if (distance > geometry.radius + 12) return null;
-      return visible[0].key;
+      if (!Number.isFinite(localX) || !Number.isFinite(localY)) return null;
+      const radialDistance = Math.hypot(
+        localX - geometry.cx,
+        localY - geometry.cy,
+      );
+      if (
+        !Number.isFinite(radialDistance) ||
+        radialDistance > geometry.radius + 12
+      ) {
+        return null;
+      }
+
+      let bestKey: string | null = null;
+      let bestDist = Number.POSITIVE_INFINITY;
+
+      for (const item of visible) {
+        const seriesIndex = series.indexOf(item);
+        const row = transition.values[seriesIndex] ?? item.values;
+        const pts = indicators.map((indicator, index) => {
+          const rawVal = row[index];
+          const raw =
+            rawVal !== null && rawVal !== undefined && Number.isFinite(rawVal)
+              ? rawVal
+              : 0;
+          const max =
+            Number.isFinite(indicator.max) && indicator.max > 0
+              ? indicator.max
+              : 1;
+          const ratio = Math.min(1.2, Math.max(0, raw / max));
+          const angle = angleAt(index);
+          return {
+            x: geometry.cx + Math.cos(angle) * geometry.radius * ratio,
+            y: geometry.cy + Math.sin(angle) * geometry.radius * ratio,
+          };
+        });
+
+        let seriesDist = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < pts.length; i += 1) {
+          const curr = pts[i];
+          const next = pts[(i + 1) % pts.length];
+          const d = distanceToSegment(
+            localX,
+            localY,
+            curr.x,
+            curr.y,
+            next.x,
+            next.y,
+          );
+          if (Number.isFinite(d) && d < seriesDist) seriesDist = d;
+        }
+
+        if (seriesDist < bestDist) {
+          bestDist = seriesDist;
+          bestKey = item.key;
+        }
+      }
+
+      return bestKey ?? visible[0].key;
     },
-    [ref, visible, geometry],
+    [ref, visible, indicators, geometry, series, transition.values, angleAt],
   );
 
   const active = useMemo(() => {

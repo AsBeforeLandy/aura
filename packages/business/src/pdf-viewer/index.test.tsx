@@ -310,4 +310,72 @@ describe('PdfViewer', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('文档加载失败');
   });
+
+  // ---- 竞态与资源回收 ----
+  it('竞态：快速切换 url 时旧任务迟到完成仅销毁自身，不误杀新任务', async () => {
+    let resolveFirst!: (doc: ReturnType<typeof makeFakeDoc>) => void;
+    const firstDestroy = vi.fn();
+    const secondDestroy = vi.fn();
+    const secondDoc = {
+      numPages: 5,
+      getPage: vi.fn(async () => ({
+        getViewport: getViewportMock,
+        render: renderMock,
+      })),
+    };
+
+    getDocumentMock
+      .mockImplementationOnce(() => ({
+        promise: new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+        destroy: firstDestroy,
+      }))
+      .mockImplementationOnce(() => ({
+        promise: Promise.resolve(secondDoc),
+        destroy: secondDestroy,
+      }));
+
+    const { rerender } = openViewer('/first.pdf');
+    await waitFor(() => expect(getDocumentMock).toHaveBeenCalledTimes(1));
+
+    // 在第一个文档尚未解析完成时立即切换到第二个文档
+    rerender(<PdfViewer url="/second.pdf" defaultOpen />);
+    await waitFor(() => expect(screen.getByText('1 / 5')).toBeDefined());
+
+    // 迟到的第一个文档解析完成，应仅销毁旧任务且不影响当前已加载的新文档
+    resolveFirst(makeFakeDoc());
+    await waitFor(() => expect(firstDestroy).toHaveBeenCalledTimes(1));
+    expect(secondDestroy).not.toHaveBeenCalled();
+    expect(screen.getByText('1 / 5')).toBeDefined();
+  });
+
+  it('资源回收：关闭弹窗时取消未完成渲染任务并清零 canvas 尺寸', async () => {
+    const cancelSpy = vi.fn();
+    renderMock.mockReturnValueOnce({
+      promise: new Promise(() => {}),
+      cancel: cancelSpy,
+    });
+    const { rerender } = render(<PdfViewer url="/a.pdf" open />);
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(1));
+
+    const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+    expect(canvas.width).toBeGreaterThan(0);
+
+    rerender(<PdfViewer url="/a.pdf" open={false} />);
+    await waitFor(() => expect(cancelSpy).toHaveBeenCalled());
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+  });
+
+  it('稳定依赖：父级重渲染传入等价新 scaleRange 数组不触发多余重绘', async () => {
+    const { rerender } = render(
+      <PdfViewer url="/a.pdf" defaultOpen scaleRange={[0.5, 3]} />,
+    );
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(1));
+
+    rerender(<PdfViewer url="/a.pdf" defaultOpen scaleRange={[0.5, 3]} />);
+    await waitFor(() => expect(screen.getByText('1 / 3')).toBeDefined());
+    expect(renderMock).toHaveBeenCalledTimes(1);
+  });
 });

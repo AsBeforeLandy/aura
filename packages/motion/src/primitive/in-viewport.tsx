@@ -6,7 +6,7 @@
  * 需要自定义进场形态（缩放、滑入等）时用 InViewport 包 motion 子元素。
  */
 
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { motion, useReducedMotion, type HTMLMotionProps } from 'motion/react';
 import { motionDurations, motionEases, type DurationToken } from '../tokens';
 
 export interface InViewportProps extends Omit<
@@ -31,6 +31,14 @@ export function InViewport({
   children,
   ...rest
 }: InViewportProps) {
+  const reduced = useReducedMotion();
+  if (reduced) {
+    return (
+      <motion.div style={style} {...rest}>
+        {children}
+      </motion.div>
+    );
+  }
   return (
     <motion.div
       initial={{ opacity: 0, y: offset }}

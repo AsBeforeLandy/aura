@@ -8,6 +8,7 @@ export {
 } from './core/Scene3D';
 export type {
   Scene3DProps,
+  SceneContextValue,
   ScenePreset,
   CameraPresetOption,
   Vector3Tuple,
@@ -26,6 +27,11 @@ export type {
 } from './core/Tooltip3D';
 export { useThemeVersion, readTokenColor } from './core/useThemeVersion';
 export { ColorBandLegend, CategoryLegend } from './core/SceneLegend';
+export type {
+  ColorBandLegendProps,
+  CategoryLegendItem,
+  CategoryLegendProps,
+} from './core/SceneLegend';
 export { Bar3D } from './charts/Bar3D';
 export type { Bar3DProps, Bar3DDataItem } from './charts/Bar3D';
 export { Scatter3D, buildScatterModel } from './charts/Scatter3D';

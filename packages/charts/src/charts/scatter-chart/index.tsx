@@ -49,6 +49,12 @@ interface ScatterPoint {
   xIndex: number;
 }
 
+function toFiniteNumber(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(num) ? num : null;
+}
+
 /**
  * 散点图。
  *
@@ -80,12 +86,7 @@ export function ScatterChart({
   const [activeKey, setActiveKey] = useState<string | null>(null);
 
   const xValues = useMemo(
-    () =>
-      data.map((row) => {
-        const raw = row[xKey];
-        const num = typeof raw === 'number' ? raw : Number(raw);
-        return Number.isFinite(num) ? num : null;
-      }),
+    () => data.map((row) => toFiniteNumber(row[xKey])),
     [data, xKey],
   );
 
@@ -96,11 +97,9 @@ export function ScatterChart({
         key: config.key,
         name: config.name ?? config.key,
         color: config.color ?? colorAt(theme, index),
-        values: data.map((row, rowIndex) => {
-          const raw = config.data ? config.data[rowIndex] : row[config.key];
-          const num = typeof raw === 'number' ? raw : Number(raw);
-          return Number.isFinite(num) ? num : null;
-        }),
+        values: data.map((row, rowIndex) =>
+          toFiniteNumber(config.data ? config.data[rowIndex] : row[config.key]),
+        ),
         visible: !config.hidden && !hiddenKeys.includes(config.key),
       })),
     [series, data, theme, hiddenKeys],
@@ -433,6 +432,7 @@ export function ScatterChart({
           x={activePoint ? xScale.scale(activePoint.x) : 0}
           y={activePoint ? yScale.scale(activePoint.y) : 0}
           containerWidth={size.width}
+          containerHeight={size.height}
           theme={theme}
           config={tooltip}
         />

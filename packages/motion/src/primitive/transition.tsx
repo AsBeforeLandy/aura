@@ -14,7 +14,7 @@
  * **意图状态**——动画完成时机会略有滞后，测试断言以意图为准）。
  */
 
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { motion, useReducedMotion, type HTMLMotionProps } from 'motion/react';
 import {
   motionDurations,
   motionDistances,
@@ -44,14 +44,17 @@ export interface TransitionBaseProps extends Omit<
   spring?: boolean;
 }
 
-/** 统一过渡：弹簧（默认）或 duration + ease */
+/** 统一过渡：reduced-motion 归零，否则走弹簧（默认）或 duration + ease */
 function transitionFor(
   spring: boolean,
   duration: DurationToken,
   ease: EaseToken,
+  reduced: boolean | null,
 ):
+  | { duration: 0 }
   | { type: 'spring'; stiffness: number; damping: number }
   | { duration: number; ease: [number, number, number, number] } {
+  if (reduced) return { duration: 0 };
   return spring
     ? motionSprings.spring
     : { duration: motionDurations[duration], ease: motionEases[ease] };
@@ -88,13 +91,14 @@ export function Slide({
   style,
   ...rest
 }: SlideProps) {
-  const offset = offsetFor(direction, distance);
+  const reduced = useReducedMotion();
+  const offset = reduced ? {} : offsetFor(direction, distance);
   return (
     <motion.div
-      initial={{ opacity: 0, ...offset }}
+      initial={reduced ? false : { opacity: 0, ...offset }}
       animate={visible ? { opacity: 1, x: 0, y: 0 } : { opacity: 0, ...offset }}
       exit={{ opacity: 0, ...offset }}
-      transition={transitionFor(spring, duration, ease)}
+      transition={transitionFor(spring, duration, ease, reduced)}
       data-motion-state={visible ? 'entered' : 'exited'}
       style={style}
       {...rest}
@@ -113,12 +117,13 @@ export function Fade({
   style,
   ...rest
 }: FadeProps) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: visible ? 1 : 0 }}
       exit={{ opacity: 0 }}
-      transition={transitionFor(spring, duration, ease)}
+      transition={transitionFor(spring, duration, ease, reduced)}
       data-motion-state={visible ? 'entered' : 'exited'}
       style={style}
       {...rest}
@@ -142,12 +147,14 @@ export function Zoom({
   style,
   ...rest
 }: ZoomProps) {
+  const reduced = useReducedMotion();
+  const hiddenScale = reduced ? 1 : fromScale;
   return (
     <motion.div
-      initial={{ opacity: 0, scale: fromScale }}
-      animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : fromScale }}
-      exit={{ opacity: 0, scale: fromScale }}
-      transition={transitionFor(spring, duration, ease)}
+      initial={reduced ? false : { opacity: 0, scale: hiddenScale }}
+      animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : hiddenScale }}
+      exit={{ opacity: 0, scale: hiddenScale }}
+      transition={transitionFor(spring, duration, ease, reduced)}
       data-motion-state={visible ? 'entered' : 'exited'}
       style={style}
       {...rest}
@@ -179,6 +186,7 @@ export function Collapse({
   children,
   ...rest
 }: CollapseProps) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       initial={false}
@@ -186,10 +194,14 @@ export function Collapse({
         open ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }
       }
       exit={{ height: 0, opacity: 0 }}
-      transition={{
-        duration: motionDurations[duration],
-        ease: motionEases.standard,
-      }}
+      transition={
+        reduced
+          ? { duration: 0 }
+          : {
+              duration: motionDurations[duration],
+              ease: motionEases.standard,
+            }
+      }
       style={{ overflow: 'hidden', ...style }}
       {...rest}
     >

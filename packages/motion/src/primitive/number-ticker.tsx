@@ -52,7 +52,9 @@ function DigitColumn({
 }) {
   const raw = useMotionValue(fromZero ? 0 : target);
   const springed = useSpring(raw, motionSprings[spring]);
-  const text = useTransform(springed, (v: number) => String(Math.round(v)));
+  const text = useTransform(springed, (v: number) =>
+    String(Math.min(9, Math.max(0, Math.round(v)))),
+  );
 
   useEffect(() => {
     // 按位错峰：第 i 位延迟 i * stagger 秒再驱动弹簧，大数字滚动呈现由高到低的层次

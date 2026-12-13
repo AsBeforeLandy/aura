@@ -92,20 +92,21 @@ const waitRetry = (
   ms: number,
   signal?: AbortSignal,
   config?: RequestConfig,
-): Promise<void> =>
-  ms <= 0
-    ? Promise.resolve()
-    : new Promise((resolve, reject) => {
-        const onAbort = () => {
-          clearTimeout(tid);
-          reject(canceledError(config));
-        };
-        const tid = setTimeout(() => {
-          signal?.removeEventListener('abort', onAbort);
-          resolve();
-        }, ms);
-        signal?.addEventListener('abort', onAbort, { once: true });
-      });
+): Promise<void> => {
+  if (signal?.aborted) return Promise.reject(canceledError(config));
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(tid);
+      reject(canceledError(config));
+    };
+    const tid = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+};
 
 const executeOnce = async <T>(config: RequestConfig<T>): Promise<T> => {
   const {
@@ -140,7 +141,11 @@ const executeOnce = async <T>(config: RequestConfig<T>): Promise<T> => {
   const sendBody = method !== 'GET' && method !== 'HEAD' && data !== undefined;
   const raw = sendBody && isRawBody(data);
   const h: Record<string, string> = { ...headers };
-  if (!raw && !Object.keys(h).some((k) => /^content-type$/i.test(k))) {
+  if (
+    sendBody &&
+    !raw &&
+    !Object.keys(h).some((k) => /^content-type$/i.test(k))
+  ) {
     h['Content-Type'] = 'application/json';
   }
 
@@ -158,6 +163,24 @@ const executeOnce = async <T>(config: RequestConfig<T>): Promise<T> => {
         res.status,
         { code: 'ERR_BAD_RESPONSE', response: res, config },
       );
+    }
+    if (responseType === 'json') {
+      if (res.status === 204 || res.status === 205) {
+        return undefined as T;
+      }
+      const text = await res.text();
+      if (!text.trim()) {
+        return undefined as T;
+      }
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        throw new RequestError('响应 JSON 解析失败', res.status, {
+          code: 'ERR_PARSE',
+          response: res,
+          config,
+        });
+      }
     }
     return (await res[responseType]()) as T;
   } catch (e) {
@@ -209,12 +232,18 @@ export const createRequest = (
       const {
         count = 0,
         delay = 300,
+        maxDelay = 30_000,
         backoff,
         retryOn,
       }: Partial<RetryOptions> = typeof cur.retry === 'number'
         ? { count: cur.retry }
         : (cur.retry ?? {});
       const max = Math.max(0, Math.floor(count));
+      const baseDelay = Math.max(0, Number.isFinite(delay) ? delay : 300);
+      const capDelay = Math.max(
+        0,
+        Number.isFinite(maxDelay) ? maxDelay : 30_000,
+      );
       let attempt = 0;
       let result: T;
 
@@ -225,7 +254,8 @@ export const createRequest = (
         } catch (e) {
           const canRetry =
             !(
-              (e instanceof RequestError && e.isCanceled) ||
+              (e instanceof RequestError &&
+                (e.isCanceled || e.errorCode === 'ERR_PARSE')) ||
               cur.signal?.aborted
             ) &&
             attempt < max &&
@@ -238,11 +268,11 @@ export const createRequest = (
                 e.code >= 500);
           if (!canRetry) throw e;
           attempt += 1;
-          await waitRetry(
-            backoff === 'fixed' ? delay : delay * 2 ** (attempt - 1),
-            cur.signal,
-            cur,
+          const waitMs = Math.min(
+            backoff === 'fixed' ? baseDelay : baseDelay * 2 ** (attempt - 1),
+            capDelay,
           );
+          await waitRetry(waitMs, cur.signal, cur);
         }
       }
 
@@ -267,7 +297,11 @@ export const createRequest = (
     del: (url, c) => request({ ...c, url, method: 'DELETE' }),
     patch: withBody('PATCH'),
     setDefaults: (c) => {
-      Object.assign(cfg, c);
+      const { headers: nextHeaders, ...rest } = c;
+      Object.assign(cfg, rest);
+      if ('headers' in c) {
+        cfg.headers = nextHeaders ? { ...cfg.headers, ...nextHeaders } : {};
+      }
     },
     interceptors: { request: reqApi, response: resApi },
   };
@@ -293,11 +327,13 @@ export type QueryParams = Record<string, QueryParamValue>;
 export interface RetryOptions {
   /** 最大重试次数（不含首次请求）；默认 0 */
   count: number;
-  /** 基础重试延迟（毫秒）；默认 300 */
+  /** 基础重试延迟（毫秒，非负）；默认 300 */
   delay?: number;
+  /** 重试延迟上限（毫秒，非负）；默认 30_000 */
+  maxDelay?: number;
   /** 退避策略：固定间隔或指数退避；默认 'exponential' */
   backoff?: 'fixed' | 'exponential';
-  /** 自定义重试判定，attempt 从 1 开始（外部主动取消绝不重试） */
+  /** 自定义重试判定，attempt 从 1 开始（外部主动取消与 JSON 解析失败绝不重试） */
   retryOn?: (error: unknown, attempt: number) => boolean;
 }
 
@@ -339,7 +375,7 @@ export interface ApiResponse<T = unknown> {
 }
 
 export interface RequestErrorOptions {
-  /** 语义错误码，如 'ERR_TIMEOUT' | 'ERR_CANCELED' | 'ERR_BAD_RESPONSE' */
+  /** 语义错误码，如 'ERR_TIMEOUT' | 'ERR_CANCELED' | 'ERR_BAD_RESPONSE' | 'ERR_PARSE' */
   code?: string;
   /** 原始 Fetch Response 对象 */
   response?: Response;
