@@ -67,7 +67,7 @@
   "devDependencies": {
     "@ant-design/icons": "^6",
     "less": "^4.9.1",
-    "pdfjs-dist": "6.3.289"
+    "pdfjs-dist": "6.5.438"
   },
   "publishConfig": {
     "access": "public",
