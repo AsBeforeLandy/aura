@@ -1,6 +1,6 @@
 {
   "name": "@aura-react-comp/shared",
-  "version": "0.1.2",
+  "version": "1.0.0",
   "description": "Aura 共享工具函数",
   "keywords": [
     "aura",
