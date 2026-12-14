@@ -6,17 +6,29 @@
 
 | 包名                         | npm 最新版本 | 定位摘要                                                                          |
 | ---------------------------- | :----------: | --------------------------------------------------------------------------------- |
-| `@aura-react-comp/design`    |   `0.7.0`    | 60 个基础 UI 组件 + 双轴/局部隔离主题 + 全量中英 i18n（轻量自研，内置预编译 CSS） |
-| `@aura-react-comp/x`         |   `0.6.3`    | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）            |
-| `@aura-react-comp/charts`    |   `0.4.1`    | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip）   |
-| `@aura-react-comp/charts-3d` |   `0.5.1`    | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件            |
-| `@aura-react-comp/business`  |   `0.4.5`    | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                          |
-| `@aura-react-comp/motion`    |   `0.3.2`    | 30 个令牌驱动、全量支持 `prefers-reduced-motion` 的场景化动效组件                 |
-| `@aura-react-comp/editor`    |   `0.3.1`    | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                               |
-| `@aura-react-comp/cli`       |   `0.1.4`    | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具，164 条离线资产） |
-| `@aura-react-comp/icons`     |   `0.2.1`    | 75+ 紫罗兰图标系统与空状态/结果页插画（全量 `forwardRef` + 无障碍语义）           |
-| `@aura-react-comp/request`   |   `0.2.0`    | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）       |
-| `@aura-react-comp/shared`    |   `0.1.1`    | 跨包共享工具函数、设计令牌与主题桥接工具                                          |
+| `@aura-react-comp/design`    |   `1.0.0`    | 60 个基础 UI 组件 + 双轴/局部隔离主题 + 全量中英 i18n（轻量自研，内置预编译 CSS） |
+| `@aura-react-comp/x`         |   `1.0.0`    | 24 项独立 Agentic UI 套件（独立轻量，含 `useAgent` 与主流 SDK 适配器）            |
+| `@aura-react-comp/charts`    |   `1.0.0`    | 18 个自研 SVG/Canvas 双内核 2D 图表（含导出、跨图联动、图例筛选与触摸 Tooltip）   |
+| `@aura-react-comp/charts-3d` |   `1.0.0`    | `Scene3D` + `Tooltip3D` + 13 个 3D 图表/地球/网络/极光与蒲公英氛围组件            |
+| `@aura-react-comp/business`  |   `1.0.0`    | 9 个中后台业务组件（`pdfjs-dist` 为可选 peerDependency）                          |
+| `@aura-react-comp/motion`    |   `1.0.0`    | 30 个令牌驱动、全量支持 `prefers-reduced-motion` 的场景化动效组件                 |
+| `@aura-react-comp/editor`    |   `1.0.0`    | 基于 Tiptap v3 / ProseMirror 的令牌主题富文本编辑器                               |
+| `@aura-react-comp/cli`       |   `1.0.0`    | AI Agent 原生 CLI / MCP Server / Skills（支持 10 大 AI 编程工具，164 条离线资产） |
+| `@aura-react-comp/icons`     |   `1.0.0`    | 75+ 紫罗兰图标系统与空状态/结果页插画（全量 `forwardRef` + 无障碍语义）           |
+| `@aura-react-comp/request`   |   `1.0.0`    | 零依赖 Fetch 客户端（多实例、异步拦截器、外部 `AbortSignal`、指数退避重试）       |
+| `@aura-react-comp/shared`    |   `1.0.0`    | 跨包共享工具函数、设计令牌与主题桥接工具                                          |
+
+---
+
+## 2026-12-14 · Aura `v1.0.0` 首个正式稳定版发布 🎉
+
+> 全部 **11 个公开包**正式升版 **`1.0.0`**（全链路 OIDC Trusted Publisher + SLSA Provenance 签发），进入 SemVer 2.0.0 稳定维护周期；完整升级指引与公共 API 冻结契约见 [1.0 升级指南](/guide/migration-v1)。
+
+### 里程碑基线
+
+- **全 11 包 100% React 18 & 19 双版本兼容**：含 `@aura-react-comp/charts-3d`（`@react-three/fiber` `^8.17.10 || ^9.0.0`）在内，全仓通过 React 18 与 React 19 构建及单元测试矩阵；
+- **全仓质量防线**：9 步 `pnpm verify` 门禁、179 个测试文件 / **2,383 条单测**（全仓语句覆盖率 **91.51%**）、`design` **60/60 `jest-axe` 无障碍零违规**、Node SSR 回归、Playwright **14/14 真浏览器与 WebGL 冒烟**、2/2 消费侧 Starter `.tgz` 真实构建全部通过；
+- **公共 API 冻结**：全部 11 包 `package.json#exports`、公共 TypeScript 类型与 `--aura-*` / `--aura-x-*` / `--aura-motion-*` 令牌正式冻结，在 `1.x` 周期内保持向后兼容。
 
 ---
 
