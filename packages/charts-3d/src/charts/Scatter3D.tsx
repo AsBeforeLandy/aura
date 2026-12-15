@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useScene } from '../core/Scene3D';
+import { useChart3DSync } from '../core/useChart3DSync';
 import { mixColor } from '@aura-react-comp/charts';
 import { normalizeRatio } from '../core/projection';
 import { CategoryLegend, ColorBandLegend } from '../core/SceneLegend';
@@ -35,6 +36,8 @@ export interface Scatter3DProps {
   axisLength?: number;
   /** 命中提示框 */
   tooltip?: boolean;
+  /** 跨图表联动分组名（与同组 2D / 3D 图表共享高亮状态） */
+  syncGroup?: string;
 }
 
 /**
@@ -112,12 +115,18 @@ export function Scatter3D({
   ranges,
   axisLength = 240,
   tooltip = true,
+  syncGroup,
 }: Scatter3DProps) {
   const scene = useScene();
+  const sync = useChart3DSync(syncGroup);
   const [hover, setHover] = useState<{
     point: Scatter3DPoint;
     position: THREE.Vector3;
   } | null>(null);
+
+  React.useEffect(() => {
+    if (sync.activeIndex !== null) setHover(null);
+  }, [sync.activeIndex, sync.activeLabel]);
 
   const categories = useMemo(() => {
     const list: string[] = [];
@@ -214,6 +223,19 @@ export function Scatter3D({
     },
   ];
 
+  const syncedIndex = useMemo(
+    () => sync.matchIndex(model.points.map((item) => item.point.category)),
+    [model.points, sync],
+  );
+  const activeHover =
+    hover ??
+    (syncedIndex >= 0 && model.points[syncedIndex]
+      ? {
+          point: model.points[syncedIndex].point,
+          position: model.points[syncedIndex].position,
+        }
+      : null);
+
   return (
     <group>
       {axes.map((axis, index) => (
@@ -233,7 +255,7 @@ export function Scatter3D({
 
       {model.points.map((item, index) => {
         const color = colorOf(item.point, item.valueRatio);
-        const isHover = hover?.point === item.point;
+        const isHover = activeHover?.point === item.point;
         return (
           <mesh
             key={`point-${index}`}
@@ -242,6 +264,7 @@ export function Scatter3D({
             onPointerOver={(event) => {
               event.stopPropagation();
               setHover({ point: item.point, position: item.position.clone() });
+              sync.emit(index, item.point.category ?? index);
               if (tooltip && scene) {
                 scene.showTooltip(
                   {
@@ -279,6 +302,7 @@ export function Scatter3D({
             }}
             onPointerOut={() => {
               setHover(null);
+              sync.clear();
               if (tooltip && scene)
                 scene.showTooltip(null, new THREE.Vector3());
             }}
@@ -290,8 +314,8 @@ export function Scatter3D({
               metalness={0.1}
               transparent
               opacity={activeOpacity(
-                hover !== null,
-                isHover || isNeighborOf(hover, item.point, data),
+                activeHover !== null,
+                isHover || isNeighborOf(activeHover, item.point, data),
               )}
             />
           </mesh>

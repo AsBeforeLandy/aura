@@ -77,17 +77,18 @@ export default () => (
 
 ## 组件索引
 
-共 **60** 个组件文档，按场景分为七类：
+共 **65** 个组件文档，按场景分为七类：
 
 ### 通用
 
-| 组件                                                   | 说明                                         |
-| ------------------------------------------------------ | -------------------------------------------- |
-| [Button 按钮](/components/button)                      | 基础操作按钮，支持多种变体、危险态与尺寸     |
-| [Typography 排版](/components/typography)              | 标题、正文、段落与链接，支持复制编辑与省略   |
-| [Space 间距](/components/space)                        | 设置元素之间的统一间距，含 Space.Compact     |
-| [Divider 分割线](/components/divider)                  | 区隔内容的水平 / 垂直分割线                  |
-| [ConfigProvider 全局配置](/components/config-provider) | 统一主题、色板、国际化、尺寸、禁用与局部隔离 |
+| 组件                                                   | 说明                                           |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| [Button 按钮](/components/button)                      | 基础操作按钮，支持多种变体、危险态与尺寸       |
+| [Typography 排版](/components/typography)              | 标题、正文、段落与链接，支持复制编辑与省略     |
+| [Space 间距](/components/space)                        | 设置元素之间的统一间距，含 Space.Compact       |
+| [Divider 分割线](/components/divider)                  | 区隔内容的水平 / 垂直分割线                    |
+| [ConfigProvider 全局配置](/components/config-provider) | 统一主题、色板、国际化、尺寸、禁用与局部隔离   |
+| [FloatButton 悬浮按钮](/components/float-button)       | 悬浮快捷入口，含 Group 展开与 BackTop 返回顶部 |
 
 ### 布局
 
@@ -127,15 +128,16 @@ export default () => (
 
 ### 表单高级
 
-| 组件                                           | 说明                                     |
-| ---------------------------------------------- | ---------------------------------------- |
-| [Slider 滑动输入条](/components/slider)        | 数值与区间滑块选择                       |
-| [Rate 评分](/components/rate)                  | 星级评分输入，支持半星与键盘操作         |
-| [Upload 上传](/components/upload)              | 文件上传，支持拖拽、进度与图片列表       |
-| [Form 表单](/components/form)                  | 表单容器与校验，含 Form.Item / Form.List |
-| [TreeSelect 树选择器](/components/tree-select) | 树形结构下拉单选 / 多选 / 勾选与路径搜索 |
-| [Cascader 级联选择器](/components/cascader)    | 多级联展与路径搜索级联选择控件           |
-| [Transfer 穿梭框](/components/transfer)        | 双栏穿梭选择，支持搜索、单向模式与分页   |
+| 组件                                               | 说明                                     |
+| -------------------------------------------------- | ---------------------------------------- |
+| [Slider 滑动输入条](/components/slider)            | 数值与区间滑块选择                       |
+| [Rate 评分](/components/rate)                      | 星级评分输入，支持半星与键盘操作         |
+| [Upload 上传](/components/upload)                  | 文件上传，支持拖拽、进度与图片列表       |
+| [Form 表单](/components/form)                      | 表单容器与校验，含 Form.Item / Form.List |
+| [TreeSelect 树选择器](/components/tree-select)     | 树形结构下拉单选 / 多选 / 勾选与路径搜索 |
+| [Cascader 级联选择器](/components/cascader)        | 多级联展与路径搜索级联选择控件           |
+| [Transfer 穿梭框](/components/transfer)            | 双栏穿梭选择，支持搜索、单向模式与分页   |
+| [ColorPicker 颜色选择器](/components/color-picker) | HSB/HEX/RGB/Alpha 颜色选择与推荐色板     |
 
 ### 数据展示
 
@@ -158,6 +160,8 @@ export default () => (
 | [Timeline 时间轴](/components/timeline)           | 垂直时间流记录，支持交替排布、标签与加载态     |
 | [Image 图片](/components/image)                   | 图片展示与缩放/旋转/翻转/多图组合预览          |
 | [List 列表](/components/list)                     | 通用数据列表，支持分页、栅格与虚拟滚动         |
+| [Tour 漫游式引导](/components/tour)               | 镂空遮罩高亮目标元素的分步新手指引             |
+| [QRCode 二维码](/components/qr-code)              | 零依赖纯 SVG/Canvas 二维码生成器与状态遮罩     |
 
 ### 反馈
 
@@ -173,3 +177,4 @@ export default () => (
 | [Drawer 抽屉](/components/drawer)                   | 屏幕边缘滑出面板，支持多层 push 联动                |
 | [Skeleton 骨架屏](/components/skeleton)             | 内容加载占位骨架，含独立原子元素与 Node             |
 | [Progress 进度条](/components/progress)             | 线形 / 圆形 / 仪表盘进度条，支持分段与渐变色        |
+| [Watermark 水印](/components/watermark)             | 防泄密高 DPR 水印层，内置 MutationObserver 防篡改   |

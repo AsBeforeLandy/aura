@@ -8,6 +8,7 @@ import {
   type InstanceDatum,
 } from '../core/instancing';
 import { ColorBandLegend } from '../core/SceneLegend';
+import { useChart3DSync } from '../core/useChart3DSync';
 import { formatNumber, mixColor } from '@aura-react-comp/charts';
 import {
   normalizeRatio,
@@ -49,6 +50,8 @@ export interface Bar3DProps {
   animation?: boolean;
   /** 点击柱体回调 */
   onBarClick?: (item: Bar3DDataItem) => void;
+  /** 跨图表联动分组名（与同组 2D / 3D 图表共享高亮状态） */
+  syncGroup?: string;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -319,12 +322,18 @@ export function Bar3D({
   legend = true,
   animation = true,
   onBarClick,
+  syncGroup,
 }: Bar3DProps) {
   const scene = useScene();
+  const sync = useChart3DSync(syncGroup);
   const [hover, setHover] = useState<{
     item: Bar3DDataItem;
     top: THREE.Vector3;
   } | null>(null);
+
+  React.useEffect(() => {
+    if (sync.activeIndex !== null) setHover(null);
+  }, [sync.activeIndex, sync.activeLabel]);
 
   // 主锚关联色：默认色带从系列色板首色（品牌主锚，随主题联动）派生
   // 明度梯度 —— 3D 材质自带光照衰减，基准色要比 2D 更亮才不吃重：
@@ -457,6 +466,36 @@ export function Bar3D({
     };
   }, [data, maxHeight, cellSize, range]);
 
+  // 外部跨图联动匹配：支持精确 "x · z"、按 X 分类或按索引匹配
+  const syncedBarIndices = useMemo<Set<number>>(() => {
+    if (sync.activeIndex === null || model.bars.length === 0) return new Set();
+    if (sync.activeLabel !== undefined) {
+      const target = String(sync.activeLabel);
+      const exactIdx = model.bars.findIndex(
+        (bar) => `${bar.item.x} · ${bar.item.z}` === target,
+      );
+      if (exactIdx >= 0) return new Set([exactIdx]);
+      const byX = new Set<number>();
+      model.bars.forEach((bar, idx) => {
+        if (bar.item.x === target) byX.add(idx);
+      });
+      if (byX.size > 0) return byX;
+    }
+    const fallback = sync.matchIndex(model.bars.map((bar) => bar.item.x));
+    return fallback >= 0 ? new Set([fallback]) : new Set();
+  }, [model.bars, sync]);
+
+  const localHoverIndex = hover
+    ? model.bars.findIndex((bar) => hover.item === bar.item)
+    : -1;
+  const effectiveHoverIndex =
+    localHoverIndex >= 0
+      ? localHoverIndex
+      : syncedBarIndices.size > 0
+        ? Array.from(syncedBarIndices)[0]
+        : -1;
+  const hasActiveHover = hover !== null || syncedBarIndices.size > 0;
+
   return (
     <group>
       {/* 地面网格 */}
@@ -487,7 +526,7 @@ export function Bar3D({
           cellSize={cellSize}
           colorRange={range}
           animated={animation}
-          hoverIndex={model.bars.findIndex((bar) => hover?.item === bar.item)}
+          hoverIndex={effectiveHoverIndex}
           onHover={(index) => {
             const bar = model.bars[index];
             if (!bar) return;
@@ -495,6 +534,7 @@ export function Bar3D({
               item: bar.item,
               top: new THREE.Vector3(bar.x, bar.h + 6, bar.z),
             });
+            sync.emit(index, bar.item.x);
             if (tooltip && scene) {
               scene.showTooltip(
                 {
@@ -516,6 +556,7 @@ export function Bar3D({
           }}
           onOut={() => {
             setHover(null);
+            sync.clear();
             if (tooltip && scene) scene.showTooltip(null, new THREE.Vector3());
           }}
           onClick={(index) => {
@@ -533,13 +574,18 @@ export function Bar3D({
               model.bars.length > 1 ? index / (model.bars.length - 1) : 0
             }
             animated={animation}
-            hasHover={hover !== null}
-            isHover={hover?.item === bar.item}
+            hasHover={hasActiveHover}
+            isHover={
+              hover !== null
+                ? hover.item === bar.item
+                : syncedBarIndices.has(index)
+            }
             onOver={() => {
               setHover({
                 item: bar.item,
                 top: new THREE.Vector3(bar.x, bar.h + 6, bar.z),
               });
+              sync.emit(index, bar.item.x);
               if (tooltip && scene) {
                 scene.showTooltip(
                   {
@@ -561,6 +607,7 @@ export function Bar3D({
             }}
             onOut={() => {
               setHover(null);
+              sync.clear();
               if (tooltip && scene)
                 scene.showTooltip(null, new THREE.Vector3());
             }}

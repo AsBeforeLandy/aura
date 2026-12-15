@@ -62,9 +62,14 @@ npm install @aura-react-comp/design
 - Transfer: 穿梭框 (双栏受控/非受控, showSearch/filterOption, 全选含 indeterminate 半选, oneWay 单向模式, pagination 分页, 自定义 render/footer)
 - Anchor: 锚点导航 (多级嵌套目录, vertical/horizontal 方向与指示条, rAF 滚动监听高亮, affix 吸顶, getContainer/targetOffset/bounds)
 - Affix: 固钉 (offsetTop/offsetBottom, 自定义滚动 target, rAF + ResizeObserver 防抖动占位, onChange 状态回调)
+- ColorPicker: 颜色选择器 (Portal 防裁切, HSB 饱和度画板 + Hue/Alpha 滑条, HEX/RGB/HSB 格式, presets 推荐色板, allowClear, parseColor/formatColor)
+- Watermark: 防泄密水印 (Canvas/SVG 降级高 DPR 水印, 多行文本/图片/角度/间距, MutationObserver 防篡改自动恢复)
+- FloatButton / FloatButton.Group / FloatButton.BackTop: 悬浮按钮 (circle/square, tooltip/badge, click/hover 展开组, BackTop rAF 平滑返回顶部)
+- Tour: 漫游式引导 (Portal + SVG 镂空遮罩高亮 target, rAF 跟随定位, Focus Trap + ESC, 上/下一步与完成回调)
+- QRCode: 零依赖纯 SVG/Canvas 二维码 (UTF-8 标准编码/L-M-Q-H 纠错, icon 中心 Logo, active/expired/loading/scanned 状态遮罩, generateQRMatrix)
 - ConfigProvider / useConfig: 统一全局配置容器（ThemeProvider + LocaleProvider + size + componentDisabled + direction + getPopupContainer + scoped 局部主题隔离）
 - ThemeProvider / useTheme: 双轴主题上下文（mode: light|dark × palette: violet|ocean|sunset，支持 scoped 局部隔离且嵌套自动不污染 documentElement）
-- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量 60 组件已接入)
+- LocaleProvider / useLocale: 轻量国际化 (内置 zhCN / enUS 语言包与局部覆写，全量 65 组件已接入)
 - Layout: 布局 (Header/Body/Content/Sider/Footer, Sider 受控折叠/breakpoint/collapsedWidth/trigger)
 - Flex: 弹性布局 (vertical, gap, wrap, HTMLAttributes)
 - Scrollbar: 滚动条 (onScroll, ref 滚动控制, Firefox 样式兼容)
@@ -112,6 +117,10 @@ npm install @aura-react-comp/design
   安全 JSON 序列化防循环引用、耗时格式化、受控/非受控展开与人工审批 onApprove/onReject 操作栏）
 - ArtifactPanel: 分屏内容预览与代码工作台（code|html|markdown|custom 四态，HTML 沙箱 iframe 隔离、
   预览/代码双视图切换、一键复制/下载/全屏/关闭）
+- DiffViewer: 代码差异审阅卡片（Unified/Split 双视图、纯 LCS 逐行 diff、变更统计、状态徽标、一键 Accept/Reject/Copy，导出 computeLineDiff）
+- TaskGraph: 多 Agent 协同任务图与流水线看板（vertical/horizontal 布局、嵌套子任务、总进度/耗时/Token 统计、展开日志、失败重试）
+- VoiceInput: 原生 Web Speech API 语音输入与声波动画（零外部依赖、实时转写、超时保护、prefers-reduced-motion 降级、无缝嵌入 Sender）
+- TokenUsage: 上下文窗口与 Token 消耗仪表（Input/Cached/Output/Reasoning 多段占比条、费用估算、紧凑顶栏模式、高水位预警与一键压缩触发）
 - Actions: 消息操作组（role=toolbar，复制/重新生成/点赞/删除，danger/active/disabled 态，可纵向排列）
 - Conversations: 会话管理列表（激活高亮、时间戳、可配置操作菜单，菜单点击自动关闭、点外部收起）
 - Folder: 文件树 + 文件预览（treeData 层级、展开收起、选中、右键菜单、图标定制；
@@ -233,8 +242,8 @@ function Chat() {
 - 基础图表：LineChart（趋势/面积/平滑插值）、BarChart（分组/堆叠/正负双向/圆角）、AreaChart（堆叠面积）、PieChart（实心/环形/引线/centerContent）、FunnelChart（流程转化）、WaterfallChart（增减归因）
 - 进阶图表：ComboChart（柱线混排）、ScatterChart（散点关系）、RadarChart（多指标雷达）、HeatmapChart（矩阵热力）、CandlestickChart（K 线行情 + 均线/成交量）、Chart（ECharts 风格 option 配置式入口）
 - 层级与关系：TreemapChart（矩形树图）、TreeChart（树状图）、SankeyChart（桑基流量）、GraphChart（力导向关系网络）
-- 指标与微图：GaugeChart（仪表盘）、RingProgress（紧凑进度环）、Sparkline（迷你趋势图）
-- 主题与交互工具：`createChartTheme`、`readAuraTheme`、`Tooltip`、`useElementSize`、`createBandScale` / `createLinearScale`、跨图表联动（`ChartSyncProvider` / `useChartSync` / `syncGroup`）、双内核高清导出（`exportChartSvg` / `exportChartDataUrl` / `downloadChart` / `useChartExport`）、交互式图例筛选（`legend.selectable`）与移动端触摸 Tooltip
+- 指标与微图：GaugeChart（仪表盘）、RingProgress（紧凑进度环）、Sparkline（迷你趋势图）、KpiCard（大屏指标卡含同比趋势/迷你微图/目标进度）、DashboardGrid / DashboardPanel（12 栏响应式大屏栅格与一键导出面板）
+- 主题与交互工具：`createChartTheme`、`readAuraTheme`、`Tooltip`、`useElementSize`、`usePlotPointer`（全图表桌面+移动端触摸）、`createBandScale` / `createLinearScale`、跨图表联动（`ChartSyncProvider` / `useChartSync` / `syncGroup`）、双内核高清导出（`exportChartSvg` / `exportChartDataUrl` / `downloadChart` / `useChartExport`）、交互式图例筛选（`legend.selectable`）
 
 ## 3D 图表与氛围组件（@aura-react-comp/charts-3d）
 
@@ -243,6 +252,7 @@ function Chat() {
 
 - Scene3D: 3D 画布容器（自适应、视角预设与悬浮复位控件 `showCameraControls`、硬件性能自适应分级 `performance`、离屏自动暂停渲染 `pauseWhenHidden`、自动旋转、WebGL 不可用优雅降级）
 - Tooltip3D: 统一 2D 毛玻璃悬浮提示框原语（`--aura-*` 令牌、自动防边缘溢出定位 `computeTooltip3DPosition`）
+- useChart3DSync: 2D ↔ 3D 跨图联动 Hook（复用 `@aura-react-comp/charts` 的 `useChartSync`，Bar3D / Pie3D / Scatter3D / Radar3D 支持 `syncGroup` 双向实时高亮）
 - Bar3D: 三维柱状矩阵（错峰生长动画、InstancedMesh、多段色带）
 - Pie3D: 三维立体饼图/环图（倒角挤压切片、高度阶梯、悬停径向弹出）
 - Ribbon3D: 三维趋势丝带墙（多系列错落排布、样条平滑、单系列聚焦）

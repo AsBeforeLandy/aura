@@ -1,0 +1,424 @@
+/* ===== ColorPicker 颜色选择器样式 ===== */
+
+.aura-color-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-1);
+  box-sizing: border-box;
+  font-size: var(--aura-font-size-md);
+  color: var(--aura-text);
+
+  &-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aura-spacing-2);
+    height: 36px;
+    padding: var(--aura-spacing-1);
+    box-sizing: border-box;
+    border: 1px solid var(--aura-border);
+    border-radius: var(--aura-radius-md);
+    background: var(--aura-bg);
+    color: var(--aura-text);
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--aura-duration-normal) var(--aura-easing),
+      box-shadow var(--aura-duration-normal) var(--aura-easing);
+
+    &:hover:not(:disabled) {
+      border-color: var(--aura-primary-400);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-open {
+    .aura-color-picker-trigger {
+      border-color: var(--aura-primary-500);
+      box-shadow: 0 0 0 3px var(--aura-primary-100);
+    }
+  }
+
+  &-swatch {
+    position: relative;
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--aura-radius-sm);
+    border: 1px solid var(--aura-border);
+    overflow: hidden;
+    flex-shrink: 0;
+    background-image: repeating-conic-gradient(
+      var(--aura-gray-200) 0% 25%,
+      var(--aura-bg) 0% 50%
+    );
+    background-size: 8px 8px;
+  }
+
+  &-swatch-inner {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &-swatch-empty::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      var(--aura-error) 50%,
+      transparent calc(50% + 1px)
+    );
+  }
+
+  &-text {
+    padding-right: var(--aura-spacing-2);
+    font-size: var(--aura-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--aura-text);
+    white-space: nowrap;
+  }
+
+  &-trigger-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--aura-radius-full);
+    background: transparent;
+    color: var(--aura-text-tertiary);
+    cursor: pointer;
+    transition:
+      background var(--aura-duration-fast) var(--aura-easing),
+      color var(--aura-duration-fast) var(--aura-easing);
+
+    &:hover {
+      background: var(--aura-bg-tertiary);
+      color: var(--aura-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aura-primary-500);
+      outline-offset: 1px;
+    }
+  }
+
+  // ===== 尺寸 =====
+  &-sm {
+    font-size: var(--aura-font-size-sm);
+
+    .aura-color-picker-trigger {
+      height: 28px;
+      border-radius: var(--aura-radius-sm);
+    }
+
+    .aura-color-picker-swatch {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &-lg {
+    font-size: var(--aura-font-size-lg);
+
+    .aura-color-picker-trigger {
+      height: 44px;
+      border-radius: var(--aura-radius-lg);
+    }
+
+    .aura-color-picker-swatch {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  // ===== 校验状态 =====
+  &-error {
+    .aura-color-picker-trigger {
+      border-color: var(--aura-error);
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--aura-error);
+        box-shadow: 0 0 0 2px var(--aura-error-light);
+      }
+    }
+  }
+
+  &-warning {
+    .aura-color-picker-trigger {
+      border-color: var(--aura-warning);
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--aura-warning);
+        box-shadow: 0 0 0 2px var(--aura-warning-light);
+      }
+    }
+  }
+
+  // ===== 禁用 =====
+  &-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    .aura-color-picker-trigger {
+      background: var(--aura-bg-secondary);
+      cursor: not-allowed;
+    }
+  }
+}
+
+// ===== Portal 弹出面板 =====
+.aura-color-picker-panel {
+  z-index: 1050;
+  width: 248px;
+  padding: var(--aura-spacing-3);
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-bg);
+  box-shadow: var(--aura-shadow-lg);
+  color: var(--aura-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-3);
+}
+
+.aura-color-picker-saturation {
+  position: relative;
+  width: 100%;
+  height: 140px;
+  border-radius: var(--aura-radius-sm);
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+  border: 1px solid var(--aura-border);
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 2px;
+  }
+}
+
+.aura-color-picker-saturation-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--aura-radius-full);
+  border: 2px solid var(--aura-bg);
+  box-shadow: var(--aura-shadow-md);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.aura-color-picker-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-spacing-3);
+}
+
+.aura-color-picker-sliders {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-2);
+}
+
+.aura-color-picker-slider-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--aura-radius-full);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--aura-border);
+}
+
+.aura-color-picker-alpha-track {
+  background-image: repeating-conic-gradient(
+    var(--aura-gray-200) 0% 25%,
+    var(--aura-bg) 0% 50%
+  );
+  background-size: 8px 8px;
+  overflow: hidden;
+}
+
+.aura-color-picker-alpha-gradient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aura-color-picker-range {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg);
+    border: 2px solid var(--aura-primary-700);
+    box-shadow: var(--aura-shadow-sm);
+    cursor: pointer;
+  }
+
+  &::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--aura-radius-full);
+    background: var(--aura-bg);
+    border: 2px solid var(--aura-primary-700);
+    box-shadow: var(--aura-shadow-sm);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 2px;
+    border-radius: var(--aura-radius-full);
+  }
+}
+
+.aura-color-picker-preview {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--aura-radius-sm);
+  border: 1px solid var(--aura-border);
+  overflow: hidden;
+  flex-shrink: 0;
+  background-image: repeating-conic-gradient(
+    var(--aura-gray-200) 0% 25%,
+    var(--aura-bg) 0% 50%
+  );
+  background-size: 8px 8px;
+}
+
+.aura-color-picker-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+}
+
+.aura-color-picker-hex-label {
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  color: var(--aura-text-secondary);
+  white-space: nowrap;
+}
+
+.aura-color-picker-hex-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--aura-spacing-2);
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  font-variant-numeric: tabular-nums;
+
+  &:focus {
+    outline: none;
+    border-color: var(--aura-primary-500);
+    box-shadow: 0 0 0 2px var(--aura-primary-100);
+  }
+}
+
+.aura-color-picker-clear-btn {
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-secondary);
+  color: var(--aura-text-secondary);
+  height: 28px;
+  padding: 0 var(--aura-spacing-2);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    border-color: var(--aura-primary-400);
+    color: var(--aura-primary-700);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.aura-color-picker-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-2);
+  padding-top: var(--aura-spacing-2);
+  border-top: 1px solid var(--aura-border);
+}
+
+.aura-color-picker-preset-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-1);
+}
+
+.aura-color-picker-preset-label {
+  font-size: var(--aura-font-size-xs);
+  color: var(--aura-text-secondary);
+}
+
+.aura-color-picker-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-1);
+}
+
+.aura-color-picker-preset-item {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--aura-radius-sm);
+  border: 1px solid var(--aura-border);
+  cursor: pointer;
+  transition: transform var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    transform: scale(1.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 1px;
+  }
+
+  &-active {
+    box-shadow:
+      0 0 0 2px var(--aura-bg),
+      0 0 0 4px var(--aura-primary-600);
+  }
+}

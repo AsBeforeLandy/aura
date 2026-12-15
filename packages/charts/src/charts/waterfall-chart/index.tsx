@@ -14,6 +14,7 @@ import { colorAt, type ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Tooltip } from '../../components/Tooltip';
 import type { TooltipConfig } from '../../types';
@@ -335,6 +336,13 @@ export function WaterfallChart({
     return nearest;
   };
 
+  const isEmpty = rows.length === 0;
+  const pointerHandlers = usePlotPointer({
+    onMove: (clientX) => setActiveIndex(indexFromPointer(clientX)),
+    onLeave: () => setActiveIndex(null),
+    disabled: isEmpty || size.width <= 0,
+  });
+
   const active = activeIndex !== null ? rows[activeIndex] : null;
   const tooltipPayload = active
     ? {
@@ -361,24 +369,17 @@ export function WaterfallChart({
       style={{ width, height, ...style }}
       data-aura-chart="waterfall"
     >
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) =>
-          setActiveIndex(indexFromPointer(event.clientX))
-        }
-        onPointerLeave={() => setActiveIndex(null)}
-      >
-        {rows.length === 0 || size.width === 0 ? (
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
+        {isEmpty ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
-        ) : (
+        ) : size.width > 0 && size.height > 0 ? (
           <SvgScene
             nodes={scene}
             width={size.width}
             height={size.height}
             ariaLabel={autoAriaLabel}
           />
-        )}
+        ) : null}
 
         <Tooltip
           payload={tooltipPayload}

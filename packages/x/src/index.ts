@@ -133,3 +133,30 @@ export type {
   ArtifactType,
   ArtifactView,
 } from './artifact-panel';
+export { DiffViewer, computeLineDiff } from './diff-viewer';
+export type {
+  DiffViewerProps,
+  DiffViewMode,
+  DiffLine,
+  DiffLineType,
+  DiffStatus,
+} from './diff-viewer';
+export { TaskGraph } from './task-graph';
+export type {
+  TaskGraphProps,
+  TaskGraphNode,
+  TaskGraphStatus,
+  TaskGraphLayout,
+} from './task-graph';
+export { VoiceInput, isSpeechRecognitionSupported } from './voice-input';
+export type { VoiceInputProps, VoiceInputStatus } from './voice-input';
+export {
+  TokenUsage,
+  formatTokenCount,
+  computeTokenMetrics,
+} from './token-usage';
+export type {
+  TokenUsageProps,
+  TokenUsageData,
+  TokenUsageLevel,
+} from './token-usage';

@@ -1,0 +1,246 @@
+/* ===== Tour 漫游式引导样式 ===== */
+
+.aura-tour-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aura-tour-mask {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.aura-tour-mask-rect {
+  fill: var(--aura-mask-bg);
+}
+
+.aura-tour-mask-spotlight {
+  fill: none;
+  stroke: var(--aura-primary-400);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.aura-tour-card {
+  position: fixed;
+  pointer-events: auto;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: var(--aura-spacing-4);
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  box-shadow: var(--aura-shadow-lg);
+  outline: none;
+  animation: aura-tour-enter var(--aura-duration-normal) var(--aura-easing);
+
+  &-primary {
+    background: var(--aura-primary-700);
+    border-color: var(--aura-primary-600);
+    color: var(--aura-text-inverse);
+
+    .aura-tour-description {
+      color: var(--aura-text-inverse);
+      opacity: 0.9;
+    }
+
+    .aura-tour-close {
+      color: var(--aura-text-inverse);
+
+      &:hover {
+        background: var(--aura-primary-600);
+      }
+    }
+
+    .aura-tour-indicator {
+      background: var(--aura-primary-400);
+
+      &-active {
+        background: var(--aura-text-inverse);
+      }
+    }
+
+    .aura-tour-indicator-text {
+      color: var(--aura-text-inverse);
+    }
+
+    .aura-tour-prev-btn {
+      border-color: var(--aura-primary-400);
+      background: transparent;
+      color: var(--aura-text-inverse);
+
+      &:hover:not(:disabled) {
+        background: var(--aura-primary-600);
+      }
+    }
+
+    .aura-tour-next-btn {
+      background: var(--aura-bg);
+      color: var(--aura-primary-700);
+
+      &:hover:not(:disabled) {
+        background: var(--aura-primary-50);
+      }
+    }
+  }
+}
+
+.aura-tour-close {
+  position: absolute;
+  top: var(--aura-spacing-3);
+  right: var(--aura-spacing-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: transparent;
+  color: var(--aura-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    background: var(--aura-bg-tertiary);
+    color: var(--aura-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 1px;
+  }
+}
+
+.aura-tour-cover {
+  margin-bottom: var(--aura-spacing-3);
+  border-radius: var(--aura-radius-md);
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.aura-tour-title {
+  padding-right: var(--aura-spacing-6);
+  margin-bottom: var(--aura-spacing-2);
+  font-size: var(--aura-font-size-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aura-tour-description {
+  margin-bottom: var(--aura-spacing-4);
+  font-size: var(--aura-font-size-sm);
+  line-height: 1.6;
+  color: var(--aura-text-secondary);
+}
+
+.aura-tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-spacing-3);
+}
+
+.aura-tour-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aura-tour-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-gray-300);
+  transition: background var(--aura-duration-fast) var(--aura-easing);
+
+  &-active {
+    background: var(--aura-primary-700);
+  }
+}
+
+.aura-tour-indicator-text {
+  font-size: var(--aura-font-size-xs);
+  color: var(--aura-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-tour-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+}
+
+.aura-tour-prev-btn {
+  height: 28px;
+  padding: 0 var(--aura-spacing-3);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    background: var(--aura-bg-secondary);
+    border-color: var(--aura-border-hover);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.aura-tour-next-btn {
+  height: 28px;
+  padding: 0 var(--aura-spacing-3);
+  border: none;
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-primary-700);
+  color: var(--aura-text-inverse);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover:not(:disabled) {
+    background: var(--aura-primary-600);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+@keyframes aura-tour-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

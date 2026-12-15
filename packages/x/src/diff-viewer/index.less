@@ -1,0 +1,314 @@
+/* DiffViewer — 代码差异审阅卡片 */
+
+.aura-x-diff-viewer {
+  overflow: hidden;
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-x-bubble-ai-bg);
+  transition: border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-diff-viewer--accepted {
+  border-color: var(--aura-success);
+}
+
+.aura-x-diff-viewer--rejected {
+  border-color: var(--aura-error);
+}
+
+/* ===== 顶栏 ===== */
+
+.aura-x-diff-viewer-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-bottom: 1px solid var(--aura-border);
+  background: var(--aura-x-stage-bg);
+}
+
+.aura-x-diff-viewer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.aura-x-diff-viewer-filename {
+  color: var(--aura-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.aura-x-diff-viewer-lang {
+  padding: 1px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-diff-viewer-status {
+  padding: 2px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-full);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.aura-x-diff-viewer-status--pending {
+  background: var(--aura-warning-light);
+  color: var(--aura-warning);
+}
+
+.aura-x-diff-viewer-status--accepted {
+  background: var(--aura-success-light);
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-status--rejected {
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-stats {
+  display: inline-flex;
+  gap: var(--aura-spacing-1);
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 600;
+}
+
+.aura-x-diff-viewer-stat-add {
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-stat-remove {
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+}
+
+.aura-x-diff-viewer-mode-group {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+}
+
+.aura-x-diff-viewer-mode-btn {
+  padding: 3px var(--aura-spacing-2);
+  border: none;
+  background: transparent;
+  color: var(--aura-text-secondary);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-diff-viewer-mode-btn:hover {
+  color: var(--aura-text);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-x-diff-viewer-mode-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-diff-viewer-mode-btn--active {
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+  font-weight: 600;
+}
+
+.aura-x-diff-viewer-extra {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ===== 代码主体 ===== */
+
+.aura-x-diff-viewer-body {
+  overflow: auto;
+  background: var(--aura-x-code-bg);
+}
+
+.aura-x-diff-viewer-empty {
+  padding: var(--aura-spacing-6);
+  color: var(--aura-text-tertiary);
+  font-size: var(--aura-font-size-xs);
+  text-align: center;
+}
+
+.aura-x-diff-viewer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.6;
+}
+
+.aura-x-diff-viewer-table--split {
+  table-layout: fixed;
+}
+
+.aura-x-diff-viewer-gutter {
+  width: 42px;
+  min-width: 38px;
+  padding: 1px var(--aura-spacing-2);
+  color: var(--aura-text-tertiary);
+  text-align: right;
+  vertical-align: top;
+  user-select: none;
+  border-right: 1px solid var(--aura-border);
+}
+
+.aura-x-diff-viewer-code {
+  padding: 1px var(--aura-spacing-3);
+  color: var(--aura-text);
+  vertical-align: top;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.aura-x-diff-viewer-table--split .aura-x-diff-viewer-code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-right: 1px solid var(--aura-border);
+}
+
+.aura-x-diff-viewer-table--split .aura-x-diff-viewer-code:last-child {
+  border-right: none;
+}
+
+.aura-x-diff-viewer-marker {
+  display: inline-block;
+  width: 14px;
+  user-select: none;
+  font-weight: 700;
+}
+
+.aura-x-diff-viewer-row--add {
+  background: var(--aura-x-diff-add-bg);
+}
+
+.aura-x-diff-viewer-row--add .aura-x-diff-viewer-gutter {
+  background: var(--aura-x-diff-add-gutter);
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-row--add .aura-x-diff-viewer-marker {
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-row--remove {
+  background: var(--aura-x-diff-remove-bg);
+}
+
+.aura-x-diff-viewer-row--remove .aura-x-diff-viewer-gutter {
+  background: var(--aura-x-diff-remove-gutter);
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-row--remove .aura-x-diff-viewer-marker {
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-cell--add {
+  background: var(--aura-x-diff-add-bg);
+}
+
+.aura-x-diff-viewer-gutter.aura-x-diff-viewer-cell--add {
+  background: var(--aura-x-diff-add-gutter);
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-cell--add .aura-x-diff-viewer-marker {
+  color: var(--aura-success);
+}
+
+.aura-x-diff-viewer-cell--remove {
+  background: var(--aura-x-diff-remove-bg);
+}
+
+.aura-x-diff-viewer-gutter.aura-x-diff-viewer-cell--remove {
+  background: var(--aura-x-diff-remove-gutter);
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-cell--remove .aura-x-diff-viewer-marker {
+  color: var(--aura-error);
+}
+
+.aura-x-diff-viewer-cell--empty {
+  background: var(--aura-bg-tertiary);
+}
+
+/* ===== 底部审阅操作栏 ===== */
+
+.aura-x-diff-viewer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--aura-spacing-2) var(--aura-spacing-3);
+  border-top: 1px solid var(--aura-border);
+  background: var(--aura-x-stage-bg);
+}
+
+.aura-x-diff-viewer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--aura-spacing-1) var(--aura-spacing-3);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-diff-viewer-btn:hover:not(:disabled) {
+  border-color: var(--aura-border-hover);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-x-diff-viewer-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-diff-viewer-btn--primary {
+  border-color: var(--aura-primary-700);
+  background: var(--aura-primary-700);
+  color: var(--aura-text-inverse);
+}
+
+.aura-x-diff-viewer-btn--primary:hover:not(:disabled) {
+  border-color: var(--aura-primary-600);
+  background: var(--aura-primary-600);
+}

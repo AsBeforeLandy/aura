@@ -1,0 +1,116 @@
+/* ===== QRCode 二维码样式 ===== */
+
+.aura-qrcode {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--aura-spacing-3);
+  box-sizing: border-box;
+  border-radius: var(--aura-radius-lg);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  overflow: hidden;
+
+  &-bordered {
+    border: 1px solid var(--aura-border);
+  }
+}
+
+.aura-qrcode-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aura-qrcode-svg,
+.aura-qrcode-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.aura-qrcode-icon-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  box-shadow: var(--aura-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.aura-qrcode-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.aura-qrcode-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-3);
+  text-align: center;
+  background: var(--aura-bg);
+  opacity: 0.94;
+  backdrop-filter: blur(4px);
+  color: var(--aura-text);
+  z-index: 2;
+}
+
+.aura-qrcode-mask-text {
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  color: var(--aura-text);
+  line-height: 1.4;
+}
+
+.aura-qrcode-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-1);
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-secondary);
+  color: var(--aura-primary-700);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--aura-duration-fast) var(--aura-easing),
+    background var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    border-color: var(--aura-primary-400);
+    background: var(--aura-primary-50);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--aura-primary-500);
+    outline-offset: 1px;
+  }
+}
+
+.aura-qrcode-scanned-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aura-success);
+}

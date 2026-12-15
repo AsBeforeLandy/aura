@@ -37,3 +37,8 @@ toc: false
 ## 与主题定制的关系
 
 大屏用的 `darkTheme` 就是[主题定制](/charts-theme)里描述的暗色令牌集。想调整主色（比如换成监控蓝），给大屏容器覆盖 `--aura-primary-*` 变量即可，图表、tooltip、图例会一起变。
+
+## 开箱即用的大屏布局与 2D ↔ 3D 跨图联动
+
+- **布局与指标卡**：使用 `DashboardGrid` + `DashboardPanel`（支持 12 列栅格、平板/移动端自动降级为 2 列 / 1 列，以及面板级 `exportFilename` 一键导出 PNG / SVG）配合 `KpiCard` 快速拼装首排指标与图表网格。
+- **2D ↔ 3D 跨图联动**：用 `ChartSyncProvider` 包裹同屏 2D 图表（如 `BarChart`、`LineChart`）与 3D 图表（`Bar3D`、`Pie3D`、`Scatter3D`、`Radar3D`），为它们传入相同的 `syncGroup` 即可实现双向悬停高亮对齐；自定义 3D 组件可直接调用 `@aura-react-comp/charts-3d` 导出的 `useChart3DSync(syncGroup)`。

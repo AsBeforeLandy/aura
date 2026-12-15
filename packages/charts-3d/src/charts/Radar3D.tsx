@@ -11,6 +11,7 @@ import { useFrame } from '@react-three/fiber';
 import { formatNumber, mixColor } from '@aura-react-comp/charts';
 import { TextSprite } from './Bar3D';
 import { useScene } from '../core/Scene3D';
+import { useChart3DSync } from '../core/useChart3DSync';
 import { CategoryLegend } from '../core/SceneLegend';
 import {
   buildRadar3DModel,
@@ -70,6 +71,8 @@ export interface Radar3DProps {
     value: number;
     max: number;
   }) => void;
+  /** 跨图表联动分组名（与同组 2D / 3D 图表共享高亮状态）。 */
+  syncGroup?: string;
 }
 
 /** 单个雷达系列悬浮层：半透明多边形填充 + 高亮外框 + 悬停柔和微抬升。 */
@@ -164,6 +167,7 @@ function RadarVertices({
   seriesColors,
   hoverPointIndex,
   hoverSeriesIndex,
+  hoverIndicatorIndex = -1,
   onOver,
   onOut,
   onClick,
@@ -172,6 +176,7 @@ function RadarVertices({
   seriesColors: string[];
   hoverPointIndex: number;
   hoverSeriesIndex: number;
+  hoverIndicatorIndex?: number;
   onOver: (index: number) => void;
   onOut: () => void;
   onClick: (point: Radar3DPoint) => void;
@@ -187,7 +192,9 @@ function RadarVertices({
     const color = new THREE.Color();
 
     model.allPoints.forEach((pt, idx) => {
-      const active = idx === hoverPointIndex;
+      const active =
+        idx === hoverPointIndex ||
+        (hoverIndicatorIndex >= 0 && pt.indicatorIndex === hoverIndicatorIndex);
       const inSeries =
         hoverSeriesIndex < 0 || pt.seriesIndex === hoverSeriesIndex;
       const lift = pt.seriesIndex === hoverSeriesIndex ? 5 : 0;
@@ -203,7 +210,14 @@ function RadarVertices({
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [dummy, hoverPointIndex, hoverSeriesIndex, model.allPoints, seriesColors]);
+  }, [
+    dummy,
+    hoverIndicatorIndex,
+    hoverPointIndex,
+    hoverSeriesIndex,
+    model.allPoints,
+    seriesColors,
+  ]);
 
   if (model.allPoints.length === 0) return null;
   return (
@@ -243,10 +257,19 @@ export function Radar3D({
   tooltip = true,
   showLabels = true,
   onPointClick,
+  syncGroup,
 }: Radar3DProps) {
   const scene = useScene();
+  const sync = useChart3DSync(syncGroup);
   const [hoverPointIndex, setHoverPointIndex] = useState(-1);
   const [hoverSeriesIndex, setHoverSeriesIndex] = useState(-1);
+
+  useEffect(() => {
+    if (sync.activeIndex !== null) {
+      setHoverPointIndex(-1);
+      setHoverSeriesIndex(-1);
+    }
+  }, [sync.activeIndex, sync.activeLabel]);
 
   const model = useMemo(
     () => buildRadar3DModel(indicators, series, { radius, layerHeight, rings }),
@@ -328,6 +351,7 @@ export function Radar3D({
       if (!pt) return;
       setHoverPointIndex(index);
       setHoverSeriesIndex(pt.seriesIndex);
+      sync.emit(pt.indicatorIndex, pt.indicatorName);
       if (!tooltip || !scene) return;
       const color = seriesColors[pt.seriesIndex];
       scene.showTooltip(
@@ -354,14 +378,38 @@ export function Radar3D({
         new THREE.Vector3(pt.position[0], pt.position[1] + 12, pt.position[2]),
       );
     },
-    [model.allPoints, scene, seriesColors, tooltip],
+    [model.allPoints, scene, seriesColors, sync, tooltip],
   );
 
   const handleClear = useCallback(() => {
     setHoverPointIndex(-1);
     setHoverSeriesIndex(-1);
+    sync.clear();
     scene?.showTooltip(null, new THREE.Vector3());
-  }, [scene]);
+  }, [scene, sync]);
+
+  // 外部跨图联动：优先匹配系列名，其次按维度名 / 索引高亮该维度顶点
+  const syncedState = useMemo(() => {
+    if (sync.activeIndex === null) {
+      return { seriesIndex: -1, indicatorIndex: -1 };
+    }
+    if (sync.activeLabel !== undefined) {
+      const target = String(sync.activeLabel);
+      const seriesIdx = model.series.findIndex((item) => item.name === target);
+      if (seriesIdx >= 0) {
+        return { seriesIndex: seriesIdx, indicatorIndex: -1 };
+      }
+    }
+    const indicatorIdx = sync.matchIndex(
+      model.indicators.map((ind) => ind.name),
+    );
+    return { seriesIndex: -1, indicatorIndex: indicatorIdx };
+  }, [model.indicators, model.series, sync]);
+
+  const effectiveSeriesIndex =
+    hoverSeriesIndex >= 0 ? hoverSeriesIndex : syncedState.seriesIndex;
+  const effectiveIndicatorIndex =
+    hoverPointIndex >= 0 ? -1 : syncedState.indicatorIndex;
 
   const handleClick = useCallback(
     (pt: Radar3DPoint) => {
@@ -405,9 +453,12 @@ export function Radar3D({
           key={item.name}
           series={item}
           color={seriesColors[idx]}
-          highlighted={hoverSeriesIndex === idx}
-          dimmed={hoverSeriesIndex >= 0 && hoverSeriesIndex !== idx}
-          onOver={() => setHoverSeriesIndex(idx)}
+          highlighted={effectiveSeriesIndex === idx}
+          dimmed={effectiveSeriesIndex >= 0 && effectiveSeriesIndex !== idx}
+          onOver={() => {
+            setHoverSeriesIndex(idx);
+            sync.emit(idx, item.name);
+          }}
           onOut={handleClear}
         />
       ))}
@@ -417,7 +468,8 @@ export function Radar3D({
         model={model}
         seriesColors={seriesColors}
         hoverPointIndex={hoverPointIndex}
-        hoverSeriesIndex={hoverSeriesIndex}
+        hoverSeriesIndex={effectiveSeriesIndex}
+        hoverIndicatorIndex={effectiveIndicatorIndex}
         onOver={handlePointOver}
         onOut={handleClear}
         onClick={handleClick}

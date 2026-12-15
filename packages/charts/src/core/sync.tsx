@@ -145,7 +145,10 @@ export function useChartSync(group?: string): UseChartSyncResult {
     }
 
     const unsubscribe = store.subscribe(group, (payload) => {
-      if (!payload || payload.sourceId === sourceId) return;
+      if (!payload || payload.sourceId === sourceId) {
+        setSynced(null);
+        return;
+      }
       setSynced(payload.index === null ? null : payload);
     });
 

@@ -1,0 +1,177 @@
+/* VoiceInput — 原生 Web Speech API 语音输入与声波动画 */
+
+.aura-x-voice-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+  max-width: 100%;
+}
+
+.aura-x-voice-input-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aura-spacing-2);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-bg);
+  color: var(--aura-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing),
+    color var(--aura-duration-fast) var(--aura-easing),
+    box-shadow var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-voice-input-btn:hover:not(:disabled) {
+  border-color: var(--aura-x-accent);
+  background: var(--aura-x-accent-soft);
+  color: var(--aura-x-accent);
+}
+
+.aura-x-voice-input-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-voice-input-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-tertiary);
+}
+
+/* ===== 尺寸变体 ===== */
+
+.aura-x-voice-input--sm .aura-x-voice-input-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--aura-spacing-2);
+}
+
+.aura-x-voice-input--sm .aura-x-voice-input-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.aura-x-voice-input--md .aura-x-voice-input-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--aura-spacing-3);
+}
+
+.aura-x-voice-input--md .aura-x-voice-input-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.aura-x-voice-input--lg .aura-x-voice-input-btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 var(--aura-spacing-4);
+}
+
+.aura-x-voice-input--lg .aura-x-voice-input-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ===== 状态态 ===== */
+
+.aura-x-voice-input--listening .aura-x-voice-input-btn {
+  border-color: var(--aura-error);
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+  box-shadow: 0 0 0 4px var(--aura-x-voice-ring);
+}
+
+.aura-x-voice-input--listening .aura-x-voice-input-btn:hover:not(:disabled) {
+  border-color: var(--aura-error);
+  background: var(--aura-x-danger-soft);
+  color: var(--aura-error);
+}
+
+.aura-x-voice-input--error .aura-x-voice-input-btn {
+  border-color: var(--aura-error);
+  color: var(--aura-error);
+}
+
+/* ===== 纯 CSS 令牌驱动声波动画 ===== */
+
+.aura-x-voice-input-waveform {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.aura-x-voice-input-bar {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: var(--aura-radius-full);
+  background: currentColor;
+  transform: scaleY(0.35);
+  animation: aura-voice-input-wave 0.9s var(--aura-easing) infinite;
+}
+
+.aura-x-voice-input-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.aura-x-voice-input-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.aura-x-voice-input-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+.aura-x-voice-input-bar:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+@keyframes aura-voice-input-wave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* ===== 文本提示与实时转写 ===== */
+
+.aura-x-voice-input-transcript {
+  overflow: hidden;
+  padding: var(--aura-spacing-1) var(--aura-spacing-2);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-x-stage-bg);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aura-x-voice-input-tip {
+  color: var(--aura-text-tertiary);
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-voice-input-error {
+  color: var(--aura-error);
+  font-size: var(--aura-font-size-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-x-voice-input-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}

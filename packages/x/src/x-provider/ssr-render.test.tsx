@@ -8,6 +8,10 @@ import { ThoughtChain } from '../thought-chain/index';
 import type { ThoughtChainItem } from '../thought-chain/index';
 import { ToolCallCard } from '../tool-call-card/index';
 import { ArtifactPanel } from '../artifact-panel/index';
+import { DiffViewer } from '../diff-viewer/index';
+import { TaskGraph } from '../task-graph/index';
+import { VoiceInput } from '../voice-input/index';
+import { TokenUsage } from '../token-usage/index';
 
 /**
  * SSR 渲染回归：在无 DOM 的真实 Node 环境用 renderToString 渲染。
@@ -92,5 +96,84 @@ describe('x 包 SSR 渲染', () => {
     expect(html).toContain('aura-x-provider--compact');
     expect(html).toContain('data-theme="dark"');
     expect(html).toContain('README.md');
+  });
+
+  it('XProvider 包裹 DiffViewer 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider>
+        <DiffViewer
+          original="const a = 1;"
+          modified="const a = 2;"
+          fileName="src/demo.ts"
+          language="ts"
+          status="pending"
+          onAccept={() => {}}
+          onReject={() => {}}
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('src/demo.ts');
+    expect(html).toContain('待审阅');
+    expect(html).toContain('接受修改');
+  });
+
+  it('XProvider 包裹 TaskGraph 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider>
+        <TaskGraph
+          nodes={[
+            {
+              id: 't1',
+              title: '规划阶段',
+              agent: 'Planner',
+              status: 'success',
+              durationMs: 320,
+              tokens: 900,
+            },
+            {
+              id: 't2',
+              title: '实现阶段',
+              agent: 'Coder',
+              status: 'running',
+            },
+          ]}
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('规划阶段');
+    expect(html).toContain('Planner');
+    expect(html).toContain('role="progressbar"');
+  });
+
+  it('XProvider 包裹 VoiceInput 可服务端渲染且不访问 window', () => {
+    const html = renderToString(
+      <XProvider>
+        <VoiceInput lang="zh-CN" showTranscript />
+      </XProvider>,
+    );
+
+    expect(html).toContain('aura-x-voice-input');
+    expect(html).toContain('开始语音输入');
+  });
+
+  it('XProvider 包裹 TokenUsage 可服务端渲染', () => {
+    const html = renderToString(
+      <XProvider>
+        <TokenUsage
+          inputTokens={48_000}
+          cachedTokens={12_000}
+          outputTokens={6_000}
+          maxTokens={128_000}
+          costUsd={0.0142}
+          onCompact={() => {}}
+        />
+      </XProvider>,
+    );
+
+    expect(html).toContain('上下文用量');
+    expect(html).toContain('$0.0142');
+    expect(html).toContain('压缩上下文');
   });
 });

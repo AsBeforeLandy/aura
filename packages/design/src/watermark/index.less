@@ -1,0 +1,16 @@
+/* ===== Watermark 防泄密水印样式 ===== */
+
+.aura-watermark {
+  position: relative;
+  color: var(--aura-text);
+  overflow: hidden;
+
+  &-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+  }
+}

@@ -683,4 +683,47 @@ test.describe('Aura 文档站浏览器与 WebGL 冒烟测试', () => {
 
     guards.assertHealthy('Design New 8 P1 Components');
   });
+
+  test('15. v1.1.0 新增组件：design 5 大 P2、x 4 大 AI 王牌与 charts 大屏组件渲染零报错', async ({
+    page,
+    baseURL,
+  }) => {
+    const guards = attachPageGuards(page, baseURL);
+
+    const routes = [
+      '/aura/components/color-picker',
+      '/aura/components/watermark',
+      '/aura/components/float-button',
+      '/aura/components/tour',
+      '/aura/components/qr-code',
+      '/aura/x-components/diff-viewer',
+      '/aura/x-components/task-graph',
+      '/aura/x-components/voice-input',
+      '/aura/x-components/token-usage',
+      '/aura/charts/kpi-card',
+      '/aura/charts/dashboard-grid',
+    ];
+
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const demo = page.locator('.dumi-default-previewer-demo').first();
+      await expect(demo).toBeVisible();
+    }
+
+    // 校验 ColorPicker 点击弹出 Portal 调色面板并支持 ESC 关闭
+    await page.goto('/aura/components/color-picker', {
+      waitUntil: 'domcontentloaded',
+    });
+    const pickerTrigger = page
+      .locator('.dumi-default-previewer-demo .aura-color-picker-trigger')
+      .first();
+    await expect(pickerTrigger).toBeVisible();
+    await pickerTrigger.click();
+    const pickerPanel = page.locator('.aura-color-picker-panel').first();
+    await expect(pickerPanel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(pickerPanel).toBeHidden();
+
+    guards.assertHealthy('v1.1.0 New Components (design/x/charts)');
+  });
 });

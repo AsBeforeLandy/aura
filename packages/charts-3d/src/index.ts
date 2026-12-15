@@ -26,6 +26,8 @@ export type {
   Tooltip3DPositionResult,
 } from './core/Tooltip3D';
 export { useThemeVersion, readTokenColor } from './core/useThemeVersion';
+export { useChart3DSync } from './core/useChart3DSync';
+export type { UseChart3DSyncResult } from './core/useChart3DSync';
 export { ColorBandLegend, CategoryLegend } from './core/SceneLegend';
 export type {
   ColorBandLegendProps,

@@ -13,6 +13,7 @@ import {
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Tooltip } from '../../components/Tooltip';
 import type { ChartAnimationInput, TooltipConfig } from '../../types';
@@ -262,6 +263,14 @@ export function GraphChart({
     return nearest;
   };
 
+  const isEmpty = nodes.length === 0;
+  const pointerHandlers = usePlotPointer({
+    onMove: (clientX, clientY) =>
+      setActiveId(nodeFromPointer(clientX, clientY)),
+    onLeave: () => setActiveId(null),
+    disabled: isEmpty || size.width <= 0,
+  });
+
   const activeNode = activeId
     ? nodes.find((node) => node.id === activeId)
     : null;
@@ -291,24 +300,17 @@ export function GraphChart({
       style={{ width, height, ...style }}
       data-aura-chart="graph"
     >
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) =>
-          setActiveId(nodeFromPointer(event.clientX, event.clientY))
-        }
-        onPointerLeave={() => setActiveId(null)}
-      >
-        {!positions.length || size.width === 0 ? (
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
+        {isEmpty ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
-        ) : (
+        ) : size.width > 0 && size.height > 0 && positions.length > 0 ? (
           <SvgScene
             nodes={scene}
             width={size.width}
             height={size.height}
             ariaLabel={autoAriaLabel}
           />
-        )}
+        ) : null}
 
         <Tooltip
           payload={tooltipPayload}

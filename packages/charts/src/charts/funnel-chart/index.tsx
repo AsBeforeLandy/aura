@@ -7,6 +7,7 @@ import { withAlpha, type ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Tooltip } from '../../components/Tooltip';
 import type { TooltipConfig } from '../../types';
@@ -219,6 +220,13 @@ export function FunnelChart({
     [ref, items.length, size.height, gap],
   );
 
+  const isEmpty = items.length === 0;
+  const pointerHandlers = usePlotPointer({
+    onMove: (_clientX, clientY) => setActiveIndex(indexFromPointer(clientY)),
+    onLeave: () => setActiveIndex(null),
+    disabled: isEmpty || size.width <= 0,
+  });
+
   const active = activeIndex !== null ? items[activeIndex] : null;
 
   const tooltipPayload = active
@@ -246,24 +254,17 @@ export function FunnelChart({
       style={{ width, height, ...style }}
       data-aura-chart="funnel"
     >
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) =>
-          setActiveIndex(indexFromPointer(event.clientY))
-        }
-        onPointerLeave={() => setActiveIndex(null)}
-      >
-        {items.length === 0 || size.width === 0 ? (
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
+        {isEmpty ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
-        ) : (
+        ) : size.width > 0 && size.height > 0 ? (
           <SvgScene
             nodes={scene}
             width={size.width}
             height={size.height}
             ariaLabel={autoAriaLabel}
           />
-        )}
+        ) : null}
 
         <Tooltip
           payload={tooltipPayload}

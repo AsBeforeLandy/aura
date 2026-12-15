@@ -20,6 +20,26 @@
 
 ---
 
+## 2026-12-14 · Aura `v1.1.0` 全景王牌深化（待发布 `1.1.0`）
+
+> 同步落地三大增量方向：`@aura-react-comp/x` 4 大 AI 王牌组件、`@aura-react-comp/design` 5 大 P2 基础组件扩容至 **65 组件**、以及 `@aura-react-comp/charts` & `charts-3d` 数据大屏场景化与 2D ↔ 3D 双向跨图联动；两大官方 Starter 同步升级至 `^1.0.0`。
+
+### 新增
+
+- **`@aura-react-comp/x` 4 大 Agentic UI 王牌组件（24 → 28 项）**：
+  - **`DiffViewer`**：AI 代码修改对比与审阅卡片（Unified / Split 双视图、LCS 逐行 diff、变更统计、状态徽标与一键 Accept/Reject/Copy）；
+  - **`TaskGraph`**：多 Agent 协同任务图与状态流水线（纵/横布局、嵌套子任务、总进度/耗时/Token 汇总、展开日志与失败重试）；
+  - **`VoiceInput`**：基于浏览器原生 Web Speech API 的零依赖语音输入与声波动画（实时转写、超时保护、降级与无缝嵌入 `Sender`）；
+  - **`TokenUsage`**：上下文窗口与 Token 消耗仪表条（Input/Cached/Output/Reasoning 多段占比、费用估算、紧凑模式与高水位压缩回调）。
+- **`@aura-react-comp/design` 5 大 P2 基础组件扩容至 65 组件（65/65 无障碍零违规 + SSR 回归）**：
+  - **`ColorPicker`**（HSB 画板 / Hue & Alpha 滑条 / 预设色板 / HEX-RGB-HSB 互转）、**`Watermark`**（高 DPR Canvas/SVG 水印 + `MutationObserver` 防篡改）、**`FloatButton`**（含 `FloatButton.Group` 与 `FloatButton.BackTop`）、**`Tour`**（Portal + SVG 镂空遮罩分步新手指引）、**`QRCode`**（零依赖纯 SVG/Canvas 二维码生成器 + 状态遮罩）。
+- **`@aura-react-comp/charts` & `@aura-react-comp/charts-3d` 数据大屏场景化**：
+  - 新增 **`KpiCard`**（趋势徽章、迷你 Sparkline、目标进度与交互态）与 **`DashboardGrid` / `DashboardPanel`**（12 栏响应式大屏栅格与一键导出面板）；
+  - 为 8 个非直角 2D 图表（Funnel / Waterfall / Heatmap / Candlestick / Treemap / Tree / Sankey / Graph）补齐 `usePlotPointer` 移动端触摸支持与 `size.width === 0` 首帧防闪烁；
+  - 新增 **`useChart3DSync`** 并接入 `Bar3D` / `Pie3D` / `Scatter3D` / `Radar3D` 的 `syncGroup` 属性，实现 2D ↔ 3D 双向跨图实时高亮联动。
+
+---
+
 ## 2026-12-14 · Aura `v1.0.0` 首个正式稳定版发布 🎉
 
 > 全部 **11 个公开包**正式升版 **`1.0.0`**（全链路 OIDC Trusted Publisher + SLSA Provenance 签发），进入 SemVer 2.0.0 稳定维护周期；完整升级指引与公共 API 冻结契约见 [1.0 升级指南](/guide/migration-v1)。

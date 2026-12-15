@@ -186,6 +186,35 @@ export interface AuraLocale {
     notFoundContent: string;
     clearAriaLabel: string;
   };
+  /** ColorPicker 颜色选择器文案 */
+  colorPicker: {
+    triggerAriaLabel: string;
+    panelAriaLabel: string;
+    clear: string;
+    presets: string;
+    hexLabel: string;
+  };
+  /** FloatButton 悬浮按钮文案 */
+  floatButton: {
+    backTopAriaLabel: string;
+    groupExpandAriaLabel: string;
+    groupCollapseAriaLabel: string;
+  };
+  /** Tour 漫游式引导文案 */
+  tour: {
+    prev: string;
+    next: string;
+    finish: string;
+    closeAriaLabel: string;
+    stepIndicator: string;
+  };
+  /** QRCode 二维码文案 */
+  qrCode: {
+    expired: string;
+    refresh: string;
+    scanned: string;
+    loading: string;
+  };
   /** Empty 空状态文案 */
   empty: {
     description: string;
@@ -340,6 +369,14 @@ export interface DeepPartialLocale {
   list?: Partial<AuraLocale['list']>;
   /** AutoComplete 文案局部覆盖 */
   autoComplete?: Partial<AuraLocale['autoComplete']>;
+  /** ColorPicker 文案局部覆盖 */
+  colorPicker?: Partial<AuraLocale['colorPicker']>;
+  /** FloatButton 文案局部覆盖 */
+  floatButton?: Partial<AuraLocale['floatButton']>;
+  /** Tour 文案局部覆盖 */
+  tour?: Partial<AuraLocale['tour']>;
+  /** QRCode 文案局部覆盖 */
+  qrCode?: Partial<AuraLocale['qrCode']>;
   /** Empty 文案局部覆盖 */
   empty?: Partial<AuraLocale['empty']>;
   /** Popconfirm 文案局部覆盖 */
@@ -493,6 +530,31 @@ export const zhCN: AuraLocale = {
     placeholder: '请输入',
     notFoundContent: '无匹配建议',
     clearAriaLabel: '清除输入',
+  },
+  colorPicker: {
+    triggerAriaLabel: '选择颜色',
+    panelAriaLabel: '颜色选择面板',
+    clear: '清空',
+    presets: '推荐色板',
+    hexLabel: 'HEX 色值',
+  },
+  floatButton: {
+    backTopAriaLabel: '返回顶部',
+    groupExpandAriaLabel: '展开悬浮按钮组',
+    groupCollapseAriaLabel: '收起悬浮按钮组',
+  },
+  tour: {
+    prev: '上一步',
+    next: '下一步',
+    finish: '完成引导',
+    closeAriaLabel: '关闭引导',
+    stepIndicator: '{current} / {total}',
+  },
+  qrCode: {
+    expired: '二维码已过期',
+    refresh: '点击刷新',
+    scanned: '已扫描',
+    loading: '二维码生成中...',
   },
   empty: {
     description: '暂无数据',
@@ -751,6 +813,31 @@ export const enUS: AuraLocale = {
     notFoundContent: 'No suggestions',
     clearAriaLabel: 'Clear input',
   },
+  colorPicker: {
+    triggerAriaLabel: 'Pick color',
+    panelAriaLabel: 'Color picker panel',
+    clear: 'Clear',
+    presets: 'Presets',
+    hexLabel: 'HEX',
+  },
+  floatButton: {
+    backTopAriaLabel: 'Back to top',
+    groupExpandAriaLabel: 'Expand floating action group',
+    groupCollapseAriaLabel: 'Collapse floating action group',
+  },
+  tour: {
+    prev: 'Previous',
+    next: 'Next',
+    finish: 'Finish',
+    closeAriaLabel: 'Close tour',
+    stepIndicator: '{current} / {total}',
+  },
+  qrCode: {
+    expired: 'QR code expired',
+    refresh: 'Refresh',
+    scanned: 'Scanned',
+    loading: 'Loading QR code...',
+  },
   empty: {
     description: 'No Data',
     noResultDescription: 'No matching results',
@@ -964,6 +1051,16 @@ function mergeLocale(
     autoComplete: override.autoComplete
       ? { ...base.autoComplete, ...override.autoComplete }
       : base.autoComplete,
+    colorPicker: override.colorPicker
+      ? { ...base.colorPicker, ...override.colorPicker }
+      : base.colorPicker,
+    floatButton: override.floatButton
+      ? { ...base.floatButton, ...override.floatButton }
+      : base.floatButton,
+    tour: override.tour ? { ...base.tour, ...override.tour } : base.tour,
+    qrCode: override.qrCode
+      ? { ...base.qrCode, ...override.qrCode }
+      : base.qrCode,
     empty: override.empty ? { ...base.empty, ...override.empty } : base.empty,
     popconfirm: override.popconfirm
       ? { ...base.popconfirm, ...override.popconfirm }

@@ -45,6 +45,11 @@ import {
   Transfer,
   Anchor,
   Affix,
+  ColorPicker,
+  Watermark,
+  FloatButton,
+  Tour,
+  QRCode,
 } from '../index';
 
 /**
@@ -196,6 +201,16 @@ describe('design 包 SSR 渲染', () => {
         <Affix offsetTop={10}>
           <span>SSR 固钉</span>
         </Affix>
+        <ColorPicker defaultValue="#7c3aed" showText />
+        <Watermark content="SSR 水印">
+          <span>SSR 受保护区域</span>
+        </Watermark>
+        <FloatButton aria-label="SSR 悬浮按钮" />
+        <Tour
+          open
+          steps={[{ title: 'SSR 引导', description: '服务端安全渲染' }]}
+        />
+        <QRCode value="https://aura.example.com" />
       </ThemeProvider>,
     );
 
@@ -218,6 +233,9 @@ describe('design 包 SSR 渲染', () => {
     expect(html).toContain('SSR 穿梭项');
     expect(html).toContain('SSR 锚点');
     expect(html).toContain('SSR 固钉');
+    expect(html).toContain('#7c3aed');
+    expect(html).toContain('SSR 受保护区域');
+    expect(html).toContain('SSR 悬浮按钮');
     expect(html).toContain('role="dialog"');
   });
 

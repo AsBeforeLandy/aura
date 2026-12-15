@@ -1,0 +1,177 @@
+/* ===== FloatButton 悬浮按钮样式 ===== */
+
+.aura-float-btn {
+  position: fixed;
+  inset-inline-end: var(--aura-spacing-6);
+  inset-block-end: var(--aura-spacing-12);
+  z-index: 99;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: var(--aura-spacing-2);
+  box-sizing: border-box;
+  border: 1px solid var(--aura-border);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  box-shadow: var(--aura-shadow-md);
+  font-family: inherit;
+  font-size: var(--aura-font-size-xs);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-normal) var(--aura-easing),
+    border-color var(--aura-duration-normal) var(--aura-easing),
+    color var(--aura-duration-normal) var(--aura-easing),
+    box-shadow var(--aura-duration-normal) var(--aura-easing),
+    transform var(--aura-duration-fast) var(--aura-easing);
+
+  &:hover {
+    background: var(--aura-bg-secondary);
+    border-color: var(--aura-border-hover);
+    box-shadow: var(--aura-shadow-lg);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--aura-primary-500);
+    box-shadow: 0 0 0 3px var(--aura-primary-100);
+  }
+
+  &-circle {
+    border-radius: var(--aura-radius-full);
+  }
+
+  &-square {
+    border-radius: var(--aura-radius-md);
+  }
+
+  &-primary {
+    background: var(--aura-primary-700);
+    border-color: var(--aura-primary-700);
+    color: var(--aura-text-inverse);
+
+    &:hover {
+      background: var(--aura-primary-600);
+      border-color: var(--aura-primary-600);
+      color: var(--aura-text-inverse);
+    }
+  }
+
+  &-in-group {
+    position: static;
+    inset-inline-end: auto;
+    inset-block-end: auto;
+  }
+
+  &-has-desc {
+    min-height: 44px;
+    padding: var(--aura-spacing-2);
+  }
+
+  &-body {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  &-description {
+    font-size: var(--aura-font-size-xs);
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+.aura-float-btn-badge {
+  position: fixed;
+  inset-inline-end: var(--aura-spacing-6);
+  inset-block-end: var(--aura-spacing-12);
+  z-index: 99;
+
+  .aura-float-btn {
+    position: static;
+    inset-inline-end: auto;
+    inset-block-end: auto;
+  }
+
+  &-in-group {
+    position: relative;
+    inset-inline-end: auto;
+    inset-block-end: auto;
+    z-index: auto;
+  }
+}
+
+// ===== 悬浮按钮组 =====
+.aura-float-btn-group {
+  position: fixed;
+  inset-inline-end: var(--aura-spacing-6);
+  inset-block-end: var(--aura-spacing-12);
+  z-index: 99;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-3);
+
+  &-top {
+    flex-direction: column;
+  }
+
+  &-bottom {
+    flex-direction: column-reverse;
+  }
+
+  &-left {
+    flex-direction: row;
+  }
+
+  &-right {
+    flex-direction: row-reverse;
+  }
+
+  &-wrap {
+    display: inline-flex;
+    gap: var(--aura-spacing-3);
+    animation: aura-float-btn-fade var(--aura-duration-normal)
+      var(--aura-easing);
+  }
+
+  &-top &-wrap,
+  &-bottom &-wrap {
+    flex-direction: column;
+  }
+
+  &-left &-wrap,
+  &-right &-wrap {
+    flex-direction: row;
+  }
+
+  &-trigger-wrap {
+    display: inline-flex;
+  }
+}
+
+@keyframes aura-float-btn-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

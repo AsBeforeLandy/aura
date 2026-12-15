@@ -96,6 +96,20 @@ export type {
   ChartOptionPieDataItem,
 } from './components/chart';
 
+// 大屏场景组件
+export { KpiCard } from './components/kpi-card';
+export type {
+  KpiCardProps,
+  KpiTrend,
+  KpiSparklineType,
+  KpiCardStatus,
+} from './components/kpi-card';
+export { DashboardGrid, DashboardPanel } from './components/dashboard-grid';
+export type {
+  DashboardGridProps,
+  DashboardPanelProps,
+} from './components/dashboard-grid';
+
 // 通用类型
 export type {
   BaseChartProps,

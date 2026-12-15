@@ -16,6 +16,7 @@ import {
   Checkbox,
   Col,
   Collapse,
+  ColorPicker,
   ConfigProvider,
   DatePicker,
   Descriptions,
@@ -24,6 +25,7 @@ import {
   Dropdown,
   Empty,
   Flex,
+  FloatButton,
   Form,
   Image,
   Input,
@@ -36,6 +38,7 @@ import {
   Popconfirm,
   Popover,
   Progress,
+  QRCode,
   Radio,
   RangePicker,
   Rate,
@@ -58,11 +61,13 @@ import {
   TimePicker,
   Timeline,
   Tooltip,
+  Tour,
   Transfer,
   Tree,
   TreeSelect,
   Typography,
   Upload,
+  Watermark,
   enUS,
 } from '@aura-react-comp/design';
 
@@ -577,5 +582,25 @@ describe('a11y — 导航与反馈', () => {
         <Button>固定按钮</Button>
       </Affix>,
     );
+  });
+
+  it('新增 P2 组件：ColorPicker / Watermark / FloatButton / Tour / QRCode', async () => {
+    await expectNoViolations(<ColorPicker defaultValue="#7c3aed" showText />);
+    await expectNoViolations(
+      <Watermark content="Aura Design">
+        <div style={{ height: 120 }}>受保护内容</div>
+      </Watermark>,
+    );
+    await expectNoViolations(
+      <FloatButton tooltip="帮助文档" aria-label="帮助文档" />,
+    );
+    await expectNoViolations(
+      <Tour
+        open
+        mask={false}
+        steps={[{ title: '欢迎使用', description: '快速了解核心功能' }]}
+      />,
+    );
+    await expectNoViolations(<QRCode value="https://aura.example.com" />);
   });
 });

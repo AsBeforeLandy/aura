@@ -15,6 +15,7 @@ import { mixColor, withAlpha, type ChartThemeInput } from '../../theme';
 import { useChartTheme } from '../../hooks/useChartTheme';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useChartTransition } from '../../hooks/useChartTransition';
+import { usePlotPointer } from '../../hooks/usePlotPointer';
 import { resolveAnimation, staggerProgress } from '../../core/animation';
 import { Tooltip } from '../../components/Tooltip';
 import type { ChartAnimationInput, TooltipConfig } from '../../types';
@@ -252,6 +253,20 @@ export function TreemapChart({
     return null;
   };
 
+  const isEmpty = !data || hierarchy.total <= 0;
+  const pointerHandlers = usePlotPointer({
+    onMove: (clientX, clientY) => {
+      const cell = cellFromPointer(clientX, clientY);
+      setActiveKey(
+        cell
+          ? `${cell.depth}-${cell.node.name}-${hierarchy.cells.indexOf(cell)}`
+          : null,
+      );
+    },
+    onLeave: () => setActiveKey(null),
+    disabled: isEmpty || size.width <= 0,
+  });
+
   const activeCell = useMemo(() => {
     if (!activeKey) return null;
     return (
@@ -288,29 +303,17 @@ export function TreemapChart({
       style={{ width, height, ...style }}
       data-aura-chart="treemap"
     >
-      <div
-        ref={ref}
-        className={prefixCls('chart__plot')}
-        onPointerMove={(event) => {
-          const cell = cellFromPointer(event.clientX, event.clientY);
-          setActiveKey(
-            cell
-              ? `${cell.depth}-${cell.node.name}-${hierarchy.cells.indexOf(cell)}`
-              : null,
-          );
-        }}
-        onPointerLeave={() => setActiveKey(null)}
-      >
-        {!hierarchy.cells.length || size.width === 0 ? (
+      <div ref={ref} className={prefixCls('chart__plot')} {...pointerHandlers}>
+        {isEmpty ? (
           <div className={prefixCls('chart__empty')}>{emptyText}</div>
-        ) : (
+        ) : size.width > 0 && size.height > 0 && hierarchy.cells.length > 0 ? (
           <SvgScene
             nodes={scene}
             width={size.width}
             height={size.height}
             ariaLabel={autoAriaLabel}
           />
-        )}
+        ) : null}
 
         <Tooltip
           payload={tooltipPayload}

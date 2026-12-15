@@ -15,9 +15,8 @@ export default defineConfig({
     output: 'esm',
     ignores: ['src/**/demo/**', 'src/**/*.md', 'src/**/*.test.*'],
     platform: 'browser',
-    transformer: 'babel',
-    // 编译目标显式对齐 antd 的浏览器底线（与 business/ui 一致）：
-    // chrome 80 原生支持 async/await，避免 babel 内联 regenerator helper。
+    transformer: 'esbuild',
+    // 现代浏览器底线对齐：chrome 80 原生支持 async/await，使用 esbuild 剥离非运行时注释显著压降产物体积。
     targets: { chrome: 80 },
   },
 });

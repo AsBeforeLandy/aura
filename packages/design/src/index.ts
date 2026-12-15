@@ -392,4 +392,42 @@ export type {
 } from './anchor';
 export { Affix } from './affix';
 export type { AffixProps } from './affix';
+export { ColorPicker, parseColor, formatColor } from './color-picker';
+export type {
+  ColorPickerProps,
+  ColorPickerPreset,
+  ColorPickerFormat,
+  ColorPickerSize,
+  ParsedColor,
+} from './color-picker';
+export { Watermark } from './watermark';
+export type { WatermarkProps, WatermarkFont } from './watermark';
+export { FloatButton, FloatButtonGroup, BackTop } from './float-button';
+export type {
+  FloatButtonProps,
+  FloatButtonGroupProps,
+  BackTopProps,
+  FloatButtonShape,
+  FloatButtonType,
+  FloatButtonGroupPlacement,
+  FloatButtonBadgeProps,
+  FloatButtonComponent,
+} from './float-button';
+export { Tour } from './tour';
+export type {
+  TourProps,
+  TourStepProps,
+  TourStepButtonProps,
+  TourIndicatorsRender,
+  TourPlacement,
+  TourType,
+} from './tour';
+export { QRCode, generateQRMatrix } from './qr-code';
+export type {
+  QRCodeProps,
+  QRCodeStatus,
+  QRCodeErrorLevel,
+  QRCodeType,
+  QRCodeStatusRenderInfo,
+} from './qr-code';
 export type { AnchoredPlacement, OverlayContainer } from './_utils/overlay';

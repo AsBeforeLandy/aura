@@ -10,6 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import { formatNumber } from '@aura-react-comp/charts';
 import { TextSprite } from './Bar3D';
 import { useScene } from '../core/Scene3D';
+import { useChart3DSync } from '../core/useChart3DSync';
 import { CategoryLegend } from '../core/SceneLegend';
 import {
   buildPie3DModel,
@@ -63,6 +64,8 @@ export interface Pie3DProps {
   animation?: boolean;
   /** 点击切片回调原始数据项。 */
   onSliceClick?: (datum: Pie3DDatum) => void;
+  /** 跨图表联动分组名（与同组 2D / 3D 图表共享高亮状态）。 */
+  syncGroup?: string;
 }
 
 /** 生成带平滑圆润倒角的 3D 扇形/环形切块几何体。 */
@@ -217,9 +220,15 @@ export function Pie3D({
   showLabels = true,
   animation = true,
   onSliceClick,
+  syncGroup,
 }: Pie3DProps) {
   const scene = useScene();
+  const sync = useChart3DSync(syncGroup);
   const [hoverIndex, setHoverIndex] = useState(-1);
+
+  useEffect(() => {
+    if (sync.activeIndex !== null) setHoverIndex(-1);
+  }, [sync.activeIndex, sync.activeLabel]);
 
   const model = useMemo(
     () =>
@@ -284,6 +293,7 @@ export function Pie3D({
       const slice = model.slices[index];
       if (!slice) return;
       setHoverIndex(index);
+      sync.emit(index, slice.name);
       if (!tooltip || !scene) return;
       const color = sliceColors[index];
       scene.showTooltip(
@@ -314,13 +324,20 @@ export function Pie3D({
         ),
       );
     },
-    [model.slices, scene, sliceColors, tooltip],
+    [model.slices, scene, sliceColors, sync, tooltip],
   );
 
   const handleOut = useCallback(() => {
     setHoverIndex(-1);
+    sync.clear();
     scene?.showTooltip(null, new THREE.Vector3());
-  }, [scene]);
+  }, [scene, sync]);
+
+  const syncedIndex = useMemo(
+    () => sync.matchIndex(model.slices.map((slice) => slice.name)),
+    [model.slices, sync],
+  );
+  const effectiveHoverIndex = hoverIndex >= 0 ? hoverIndex : syncedIndex;
 
   const safeExplode =
     Number.isFinite(explodeDistance) && explodeDistance >= 0
@@ -359,8 +376,8 @@ export function Pie3D({
           innerRadius={model.innerRadius}
           color={sliceColors[index]}
           explodeDistance={safeExplode}
-          isHover={hoverIndex === index}
-          hasHover={hoverIndex >= 0}
+          isHover={effectiveHoverIndex === index}
+          hasHover={effectiveHoverIndex >= 0}
           animated={animation}
           onOver={() => handleOver(index)}
           onOut={handleOut}

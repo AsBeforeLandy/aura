@@ -60,9 +60,9 @@
       "limit": "22 kB"
     },
     {
-      "name": "ui (全量 esm，60 组件)",
+      "name": "ui (全量 esm，65 组件)",
       "path": "packages/design/esm/**/*.js",
-      "limit": "180 kB"
+      "limit": "210 kB"
     },
     {
       "name": "business (全量 esm)",
@@ -70,9 +70,9 @@
       "limit": "36 kB"
     },
     {
-      "name": "x (全量 esm，24 项含 useAgent 与主流 AI SDK 适配器)",
+      "name": "x (全量 esm，28 项含 useAgent / DiffViewer / TaskGraph / VoiceInput / TokenUsage)",
       "path": "packages/x/esm/**/*.js",
-      "limit": "50 kB"
+      "limit": "58 kB"
     },
     {
       "name": "motion (全量 esm)",
@@ -80,7 +80,7 @@
       "limit": "32 kB"
     },
     {
-      "name": "charts (全量 esm，18 个图表全量引入)",
+      "name": "charts (全量 esm，18 图表 + KpiCard / DashboardGrid)",
       "path": "packages/charts/esm/**/*.js",
       "limit": "80 kB"
     },
@@ -90,7 +90,7 @@
       "limit": "12 kB"
     },
     {
-      "name": "charts-3d (全量 esm，不含 three，14 项含 AuroraWave3D 与离屏降帧)",
+      "name": "charts-3d (全量 esm，不含 three，15 项含 AuroraWave3D 与 2D/3D 跨图联动)",
       "path": "packages/charts-3d/esm/**/*.js",
       "limit": "88 kB"
     }

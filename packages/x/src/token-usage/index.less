@@ -1,0 +1,278 @@
+/* TokenUsage — 上下文窗口与 Token 消耗仪表条 */
+
+.aura-x-token-usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-3);
+  border: 1px solid var(--aura-x-bubble-border);
+  border-radius: var(--aura-radius-md);
+  background: var(--aura-x-bubble-ai-bg);
+  transition: border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-token-usage--warning {
+  border-color: var(--aura-warning);
+}
+
+.aura-x-token-usage--danger {
+  border-color: var(--aura-error);
+}
+
+/* ===== 紧凑胶囊模式 ===== */
+
+.aura-x-token-usage--compact {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aura-spacing-2);
+  padding: var(--aura-spacing-1) var(--aura-spacing-3);
+  border-radius: var(--aura-radius-full);
+}
+
+.aura-x-token-usage-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-success);
+}
+
+.aura-x-token-usage-dot--warning {
+  background: var(--aura-warning);
+}
+
+.aura-x-token-usage-dot--danger {
+  background: var(--aura-error);
+}
+
+.aura-x-token-usage-compact-text {
+  color: var(--aura-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+}
+
+.aura-x-token-usage-percent {
+  color: var(--aura-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 600;
+}
+
+.aura-x-token-usage--warning .aura-x-token-usage-percent {
+  color: var(--aura-warning);
+}
+
+.aura-x-token-usage--danger .aura-x-token-usage-percent {
+  color: var(--aura-error);
+}
+
+.aura-x-token-usage-mini-bar {
+  width: 64px;
+}
+
+/* ===== 标准头部 ===== */
+
+.aura-x-token-usage-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aura-x-token-usage-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+}
+
+.aura-x-token-usage-title {
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-sm);
+  font-weight: 600;
+}
+
+.aura-x-token-usage-level {
+  padding: 1px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-full);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.aura-x-token-usage-level--normal {
+  background: var(--aura-success-light);
+  color: var(--aura-success);
+}
+
+.aura-x-token-usage-level--warning {
+  background: var(--aura-warning-light);
+  color: var(--aura-warning);
+}
+
+.aura-x-token-usage-level--danger {
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+}
+
+.aura-x-token-usage-cost {
+  padding: 1px var(--aura-spacing-2);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg-tertiary);
+  color: var(--aura-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-token-usage-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-2);
+  align-items: center;
+}
+
+.aura-x-token-usage-summary {
+  color: var(--aura-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+}
+
+/* ===== 堆叠进度条 ===== */
+
+.aura-x-token-usage-track {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--aura-radius-full);
+  background: var(--aura-bg-tertiary);
+}
+
+.aura-x-token-usage--compact .aura-x-token-usage-track {
+  height: 6px;
+}
+
+.aura-x-token-usage-seg {
+  height: 100%;
+  transition: width var(--aura-duration-normal) var(--aura-easing);
+}
+
+.aura-x-token-usage-seg--input {
+  background: var(--aura-x-token-input);
+}
+
+.aura-x-token-usage-seg--cached {
+  background: var(--aura-x-token-cached);
+}
+
+.aura-x-token-usage-seg--output {
+  background: var(--aura-x-token-output);
+}
+
+.aura-x-token-usage-seg--reasoning {
+  background: var(--aura-x-token-reasoning);
+}
+
+.aura-x-token-usage-seg--level-normal {
+  background: var(--aura-x-accent);
+}
+
+.aura-x-token-usage-seg--level-warning {
+  background: var(--aura-warning);
+}
+
+.aura-x-token-usage-seg--level-danger {
+  background: var(--aura-error);
+}
+
+/* ===== 图例 ===== */
+
+.aura-x-token-usage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aura-x-token-usage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aura-spacing-1);
+  font-size: var(--aura-font-size-xs);
+}
+
+.aura-x-token-usage-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--aura-radius-full);
+}
+
+.aura-x-token-usage-swatch--input {
+  background: var(--aura-x-token-input);
+}
+
+.aura-x-token-usage-swatch--cached {
+  background: var(--aura-x-token-cached);
+}
+
+.aura-x-token-usage-swatch--output {
+  background: var(--aura-x-token-output);
+}
+
+.aura-x-token-usage-swatch--reasoning {
+  background: var(--aura-x-token-reasoning);
+}
+
+.aura-x-token-usage-legend-label {
+  color: var(--aura-text-secondary);
+}
+
+.aura-x-token-usage-legend-value {
+  color: var(--aura-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+}
+
+/* ===== 压缩按钮 ===== */
+
+.aura-x-token-usage-compact-btn {
+  padding: 2px var(--aura-spacing-2);
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-sm);
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-size: var(--aura-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--aura-duration-fast) var(--aura-easing),
+    border-color var(--aura-duration-fast) var(--aura-easing);
+}
+
+.aura-x-token-usage-compact-btn:hover {
+  border-color: var(--aura-border-hover);
+  background: var(--aura-bg-secondary);
+}
+
+.aura-x-token-usage-compact-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aura-x-focus-ring);
+}
+
+.aura-x-token-usage-compact-btn--alert {
+  border-color: var(--aura-warning);
+  background: var(--aura-warning-light);
+  color: var(--aura-warning);
+}
+
+.aura-x-token-usage--danger .aura-x-token-usage-compact-btn--alert {
+  border-color: var(--aura-error);
+  background: var(--aura-error-light);
+  color: var(--aura-error);
+}
