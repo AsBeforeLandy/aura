@@ -123,7 +123,7 @@ describe('Watermark', () => {
     expect(layer.getAttribute('aria-hidden')).toBe('true');
     expect(layer.style.pointerEvents).toBe('none');
     expect(layer.style.zIndex).toBe('15');
-    expect(layer.style.backgroundImage).toContain('data:image/svg+xml');
+    expect(layer.style.backgroundImage).toMatch(/data:image\/(png|svg\+xml)/);
   });
 
   it('should recover automatically via MutationObserver when layer is removed or mutated', async () => {
@@ -243,6 +243,10 @@ describe('Watermark', () => {
     }
 
     globalThis.Image = MockImage as unknown as typeof Image;
+    // 强制走 SVG 降级路径以同时校验无 Canvas 兜底与图片加载失败回退到文字水印
+    const getCtxSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(null);
 
     try {
       const { container } = render(
@@ -264,6 +268,7 @@ describe('Watermark', () => {
         '降级文字',
       );
     } finally {
+      getCtxSpy.mockRestore();
       globalThis.Image = originalImage;
     }
   });

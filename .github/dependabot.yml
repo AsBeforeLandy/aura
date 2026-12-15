@@ -21,6 +21,15 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+    ignore:
+      # 主仓开发/测试基准为 React 18，@react-three/fiber@9 强依赖 React 19（charts-3d peer 已双版本兼容 ^8 || ^9）
+      - dependency-name: '@react-three/fiber'
+        update-types:
+          - 'version-update:semver-major'
+      # commander@15 要求 Node >= 22.12.0，违背 @aura-react-comp/cli v1.x 对 Node 20 的引擎兼容承诺
+      - dependency-name: 'commander'
+        versions:
+          - '>=15.0.0'
 
   - package-ecosystem: 'github-actions'
     directory: '/'

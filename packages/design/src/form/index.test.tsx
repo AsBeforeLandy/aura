@@ -971,7 +971,7 @@ describe('Form 二期能力', () => {
       </FormComponent>,
     );
     const label = container.querySelector<HTMLElement>('.aura-form-item-label');
-    expect(label?.style.width).toBe('33.33333333333333%');
+    expect(label?.style.width).toMatch(/^33\.3333.*%$/);
   });
 
   it('Form.useFormInstance 获取最近实例', () => {

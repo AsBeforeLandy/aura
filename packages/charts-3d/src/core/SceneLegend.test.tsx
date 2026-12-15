@@ -22,8 +22,8 @@ describe('SceneLegend', () => {
     expect(panel.style.border).toContain('var(--aura-border)');
     const bar = panel.children[1] as HTMLElement;
     expect(bar.style.background).toContain('linear-gradient');
-    expect(bar.style.background).toContain('#16a34a');
-    expect(bar.style.background).toContain('#db2777');
+    expect(bar.style.background).toMatch(/(#16a34a|rgb\(22,\s*163,\s*74\))/i);
+    expect(bar.style.background).toMatch(/(#db2777|rgb\(219,\s*39,\s*119\))/i);
   });
 
   it('ColorBandLegend 在省略 label 或仅传单色时仍安全渲染', () => {

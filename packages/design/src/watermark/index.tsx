@@ -139,9 +139,8 @@ function renderCanvasWatermark(params: {
     ctx.restore();
   };
 
-  centers.forEach(([cx, cy]) => drawSingleMark(cx, cy));
-
   try {
+    centers.forEach(([cx, cy]) => drawSingleMark(cx, cy));
     const dataUrl = canvas.toDataURL('image/png');
     if (!dataUrl || dataUrl === 'data:,') {
       return null;

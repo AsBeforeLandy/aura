@@ -146,7 +146,9 @@ describe('List', () => {
     );
 
     const ul = container.querySelector('.aura-list-grid-items') as HTMLElement;
-    expect(ul.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))');
+    expect(ul.style.gridTemplateColumns).toMatch(
+      /^repeat\(4, minmax\(0(?:px)?, 1fr\)\)$/,
+    );
     expect(ul.style.columnGap).toBe('12px');
     expect(ul.style.rowGap).toBe('16px');
     expect(screen.getByText('加载列表中')).toBeDefined();

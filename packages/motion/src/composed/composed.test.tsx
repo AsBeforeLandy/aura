@@ -72,16 +72,43 @@ describe('ReorderGroup / ReorderItem', () => {
 });
 
 describe('Cursor', () => {
+  const mockMatchMedia = (matchesFine: boolean) => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(pointer: fine)' ? matchesFine : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = original;
+    };
+  };
+
   it('非精细指针环境（matchMedia 为 false）不渲染任何 DOM', () => {
-    const { container } = render(<Cursor />);
-    expect(container.firstChild).toBeNull();
+    const restore = mockMatchMedia(false);
+    try {
+      const { container } = render(<Cursor />);
+      expect(container.firstChild).toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   it('variant 参数不改变降级行为', () => {
-    const { container } = render(
-      <Cursor variant="blob" hoverTargets="[data-x]" />,
-    );
-    expect(container.firstChild).toBeNull();
+    const restore = mockMatchMedia(false);
+    try {
+      const { container } = render(
+        <Cursor variant="blob" hoverTargets="[data-x]" />,
+      );
+      expect(container.firstChild).toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   it('精细指针下 blob 与 dot-ring 呈现真实视觉差异', () => {

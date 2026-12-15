@@ -132,8 +132,10 @@ describe('tooltip 边界', () => {
       '.aura-chart__tooltip',
     ) as HTMLElement | null;
     expect(tooltip).not.toBeNull();
-    // 翻到下方时用 translate(-50%, 0)，不再向上偏移
-    expect(tooltip?.style.transform).toContain('translate(-50%, 0)');
+    // 翻到下方时用 translate(-50%, 0)（新版 CSSOM 会简写为 translate(-50%)），不再向上偏移
+    expect(tooltip?.style.transform).toMatch(
+      /translate\(-50%(?:,\s*0(?:px)?)?\)/,
+    );
   });
 
   it('空间充足时仍然浮在上方', () => {

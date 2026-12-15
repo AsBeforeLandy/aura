@@ -94,7 +94,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          pnpm changeset version
+          # @changesets/cli v3 无待消费 changeset 时默认以 exit 1 退出，显式传 --allow-no-changes 保持日常 push 安全 no-op
+          pnpm changeset version --allow-no-changes
           if git diff --quiet; then
             echo "没有待消费的 changeset，跳过 version"
           else
